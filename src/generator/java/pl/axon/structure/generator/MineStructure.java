@@ -154,6 +154,19 @@ public final class MineStructure implements StructureDefinition {
             weeds();
             lifeSigns();
             oreVeins();
+            // Wartownik i zmiennik przy bramie, dalej nadszybie, maszynownia i chodniki.
+            f.bed(35, 1, 11, "south", "brown");
+            MeliniarzMarkers.add(bp, 36, G + 1, 8, "north");
+            MeliniarzMarkers.add(bp, 37, G + 1, 10, "north");
+            MeliniarzMarkers.add(bp, 31, G + 1, 33, "north");
+            MeliniarzMarkers.add(bp, 55, G + 1, 40, "west");
+            MeliniarzMarkers.add(bp, 44, G + UY, 35, "west");
+            MeliniarzMarkers.add(bp, 61, G + UY, 36, "west");
+            MeliniarzMarkers.add(bp, 47, G + UY, 38, "west");
+            // mieszkańcy AxonNPC2 na końcu, żeby nie przesuwali losowania wystroju
+            MeliniarzMarkers.add(bp, 10, G + 1, 20, "east", "npc-gornik");
+            MeliniarzMarkers.add(bp, 62, G + 1, 14, "north", "npc-gornik");
+            MeliniarzMarkers.add(bp, 60, G + 1, 37, "west", "npc-sztygar");
             return bp;
         }
 

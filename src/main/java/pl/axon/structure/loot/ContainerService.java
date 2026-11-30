@@ -27,12 +27,14 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.inventory.InventoryMoveItemEvent;
 import org.bukkit.event.player.PlayerInteractAtEntityEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.event.world.ChunkUnloadEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -42,10 +44,13 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import pl.axon.structure.StructureLibrary;
 import pl.axon.structure.api.RoadsideSpot;
+import pl.axon.structure.api.StructureContainerEvent;
+import pl.axon.structure.api.StructureContainerEvent.Phase;
 import pl.axon.structure.core.Blueprint;
 import pl.axon.structure.core.StructureInstance;
 import pl.axon.structure.world.InstanceStore;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -92,15 +97,50 @@ public final class ContainerService implements Listener {
     private final InstanceStore store;
     private final Random random = new Random();
     private final Map<String, ContainerSpot> spots = new LinkedHashMap<>();
+    private LootStats stats;
     private final Map<String, Map<Long, List<ContainerSpot>>> byChunk = new HashMap<>();
     private final Map<UUID, ContainerSpot> byEntity = new HashMap<>();
+    private record WarnedContainer(Object key, UUID speaker) {}
+    private final Map<UUID, WarnedContainer> warnedContainers = new HashMap<>();
+
+    // Finish a player's transaction before another viewer can change this same chest.
+    private final Map<Object, Runnable> pendingLoot = new HashMap<>();
+    private final Map<UUID, CursorLoot> cursorLoot = new HashMap<>();
+
+    private record CursorLoot(Object key, ItemStack type, ArrayDeque<Take> takes) {}
+
+    private record Take(StructureInstance owner, Player player, Location at, UUID transaction, int amount) {
+        void report(Phase phase, int quantity) {
+            publish(owner, player, at, phase, transaction, quantity);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void warnAtContainer(org.bukkit.event.inventory.InventoryOpenEvent event) {
+        if (!(event.getPlayer() instanceof Player player)) return;
+        warnedContainers.remove(player.getUniqueId());
+        Inventory top = event.getInventory();
+        if (!(top.getHolder() instanceof ContainerSpot || top.getHolder() instanceof org.bukkit.block.Container
+                || top.getHolder() instanceof org.bukkit.block.DoubleChest)) return;
+        ContainerSpot spot = top.getHolder() instanceof ContainerSpot model ? model : null;
+        StructureInstance owner = ownerOf(top, spot);
+        if (owner == null) return;
+        if (crates.usesNpcRotation(owner.id())) {
+            publish(owner, player, locationOf(top, spot, player), Phase.OPEN, null, 0);
+            return;
+        }
+        if (!owner.farmCycle() || !owner.scrapSite()) return;
+        UUID speaker = pl.axon.structure.npc.GuardService.scrapChest(owner.id(), player, null, true);
+        Object key = top.getHolder() instanceof ContainerSpot model ? model : top.getLocation();
+        if (speaker != null && key != null) warnedContainers.put(player.getUniqueId(), new WarnedContainer(key, speaker));
+    }
+
     private final Map<UUID, Long> lastOpen = new HashMap<>();
     private final Map<UUID, Long> lastHit = new HashMap<>();
     private Settings settings = new Settings(10 * 60_000L, 5 * 60_000L, 24, "droga", BarrelMath.Damage.DEFAULT,
             4000L);
     private BukkitTask task;
     private int commandCounter;
-    private AccessCardService cards;
 
     public ContainerService(JavaPlugin plugin, CrateService crates, StructureLibrary library, InstanceStore store) {
         this.plugin = plugin;
@@ -109,9 +149,16 @@ public final class ContainerService implements Listener {
         this.store = store;
     }
 
-    /** Karty dostępu zużywane przy pojemnikach z {@code karta-poziom}. */
-    public void cards(AccessCardService cards) {
-        this.cards = cards;
+    /** Statystyki lootu ({@code statystyki.yml}); null = nie liczymy. */
+    public void stats(LootStats stats) {
+        this.stats = stats;
+    }
+
+    private void record(Player player, ContainerSpot spot) {
+        if (stats != null && spot.fixedClass == null) {
+            stats.record(player, LootStats.source("pojemnik", tierOf(spot), spot.roadside),
+                    java.util.Arrays.asList(spot.inventory.getContents()));
+        }
     }
 
     public void configure(Settings settings) {
@@ -138,6 +185,7 @@ public final class ContainerService implements Listener {
     }
 
     public void stop() {
+        warnedContainers.clear();
         if (task != null) {
             task.cancel();
             task = null;
@@ -145,6 +193,67 @@ public final class ContainerService implements Listener {
         for (ContainerSpot spot : spots.values()) {
             closeViewers(spot);
             despawnEntities(spot);
+        }
+    }
+
+    private boolean saveQueued;
+    private void saveSoon() {
+        if (saveQueued || !plugin.isEnabled()) return;
+        saveQueued = true;
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            saveQueued = false;
+            store.save();
+        });
+    }
+
+    private StructureInstance farm(ContainerSpot spot) {
+        StructureInstance owner = spot.owner == null ? null : store.get(spot.owner);
+        return owner != null && owner.farmCycle() ? owner : null;
+    }
+
+    private boolean usesStructureRotation(ContainerSpot spot) {
+        return farm(spot) != null || (spot.owner != null && crates.usesNpcRotation(spot.owner));
+    }
+
+    private void snapshot(ContainerSpot spot) {
+        StructureInstance owner = spot.owner == null ? null : store.get(spot.owner);
+        if (!usesStructureRotation(spot)) return;
+        if (owner == null) return;
+        var data = new org.bukkit.configuration.MemoryConfiguration();
+        data.set("stan", spot.state.name());
+        data.set("klasa", spot.crate == null ? null : spot.crate.id());
+        data.set("hp", spot.hp);
+        data.set("rozbito", spot.brokenAt);
+        data.set("blokada", spot.lockedUntil);
+        if (spot.inventory != null) {
+            data.set("sloty", java.util.Arrays.asList(spot.inventory.getContents()));
+        }
+        owner.farmContainers.put(spot.key, data);
+        saveSoon();
+    }
+
+    private void restore(ContainerSpot spot) {
+        StructureInstance owner = spot.owner == null ? null : store.get(spot.owner);
+        if (owner == null) return;
+        var data = owner.farmContainers.get(spot.key);
+        if (data == null) return;
+        spot.state = ContainerSpot.State.valueOf(data.getString("stan", "WAITING"));
+        spot.respawnAt = Long.MAX_VALUE;
+        if (spot.state == ContainerSpot.State.WAITING) return;
+        spot.crate = crates.loot().crateClass(data.getString("klasa", ""));
+        if (spot.crate == null || spot.crate.container() == null) {
+            spot.state = ContainerSpot.State.WAITING;
+            return;
+        }
+        spot.hp = data.getDouble("hp");
+        spot.brokenAt = data.getLong("rozbito");
+        spot.lockedUntil = data.getLong("blokada");
+        if (data.isList("sloty")) {
+            spot.inventory = newInventory(spot);
+            var items = data.getList("sloty");
+            for (int i = 0; i < Math.min(items.size(), spot.inventory.getSize()); i++) {
+                if (items.get(i) instanceof ItemStack item) spot.inventory.setItem(i, item);
+            }
         }
     }
 
@@ -176,7 +285,9 @@ public final class ContainerService implements Listener {
         if (spots.containsKey(key)) {
             return;
         }
-        add(new ContainerSpot(key, world, x, y, z, yaw, pool, null, owner, false));
+        ContainerSpot spot = new ContainerSpot(key, world, x, y, z, yaw, pool, null, owner, false);
+        restore(spot);
+        add(spot);
     }
 
     /** Losuje pojemnik od nowa (komenda {@code /struktury odswiez}). Zwraca, czy coś stoi. */
@@ -265,7 +376,9 @@ public final class ContainerService implements Listener {
     /** Linie do {@code /struktury pojemniki}. */
     public List<String> status() {
         int road = 0, structure = 0, intact = 0, closed = 0, broken = 0, waiting = 0, dead = 0, shown = 0;
+        Map<Integer, Integer> byTier = new java.util.TreeMap<>();
         for (ContainerSpot spot : spots.values()) {
+            byTier.merge(tierOf(spot).level(), 1, Integer::sum);
             if (spot.roadside) {
                 road++;
             } else if (spot.owner != null) {
@@ -293,6 +406,12 @@ public final class ContainerService implements Listener {
         lines.add("§7Stoi teraz we wczytanych chunkach: §f" + shown + "§7. Odnowienie co §f"
                 + settings.respawnMillis() / 60_000L + " min§7, rozbita znika po §f" + settings.brokenMillis() / 60_000L
                 + " min§7, pula przy drogach: §f" + settings.roadPool());
+        if (crates.loot().tiers().enabled() && !byTier.isEmpty()) {
+            StringBuilder tiers = new StringBuilder("§7Tiery miejsc: ");
+            byTier.forEach((level, n) -> tiers.append(level == 0 ? "bez" : crates.loot().tiers().level(level).label())
+                    .append(" §f").append(n).append("§7, "));
+            lines.add(tiers.substring(0, tiers.length() - 2));
+        }
         if (!AxonItemsBridge.available()) {
             lines.add("§cAxonItems nie działa: przedmioty axon:... w lootcie są pomijane.");
         }
@@ -303,9 +422,23 @@ public final class ContainerService implements Listener {
 
     private CrateClass roll(ContainerSpot spot) {
         CrateClass crate = spot.fixedClass != null ? crates.loot().crateClass(spot.fixedClass)
-                : crates.pickClass(spot.pool);
+                : crates.pickClass(spot.pool, tierOf(spot));
         // klasy z prawdziwym blokiem stawia tylko CrateService; tutaj liczą się jak „brak”
         return crate != null && crate.kind() == CrateClass.Kind.MODEL ? crate : null;
+    }
+
+    /**
+     * Tier miejsca: przy drodze – {@code tiery.przy-drogach}, w strukturze – tier tej struktury, z komendy – bez.
+     * Liczony przy każdym losowaniu, więc {@code /struktury przeladuj} od razu zmienia loot.
+     */
+    TierConfig.Tier tierOf(ContainerSpot spot) {
+        if (spot.fixedClass != null) {
+            return TierConfig.Tier.NONE; // pojemnik testowy z komendy: loot dokładnie jak w klasie
+        }
+        if (spot.roadside) {
+            return crates.loot().tiers().roadside();
+        }
+        return crates.tierOf(spot.owner);
     }
 
     private void activate(ContainerSpot spot, CrateClass crate) {
@@ -316,6 +449,7 @@ public final class ContainerService implements Listener {
         spot.emptiedAt = 0;
         spot.lockedUntil = CrateLockMath.unlockAt(System.currentTimeMillis(), crate.container().lockMinutes());
         spot.state = crate.container().breakable() ? ContainerSpot.State.INTACT : ContainerSpot.State.CLOSED;
+        snapshot(spot);
     }
 
     private long respawnOf(CrateClass crate) {
@@ -332,7 +466,8 @@ public final class ContainerService implements Listener {
         if (crate == null) {
             spot.state = ContainerSpot.State.WAITING;
             spot.crate = null;
-            spot.respawnAt = now + settings.respawnMillis(); // wypadło „brak”: spróbujemy przy następnym odnowieniu
+            spot.respawnAt = usesStructureRotation(spot) ? Long.MAX_VALUE : now + settings.respawnMillis();
+            snapshot(spot); // wypadło „brak”: spróbujemy przy następnym odnowieniu
             return;
         }
         activate(spot, crate);
@@ -353,7 +488,8 @@ public final class ContainerService implements Listener {
             Blueprint bp = instance == null ? null : library.get(instance.structureId());
             place = bp == null ? "w strukturze" : bp.name();
         }
-        String text = crate.container().announce().replace("{nazwa}", crate.displayName()).replace("{miejsce}", place);
+        String text = crate.container().announce().replace("{nazwa}", crate.displayName()).replace("{miejsce}", place)
+                .replace("{tier}", tierOf(spot).label());
         for (Player player : world.getPlayers()) {
             player.sendMessage(text);
         }
@@ -367,7 +503,11 @@ public final class ContainerService implements Listener {
             }
             switch (spot.state) {
                 case WAITING -> {
-                    if (now >= spot.respawnAt) {
+                    boolean sharedRotation = usesStructureRotation(spot);
+                    if (!sharedRotation && spot.respawnAt == Long.MAX_VALUE) {
+                        spot.respawnAt = now + settings.respawnMillis();
+                    }
+                    if (now >= spot.respawnAt && (!sharedRotation || spot.respawnAt == 0)) {
                         respawn(spot, now, spot.respawnAt == 0, spot.respawnAt != 0);
                     }
                 }
@@ -377,7 +517,7 @@ public final class ContainerService implements Listener {
                     }
                 }
                 case CLOSED -> {
-                    if (spot.emptiedAt > 0 && now - spot.emptiedAt >= respawnOf(spot.crate) && !playerNearby(spot)) {
+                    if (!usesStructureRotation(spot) && spot.emptiedAt > 0 && now - spot.emptiedAt >= respawnOf(spot.crate) && !playerNearby(spot)) {
                         despawnEntities(spot);
                         spot.state = ContainerSpot.State.WAITING;
                         respawn(spot, now, true, true);
@@ -482,10 +622,11 @@ public final class ContainerService implements Listener {
     private void vanish(ContainerSpot spot) {
         closeViewers(spot);
         despawnEntities(spot);
-        spot.respawnAt = spot.brokenAt + respawnOf(spot.crate);
+        spot.respawnAt = usesStructureRotation(spot) ? Long.MAX_VALUE : spot.brokenAt + respawnOf(spot.crate);
         spot.state = ContainerSpot.State.WAITING;
         spot.inventory = null;
         spot.crate = null;
+        snapshot(spot);
     }
 
     private boolean playerNearby(ContainerSpot spot) {
@@ -672,6 +813,7 @@ public final class ContainerService implements Listener {
     }
 
     private void closeViewers(ContainerSpot spot) {
+        discardPending(spot);
         if (spot.inventory != null) {
             for (HumanEntity viewer : List.copyOf(spot.inventory.getViewers())) {
                 viewer.closeInventory();
@@ -776,8 +918,11 @@ public final class ContainerService implements Listener {
             actionBar(player, "§7Tym nie rozbijesz: " + spot.crate.displayName());
             return;
         }
+        StructureInstance owner = farm(spot);
+        if (owner != null) owner.disturbed(now);
         spot.hp -= damage;
         if (spot.hp > 1e-6) {
+            snapshot(spot);
             at.getWorld().playSound(at, Sound.ENTITY_ZOMBIE_ATTACK_IRON_DOOR, 0.5f, charge < 0.9f ? 1.7f : 1.4f);
             at.getWorld().spawnParticle(Particle.BLOCK, at, charge < 0.9f ? 4 : 8, 0.25, 0.3, 0.25,
                     Material.IRON_BLOCK.createBlockData());
@@ -798,8 +943,10 @@ public final class ContainerService implements Listener {
         removeHpBar(spot);
         spot.inventory = newInventory(spot);
         if (!crates.emptyLoot()) {
-            spot.crate.fill(spot.inventory, random); // loot losuje się w chwili rozbicia
+            spot.crate.fill(spot.inventory, random, tierOf(spot)); // loot losuje się w chwili rozbicia
+            record(player, spot);
         }
+        snapshot(spot);
         Entity display = spot.display == null ? null : Bukkit.getEntity(spot.display);
         if (display instanceof ItemDisplay itemDisplay) {
             itemDisplay.setItemStack(modelItem(spec.brokenModel()));
@@ -918,14 +1065,13 @@ public final class ContainerService implements Listener {
             case INTACT -> actionBar(player, "§7Najpierw rozbij: §fLPM§7.");
             case CLOSED -> {
                 if (spot.inventory == null) {
-                    if (!useCard(player, spot)) {
-                        return;
-                    }
                     spot.inventory = newInventory(spot);
                     if (!crates.emptyLoot()) {
-                        spot.crate.fill(spot.inventory, random); // przy pierwszym otwarciu, nie da się podejrzeć z daleka
+                        spot.crate.fill(spot.inventory, random, tierOf(spot)); // przy pierwszym otwarciu, nie da się podejrzeć z daleka
+                        record(player, spot);
                     }
                 }
+                snapshot(spot);
                 player.openInventory(spot.inventory);
                 player.playSound(player.getLocation(), Sound.BLOCK_BARREL_OPEN, 0.6f, 1.1f);
             }
@@ -945,21 +1091,6 @@ public final class ContainerService implements Listener {
         }
         actionBar(player, "§c§lZABLOKOWANA §7jeszcze §f"
                 + CrateLockMath.countdown(CrateLockMath.remainingMillis(spot.lockedUntil, now)));
-        return true;
-    }
-
-    /** Pierwsze otwarcie pojemnika z {@code karta-poziom} zużywa jedną kartę; potem otwiera się już bez niej. */
-    private boolean useCard(Player player, ContainerSpot spot) {
-        int level = spot.crate.container().cardLevel();
-        if (level <= 0 || cards == null) {
-            return true;
-        }
-        if (!cards.consume(player, level)) {
-            actionBar(player, "§c§lBRAK KARTY §7potrzebna: " + LootConfig.color(AccessCardMath.displayName(AccessCardMath.idOf(level)))
-                    + " §7(masz poziom §f" + cards.bestLevel(player) + "§7)");
-            return false;
-        }
-        actionBar(player, "§a§lKARTA ZUŻYTA §7otwieram " + spot.crate.displayName());
         return true;
     }
 
@@ -988,9 +1119,158 @@ public final class ContainerService implements Listener {
         }
     }
 
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void trackLoot(InventoryClickEvent event) {
+        Inventory inventory = event.getView().getTopInventory();
+        if (!(event.getWhoClicked() instanceof Player player)) return;
+        ContainerSpot spot = inventory.getHolder() instanceof ContainerSpot model ? model : null;
+        if (spot == null && !(inventory.getHolder() instanceof org.bukkit.block.Container)
+                && !(inventory.getHolder() instanceof org.bukkit.block.DoubleChest)) return;
+        StructureInstance owner = ownerOf(inventory, spot);
+        if (owner == null || (!owner.farmCycle() && !crates.usesNpcRotation(owner.id()))) return;
+        Object containerKey = spot == null ? inventory.getLocation() : spot;
+        if (containerKey == null) return;
+        finishPending(containerKey);
+        var action = event.getAction();
+        boolean collect = action == org.bukkit.event.inventory.InventoryAction.COLLECT_TO_CURSOR;
+        boolean canTake = switch (action) {
+            case PICKUP_ALL, PICKUP_SOME, PICKUP_HALF, PICKUP_ONE, MOVE_TO_OTHER_INVENTORY,
+                 DROP_ALL_SLOT, DROP_ONE_SLOT, SWAP_WITH_CURSOR, HOTBAR_SWAP, HOTBAR_MOVE_AND_READD,
+                 COLLECT_TO_CURSOR -> collect || event.getRawSlot() >= 0 && event.getRawSlot() < inventory.getSize();
+            default -> false;
+        };
+        ItemStack clicked = collect ? event.getCursor() : event.getCurrentItem();
+        ItemStack type = canTake && clicked != null && !clicked.getType().isAir() ? clicked.asOne() : null;
+        var view = event.getView();
+        var carried = cursorSettlement(view, player, containerKey, event.getCursor());
+        if (type == null && carried == null) return;
+        WarnedContainer warning = warnedContainers.get(player.getUniqueId());
+        UUID witness = warning != null && containerKey.equals(warning.key()) ? warning.speaker() : null;
+        int before = type == null ? 0 : countSimilar(inventory, type);
+        boolean npcOwned = crates.usesNpcRotation(owner.id());
+        Location at = npcOwned ? locationOf(inventory, spot, player) : null;
+        UUID transaction = type != null && at != null && StructureContainerEvent.getHandlerList().getRegisteredListeners().length > 0
+                ? UUID.randomUUID() : null;
+        if (transaction != null) publish(owner, player, at, Phase.BEFORE_TAKE, transaction, 0);
+
+        boolean takesToCursor = switch (action) {
+            case PICKUP_ALL, PICKUP_SOME, PICKUP_HALF, PICKUP_ONE, SWAP_WITH_CURSOR, COLLECT_TO_CURSOR -> true;
+            default -> false;
+        };
+        scheduleLoot(containerKey, () -> {
+            if (carried != null) carried.run();
+            if (type == null) return;
+            boolean same = store.get(owner.id()) == owner && (spot == null || spot.inventory == inventory);
+            int removed = same ? Math.max(0, before - countSimilar(inventory, type)) : 0;
+            if (transaction != null) {
+                Take take = new Take(owner, player, at, transaction, removed);
+                if (removed > 0 && takesToCursor && type.isSimilar(view.getCursor())) {
+                    var cursor = cursorLoot.computeIfAbsent(player.getUniqueId(),
+                        ignored -> new CursorLoot(containerKey, type, new ArrayDeque<>()));
+                    cursor.takes().add(take);
+                    take.report(Phase.HELD, removed);
+                } else {
+                    take.report(Phase.AFTER_TAKE, removed);
+                }
+            }
+            if (removed == 0) return;
+            if (!npcOwned && witness != null) pl.axon.structure.npc.GuardService.scrapChest(owner.id(), player, witness, false);
+            owner.disturbed(System.currentTimeMillis());
+            if (spot != null && spot.inventory == inventory) snapshot(spot);
+            saveSoon();
+        });
+    }
+
+    private Runnable cursorSettlement(InventoryView view, Player player, Object key, ItemStack cursorBefore) {
+        UUID playerId = player.getUniqueId();
+        var carried = cursorLoot.get(playerId);
+        if (carried == null || !carried.key().equals(key) || !carried.type().isSimilar(cursorBefore)) return null;
+        int cursorAmount = cursorBefore.getAmount();
+        int inCrate = countSimilar(view.getTopInventory(), carried.type());
+        return () -> {
+            ItemStack after = view.getCursor();
+            int stillHeld = carried.type().isSimilar(after) ? after.getAmount() : 0;
+            int spent = cursorAmount - stillHeld;
+            if (spent <= 0) return;
+            int returned = Math.clamp(countSimilar(view.getTopInventory(), carried.type()) - inCrate, 0, spent);
+            settleTakes(carried, returned, spent - returned);
+            if (carried.takes().isEmpty()) cursorLoot.remove(playerId, carried);
+        };
+    }
+
+    private static void settleTakes(CursorLoot cursor, int returned, int withdrawn) {
+        while ((returned > 0 || withdrawn > 0) && !cursor.takes().isEmpty()) {
+            var take = cursor.takes().removeFirst();
+            int putBack = Math.min(returned, take.amount());
+            int taken = Math.min(withdrawn, take.amount() - putBack);
+            returned -= putBack;
+            withdrawn -= taken;
+            int remains = take.amount() - putBack - taken;
+            if (taken > 0 || remains == 0) {
+                take.report(Phase.AFTER_TAKE, taken);
+            } else {
+                cursor.takes().addFirst(new Take(take.owner(), take.player(), take.at(), take.transaction(), remains));
+            }
+        }
+    }
+
+    private void scheduleLoot(Object key, Runnable finish) {
+        pendingLoot.put(key, finish);
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (pendingLoot.remove(key, finish)) finish.run();
+        });
+    }
+
+    private StructureInstance ownerOf(Inventory inventory, ContainerSpot spot) {
+        if (spot != null) return spot.owner == null ? null : store.get(spot.owner);
+        return crates.trackedContainerAt(inventory.getLocation());
+    }
+
+    private static Location locationOf(Inventory inventory, ContainerSpot spot, Player player) {
+        return spot != null ? new Location(player.getWorld(), spot.x + 0.5, spot.y + 0.5, spot.z + 0.5)
+            : inventory.getLocation();
+    }
+
+    private static void publish(StructureInstance owner, Player player, Location at, Phase phase,
+                                UUID transaction, int removed) {
+        if (at != null && StructureContainerEvent.getHandlerList().getRegisteredListeners().length > 0) {
+            Bukkit.getPluginManager().callEvent(new StructureContainerEvent(owner.id(), player, at, phase, transaction, removed));
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onAutomatedTransfer(InventoryMoveItemEvent event) {
+        discardPending(event.getSource().getLocation());
+        discardPending(event.getDestination().getLocation());
+    }
+
+    void discardPending(Object key) {
+        pendingLoot.remove(key);
+        cursorLoot.values().removeIf(cursor -> {
+            if (!cursor.key().equals(key)) return false;
+            cursor.takes().forEach(take -> take.report(Phase.AFTER_TAKE, 0));
+            return true;
+        });
+    }
+
+    private void finishPending(Object key) {
+        Runnable previous = pendingLoot.remove(key);
+        if (previous != null) previous.run();
+    }
+
+    private static int countSimilar(Inventory inventory, ItemStack type) {
+        int count = 0;
+        for (ItemStack item : inventory.getContents()) {
+            if (type.isSimilar(item)) count += item.getAmount();
+        }
+        return count;
+    }
+
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void onDrag(InventoryDragEvent event) {
-        if (!(event.getView().getTopInventory().getHolder() instanceof ContainerSpot)) {
+        Inventory inventory = event.getView().getTopInventory();
+        finishPending(inventory.getHolder() instanceof ContainerSpot spot ? spot : inventory.getLocation());
+        if (!(inventory.getHolder() instanceof ContainerSpot)) {
             return;
         }
         int size = event.getView().getTopInventory().getSize();
@@ -1002,8 +1282,25 @@ public final class ContainerService implements Listener {
         }
     }
 
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void trackCursorDrag(InventoryDragEvent event) {
+        if (!(event.getWhoClicked() instanceof Player player)) return;
+        var view = event.getView();
+        var inventory = view.getTopInventory();
+        Object key = inventory.getHolder() instanceof ContainerSpot spot ? spot : inventory.getLocation();
+        if (key == null) return;
+        var settlement = cursorSettlement(view, player, key, event.getOldCursor());
+        if (settlement != null) scheduleLoot(key, settlement);
+    }
+
     @EventHandler
     public void onClose(InventoryCloseEvent event) {
+        Inventory inventory = event.getInventory();
+        finishPending(inventory.getHolder() instanceof ContainerSpot spot ? spot : inventory.getLocation());
+        UUID player = event.getPlayer().getUniqueId();
+        warnedContainers.remove(player);
+        var remaining = cursorLoot.remove(player);
+        if (remaining != null) remaining.takes().forEach(take -> take.report(Phase.AFTER_TAKE, take.amount()));
         if (!(event.getInventory().getHolder() instanceof ContainerSpot spot) || spots.get(spot.key) != spot
                 || spot.inventory != event.getInventory() || !spot.inventory.isEmpty()) {
             return;

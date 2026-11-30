@@ -10,11 +10,11 @@ import pl.axon.structure.api.AxonStructureApi;
 import pl.axon.structure.command.EntityWipeListener;
 import pl.axon.structure.command.StrukturyCommand;
 import pl.axon.structure.gui.ShaderGui;
-import pl.axon.structure.loot.AccessCardService;
 import pl.axon.structure.loot.AirdropService;
 import pl.axon.structure.loot.ContainerService;
 import pl.axon.structure.loot.CrateService;
 import pl.axon.structure.loot.LootConfig;
+import pl.axon.structure.loot.LootStats;
 import pl.axon.structure.npc.GuardService;
 import pl.axon.structure.oasis.OasisService;
 import pl.axon.structure.command.OazaCommand;
@@ -48,9 +48,9 @@ public final class AxonStructurePlugin extends JavaPlugin {
     private InstanceStore store;
     private CrateService crates;
     private ContainerService containers;
-    private AccessCardService cards;
     private AirdropService airdrops;
     private GuardService guards;
+    private LootStats lootStats;
     private OasisService oasis;
     private ShaderGui gui;
     private PasteService paster;
@@ -71,10 +71,14 @@ public final class AxonStructurePlugin extends JavaPlugin {
         crates = new CrateService(this, library, store);
         containers = new ContainerService(this, crates, library, store);
         crates.containers(containers);
-        cards = new AccessCardService(this);
-        containers.cards(cards);
         airdrops = new AirdropService(this, library, store, crates);
         guards = new GuardService(this, library, store, crates);
+        lootStats = new LootStats(this);
+        lootStats.load();
+        containers.stats(lootStats);
+        guards.stats(lootStats);
+        // co 5 minut, tylko gdy coś się zmieniło
+        getServer().getScheduler().runTaskTimer(this, lootStats::save, 20L * 300, 20L * 300);
         oasis = new OasisService(this, library, store, guards, airdrops);
         gui = new ShaderGui(this);
         oasis.gui(gui);
@@ -105,7 +109,6 @@ public final class AxonStructurePlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new ProtectionListener(protection), this);
         getServer().getPluginManager().registerEvents(props, this);
         getServer().getPluginManager().registerEvents(containers, this);
-        getServer().getPluginManager().registerEvents(cards, this);
         getServer().getPluginManager().registerEvents(vehicles, this);
         getServer().getPluginManager().registerEvents(new EntityWipeListener(this), this);
 
@@ -127,6 +130,7 @@ public final class AxonStructurePlugin extends JavaPlugin {
 
     /** Start usług, które dotykają światów albo soft-zależności. Wywoływane z pierwszego ticka serwera. */
     private void startServices() {
+        guards.loadSkin();
         protection.hookWorldGuard();
         protection.syncAll();
         crates.start();
@@ -159,6 +163,7 @@ public final class AxonStructurePlugin extends JavaPlugin {
         safely("skrzynie", crates == null ? null : crates::stop);
         safely("pojemniki", containers == null ? null : containers::stop);
         safely("dane.yml", store == null ? null : store::close);
+        safely("statystyki.yml", lootStats == null ? null : lootStats::save);
     }
 
     private void safely(String what, Runnable action) {
@@ -225,10 +230,66 @@ public final class AxonStructurePlugin extends JavaPlugin {
         getLogger().info("Uzupełniono config.yml o nowe ustawienia (" + added.size() + "): " + String.join(", ", added));
     }
 
+    private static boolean removeLegacyCardConfig(FileConfiguration config) {
+        boolean changed = false;
+        for (String prefix : List.of("", "pojemniki.")) {
+            ConfigurationSection classes = config.getConfigurationSection(prefix + "klasy");
+            if (classes != null) {
+                if (classes.contains("zielona-karta", true)) {
+                    classes.set("zielona-karta", null);
+                    changed = true;
+                }
+                for (String id : classes.getKeys(false)) {
+                    ConfigurationSection crate = classes.getConfigurationSection(id);
+                    if (crate == null) continue;
+                    if (crate.contains("karta-poziom", true)) {
+                        crate.set("karta-poziom", null);
+                        changed = true;
+                    }
+                    List<Map<?, ?>> loot = crate.getMapList("loot");
+                    List<Map<?, ?>> retained = loot.stream()
+                            .filter(entry -> !String.valueOf(entry.get("przedmiot")).trim()
+                                    .toLowerCase(Locale.ROOT).startsWith("karta:"))
+                            .toList();
+                    if (retained.size() != loot.size()) {
+                        crate.set("loot", retained);
+                        changed = true;
+                    }
+                }
+            }
+            ConfigurationSection pools = config.getConfigurationSection(prefix + "pule");
+            if (pools == null) continue;
+            if (pools.contains("karta", true)) {
+                pools.set("karta", null);
+                changed = true;
+            }
+            for (String id : pools.getKeys(false)) {
+                ConfigurationSection pool = pools.getConfigurationSection(id);
+                if (pool != null && pool.contains("zielona-karta", true)) {
+                    pool.set("zielona-karta", null);
+                    changed = true;
+                }
+            }
+        }
+        return changed;
+    }
+
     /** Wczytuje config.yml i pliki struktur od nowa. */
     public void reload() {
         reloadConfig();
         FileConfiguration config = getConfig();
+        boolean removed = removeLegacyCardConfig(config);
+        for (String id : java.util.List.of("zolnierz", "bandyta", "herszt", "szabrownik", "cpun", "ochroniarz",
+                "handlarz", "paser", "spiacy", "ocalaly", "osadnik")) {
+            for (String section : java.util.List.of("straznicy.zestawy")) {
+                String path = section + "." + id;
+                if (getConfig().contains(path, true)) {
+                    getConfig().set(path, null);
+                    removed = true;
+                }
+            }
+        }
+        if (removed) saveConfig();
         addMissingDefaults(config);
         library.reload();
 
@@ -255,6 +316,9 @@ public final class AxonStructurePlugin extends JavaPlugin {
             protection.syncAll();
         }
 
+        if (lootStats != null) {
+            lootStats.enabled(config.getBoolean("statystyki.wlaczone", true));
+        }
         crates.configure(LootConfig.load(config, getLogger()), new CrateService.Settings(
                 Math.max(1, config.getLong("odswiezanie.co-ile-minut", 20)) * 60_000L,
                 config.getInt("odswiezanie.blokada-gdy-gracz-blizej-niz", 32),

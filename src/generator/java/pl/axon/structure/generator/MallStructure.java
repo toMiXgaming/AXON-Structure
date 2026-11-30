@@ -232,10 +232,11 @@ public final class MallStructure implements StructureDefinition {
             roofTop();
             docks();
             crates();
-            guards();
             stories();
             lifeSigns();
             overgrowth();
+            // strażnicy na końcu, żeby nie przesuwali losowania wystroju
+            guards();
             return bp;
         }
 

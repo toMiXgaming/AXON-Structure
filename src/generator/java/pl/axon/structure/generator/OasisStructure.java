@@ -152,6 +152,7 @@ public final class OasisStructure implements StructureDefinition {
             strays();
             weeds();
             connect();
+            residents.forEach(Runnable::run);
             return bp;
         }
 
@@ -178,7 +179,17 @@ public final class OasisStructure implements StructureDefinition {
         }
 
         /** Punkt dla pluginu (strażnik, stanowisko itp.) – to nie jest skrzynia. */
+        /**
+         * Znaczniki mieszkańców AxonNPC2 ({@code npc-<rola>}) stawiane na końcu, żeby nie przesuwały losowania
+         * wystroju: struktura wygląda tak samo jak bez nich.
+         */
+        private final java.util.List<Runnable> residents = new java.util.ArrayList<>();
+
         private void marker(int x, int y, int z, String facing, String pool) {
+            if (pool.startsWith("npc-")) {
+                residents.add(() -> bp.crate(x, y + G, z, facing, pool));
+                return;
+            }
             bp.crate(x, y + G, z, facing, pool);
         }
 
@@ -1029,7 +1040,7 @@ public final class OasisStructure implements StructureDefinition {
                 set(x, 1, 28, slab("spruce", "top"));
             }
             counterMarker(116, 1, 28, "south", "punkt-sklep", slab("spruce", "top"));
-            marker(116, 1, 27, "south", "punkt-handlarz");
+            marker(116, 1, 27, "south", "npc-handlarz");
             f.lamp(110, 2, 28);
             set(121, 2, 28, "decorated_pot[cracked=false,facing=south,waterlogged=false]");
             set(113, 2, 28, "lectern[facing=south,has_book=false,powered=false]");

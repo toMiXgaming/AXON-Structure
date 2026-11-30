@@ -30,6 +30,7 @@ import pl.axon.structure.world.InstanceStore;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 
@@ -56,6 +57,7 @@ public final class CrateService {
     private BukkitTask task;
     private String dropPool = "";
     private ContainerService containers;
+    private Set<String> npcRotationOwners = Set.of();
 
     public CrateService(JavaPlugin plugin, StructureLibrary library, InstanceStore store) {
         this.plugin = plugin;
@@ -105,27 +107,117 @@ public final class CrateService {
         }
     }
 
+    public void setNpcRotationOwners(Set<String> instanceIds) {
+        npcRotationOwners = Set.copyOf(instanceIds);
+    }
+
+    boolean usesNpcRotation(String instanceId) {
+        return npcRotationOwners.contains(instanceId);
+    }
+
+    /** Wątek serwera. Zwraca początek nowego Rzutu albo 0, gdy nie można go wykonać. */
+    public long refreshForNpcRotation(String id, long previousStart, long requestedStart) {
+        StructureInstance instance = store.get(id);
+        if (instance == null || !usesNpcRotation(id) || requestedStart <= previousStart) {
+            return 0;
+        }
+        if (instance.lastNpcRotation > previousStart) {
+            return instance.lastNpcRotation;
+        }
+        Blueprint blueprint = library.get(instance.structureId());
+        World world = Bukkit.getWorld(instance.world());
+        if (blueprint == null || world == null) {
+            return 0;
+        }
+        loadCrateChunks(instance, blueprint, world);
+        if (refresh(instance, true) < 0) {
+            return 0;
+        }
+        instance.lastNpcRotation = requestedStart;
+        store.save();
+        return requestedStart;
+    }
+
+    private void loadCrateChunks(StructureInstance instance, Blueprint blueprint, World world) {
+        Set<Long> loaded = new HashSet<>();
+        for (Blueprint.SpawnPoint point : blueprint.spawnPoints()) {
+            if (isMarker(point.pool())) continue;
+            int[] position = instance.placement().toWorld(point.pos().x(), point.pos().y(), point.pos().z());
+            int x = position[0] >> 4;
+            int z = position[2] >> 4;
+            long key = ((long) x << 32) | (z & 0xffffffffL);
+            if (loaded.add(key) && !world.isChunkLoaded(x, z)) {
+                world.getChunkAt(x, z);
+            }
+        }
+    }
+
     private void tick() {
         long now = System.currentTimeMillis();
         boolean changed = false;
         for (StructureInstance instance : store.all()) {
-            if (now - instance.lastRefresh() < settings.intervalMillis()) {
+            if (usesNpcRotation(instance.id())) continue;
+            boolean farm = instance.farmCycle();
+            if (farm ? instance.renewalDue == 0 || now < instance.renewalDue
+                    : now - instance.lastRefresh() < settings.intervalMillis()) {
                 continue;
             }
             World world = Bukkit.getWorld(instance.world());
-            if (world == null || !world.isChunkLoaded(instance.centerX() >> 4, instance.centerZ() >> 4)) {
+            if (world == null || (!farm && !world.isChunkLoaded(instance.centerX() >> 4, instance.centerZ() >> 4))) {
                 continue;
             }
             if (playerNearby(world, instance)) {
                 continue;
             }
-            if (refresh(instance, false) >= 0) {
+            if (farm) {
+                Blueprint bp = library.get(instance.structureId());
+                if (bp == null) continue;
+                // A cycle is rare and shared by all slots, including those across a chunk border.
+                for (Blueprint.SpawnPoint point : bp.spawnPoints()) {
+                    if (isMarker(point.pool())) continue;
+                    int[] at = instance.placement().toWorld(point.pos().x(), point.pos().y(), point.pos().z());
+                    world.getChunkAt(at[0] >> 4, at[2] >> 4);
+                }
+            }
+            if (refresh(instance, farm) >= 0) {
+                if (farm) {
+                    if (!instance.farmNames.isEmpty()) instance.previousFarmNames = instance.farmNames;
+                    instance.farmNames = List.of();
+                    instance.nameRequest = 0;
+                    instance.residentsPresent = null;
+                    instance.missingGuards.clear();
+                    instance.renewalDue = 0;
+                }
                 changed = true;
             }
         }
         if (changed) {
             store.save();
         }
+    }
+
+    /** Czy znacznik puli może dać otwierany pojemnik. */
+    public boolean hasOpenableCrates(String poolId) {
+        if (isMarker(poolId)) return false;
+        CratePool pool = loot.pool(poolId);
+        if (pool == null) return false;
+        return pool.weights().keySet().stream().map(loot::crateClass)
+                .anyMatch(crate -> crate != null && crate.kind() != CrateClass.Kind.FRAME);
+    }
+
+    StructureInstance trackedContainerAt(Location at) {
+        if (at == null || at.getWorld() == null) return null;
+        for (StructureInstance owner : store.inWorld(at.getWorld().getName())) {
+            if (!owner.farmCycle() && !usesNpcRotation(owner.id())) continue;
+            Blueprint bp = library.get(owner.structureId());
+            if (bp == null || !pl.axon.structure.core.Box.of(bp, owner.placement()).contains(at.getBlockX(), at.getBlockZ())) continue;
+            for (Blueprint.SpawnPoint point : bp.spawnPoints()) {
+                if (isMarker(point.pool()) || point.kind() != Blueprint.SpawnKind.CRATE) continue;
+                int[] xyz = owner.placement().toWorld(point.pos().x(), point.pos().y(), point.pos().z());
+                if (xyz[0] == at.getBlockX() && xyz[1] == at.getBlockY() && xyz[2] == at.getBlockZ()) return owner;
+            }
+        }
+        return null;
     }
 
     private boolean playerNearby(World world, StructureInstance instance) {
@@ -171,7 +263,7 @@ public final class CrateService {
             String key = containerKey(instance, i);
             boolean ok;
             if (point.kind() == Blueprint.SpawnKind.FRAME) {
-                ok = refreshFrame(world, w, facing, point.pool(), force);
+                ok = refreshFrame(world, w, facing, point.pool(), force, tierOf(instance));
             } else if (containers != null && containers.has(key)) {
                 // pojemnik-model odnawia się sam; tu tylko sprzątamy starą skrzynię-blok sprzed zmiany klasy
                 Block block = world.getBlockAt(w[0], w[1], w[2]);
@@ -263,7 +355,8 @@ public final class CrateService {
             List<Blueprint.SpawnPoint> points = bp.spawnPoints();
             for (int i = 0; i < points.size(); i++) {
                 Blueprint.SpawnPoint point = points.get(i);
-                if (point.kind() != Blueprint.SpawnKind.CRATE || isMarker(point.pool()) || !hasModels(point.pool())) {
+                if (point.kind() != Blueprint.SpawnKind.CRATE || isMarker(point.pool())
+                        || !hasModels(point.pool(), tierOf(instance))) {
                     continue;
                 }
                 int[] w = instance.placement().toWorld(point.pos().x(), point.pos().y(), point.pos().z());
@@ -276,18 +369,31 @@ public final class CrateService {
         return n;
     }
 
-    private boolean hasModels(String poolId) {
+    /** Czy pula (razem z ulepszeniami tieru) może wylosować pojemnik-model. */
+    private boolean hasModels(String poolId, TierConfig.Tier tier) {
         CratePool pool = loot.pool(poolId);
         if (pool == null) {
             return false;
         }
         for (String classId : pool.weights().keySet()) {
-            CrateClass crate = loot.crateClass(classId);
-            if (crate != null && crate.kind() == CrateClass.Kind.MODEL) {
+            if (isModel(classId)) {
                 return true;
+            }
+            Map<String, Double> targets = tier.upgrades().get(classId);
+            if (targets != null) {
+                for (String target : targets.keySet()) {
+                    if (isModel(target)) {
+                        return true;
+                    }
+                }
             }
         }
         return false;
+    }
+
+    private boolean isModel(String classId) {
+        CrateClass crate = loot.crateClass(classId);
+        return crate != null && crate.kind() == CrateClass.Kind.MODEL;
     }
 
     /** Przód pojemnika w stronę punktu; beczki skierowane w górę dostają stały, ale różny dla każdego miejsca obrót. */
@@ -303,10 +409,26 @@ public final class CrateService {
 
     /** Klasa wylosowana z puli albo null („brak”, nieznana pula). */
     public CrateClass pickClass(String poolId) {
-        return poolId == null ? null : pick(poolId);
+        return pickClass(poolId, TierConfig.Tier.NONE);
     }
 
-    private CrateClass pick(String poolId) {
+    /** Klasa wylosowana z puli i ulepszona według tieru struktury ({@code tiery.poziomy.N.ulepszenia}). */
+    public CrateClass pickClass(String poolId, TierConfig.Tier tier) {
+        return poolId == null ? null : pick(poolId, tier);
+    }
+
+    /** Tier struktury (z {@code tiery.struktury}); null albo nieznana = bez tieru. */
+    public TierConfig.Tier tierOf(StructureInstance instance) {
+        return instance == null || loot == null ? TierConfig.Tier.NONE
+                : loot.tiers().forStructure(instance.structureId());
+    }
+
+    /** Tier struktury o id instancji (pojemniki i strażnicy znają tylko id właściciela). */
+    public TierConfig.Tier tierOf(String instanceId) {
+        return instanceId == null ? TierConfig.Tier.NONE : tierOf(store.get(instanceId));
+    }
+
+    private CrateClass pick(String poolId, TierConfig.Tier tier) {
         CratePool pool = loot.pool(poolId);
         if (pool == null) {
             if (warnedPools.add(poolId)) {
@@ -314,7 +436,7 @@ public final class CrateService {
             }
             return null;
         }
-        String classId = pool.roll(random);
+        String classId = tier.upgrade(pool.roll(random), random);
         return classId == null ? null : loot.crateClass(classId);
     }
 
@@ -330,7 +452,8 @@ public final class CrateService {
         } else if (!type.isAir()) {
             return false; // gracz coś tu postawił – nie ruszamy
         }
-        CrateClass crate = pick(poolId);
+        TierConfig.Tier tier = tierOf(instance);
+        CrateClass crate = pick(poolId, tier);
         if (crate == null || crate.kind() == CrateClass.Kind.FRAME) {
             return false;
         }
@@ -354,7 +477,7 @@ public final class CrateService {
         if (block.getState() instanceof Container container) {
             container.getInventory().clear();
             if (!settings.emptyLoot()) {
-                crate.fill(container.getInventory(), random);
+                crate.fill(container.getInventory(), random, tier);
             }
         }
         if (!crate.decoration().isBlank()) {
@@ -419,24 +542,32 @@ public final class CrateService {
         }
     }
 
-    private boolean refreshFrame(World world, int[] w, String facing, String poolId, boolean force) {
+    private boolean refreshFrame(World world, int[] w, String facing, String poolId, boolean force,
+                                 TierConfig.Tier tier) {
         List<ItemFrame> frames = framesAt(world, w);
+        // Usuń pozostałości po lootcie kart w już wklejonych strukturach.
+        NamespacedKey oldCardKey = new NamespacedKey(plugin, "axon_access_card");
+        for (ItemFrame frame : frames) {
+            if (frame.getItem().getPersistentDataContainer().has(oldCardKey)) {
+                frame.remove();
+            }
+        }
         if (!force && !settings.replaceFull()) {
             for (ItemFrame frame : frames) {
-                if (frame.getItem() != null && !frame.getItem().getType().isAir()) {
+                if (frame.isValid() && !frame.getItem().getType().isAir()) {
                     return false; // przedmiot wciąż leży
                 }
             }
         }
         removeFrames(world, w);
         if (settings.emptyLoot()) {
-            return false; // przedmiot w ramce (karta) to też loot
+            return false; // przedmiot w ramce to też loot
         }
-        CrateClass crate = pick(poolId);
+        CrateClass crate = pick(poolId, tier);
         if (crate == null || crate.kind() != CrateClass.Kind.FRAME) {
             return false;
         }
-        List<ItemStack> items = crate.roll(random);
+        List<ItemStack> items = crate.roll(random, tier);
         if (items.isEmpty()) {
             return false;
         }
@@ -473,6 +604,7 @@ public final class CrateService {
     }
 
     private void removeCrate(Block block) {
+        if (containers != null) containers.discardPending(block.getLocation());
         if (block.getState() instanceof Container container) {
             container.getInventory().clear();
         }
