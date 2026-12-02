@@ -92,7 +92,7 @@ public final class AxonStructurePlugin extends JavaPlugin {
 
         reload();
         store.load();
-        // Przy load: STARTUP świat i pluginy POSTWORLD (WorldGuard, Citizens, QualityArmory, PacketEvents…)
+        // Przy load: STARTUP świat i pluginy POSTWORLD (WorldGuard, Citizens, AxonGuns, PacketEvents…)
         // jeszcze nie działają. Usługi startują na pierwszym ticku, gdy wszystko już jest włączone.
         getServer().getScheduler().runTask(this, this::startServices);
         getServer().getServicesManager().register(AxonStructureApi.class, new AxonStructureApiImpl(this), this,

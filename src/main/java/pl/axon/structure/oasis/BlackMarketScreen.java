@@ -28,7 +28,7 @@ final class BlackMarketScreen extends OasisScreen {
 
     private final BlackMarketService market;
     private final List<Integer> offers;
-    /** Przedmioty ofert (null: towar nie dojechał, np. brak broni w QualityArmory). */
+    /** Przedmioty ofert (null: towar nie dojechał, np. brak broni w AxonGuns). */
     private final List<ItemStack> items = new ArrayList<>();
     private int selected;
 

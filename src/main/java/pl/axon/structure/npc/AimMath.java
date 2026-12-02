@@ -18,7 +18,7 @@ public final class AimMath {
 
     /**
      * Skala „celnosc” z configu → pole {@code accuracy} Sentinela. Sentinel dodaje losowe ±accuracy do każdej osi
-     * kierunku (wektora długości 1), a QualityArmory mnoży przez nie jeszcze rozrzut broni, więc surowe 0,25
+     * kierunku (wektora długości 1), a broń mnoży przez nie jeszcze swój rozrzut, więc surowe 0,25
      * to już kilkanaście stopni i prawie same pudła na 20 bloków. Po przeskalowaniu: 0,25 trafia niemal zawsze,
      * 0,5 – około 2/3 strzałów na 20 bloków, 1 – co czwarty.
      */

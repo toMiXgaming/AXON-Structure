@@ -54,7 +54,7 @@ final class BlackMarketService {
                 logger.warning("Czarny rynek: pomijam ofertę '" + spec + "' (zła ilość albo cena).");
                 continue;
             }
-            // przedmiot sprawdzamy dopiero przy otwarciu: bronie QualityArmory wczytują się po naszym pluginie
+            // przedmiot sprawdzamy dopiero przy otwarciu: bronie AxonGuns wczytują się po naszym pluginie
             pool.add(new Offer(spec, amount, price, Math.max(0, stock)));
         }
     }

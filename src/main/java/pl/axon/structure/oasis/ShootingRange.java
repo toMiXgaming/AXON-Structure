@@ -26,8 +26,8 @@ import java.util.UUID;
  * liczą się w serii trwającej {@code czas-serii-sekund} od pierwszego trafienia; dalsza tarcza daje więcej punktów.
  * Najlepsza seria tygodnia trafia do rankingu, a na koniec tygodnia zwycięzca dostaje nagrodę z Vaulta.
  * <p>
- * Liczą się strzały z łuku, kuszy i inne pociski, a z QualityArmory – przez jego zdarzenie trafienia w blok
- * (wołane przez refleksję, bo QualityArmory jest opcjonalny).
+ * Liczą się strzały z łuku, kuszy i inne pociski, a z AxonGuns – przez jego zdarzenie lotu pocisku
+ * (podpinane po nazwie, bo AxonGuns jest opcjonalny).
  */
 final class ShootingRange {
 
@@ -43,7 +43,7 @@ final class ShootingRange {
     private int seconds = 60;
     private double weeklyReward = 1000;
     private ZoneId zone = ZoneId.systemDefault();
-    private boolean qaHooked;
+    private boolean gunsHooked;
 
     ShootingRange(OasisService oasis) {
         this.oasis = oasis;
@@ -55,46 +55,51 @@ final class ShootingRange {
         this.zone = zone;
     }
 
-    /** Podpina się pod zdarzenie trafienia w blok z QualityArmory, jeśli jest na serwerze. */
+    /**
+     * Podpina się pod lot pocisku AxonGuns ({@code AxonGunFlightEvent}), jeśli AxonGuns jest na serwerze. Odcinek lotu
+     * bez trafionego bytu kończy się na bloku, więc blok tuż za końcem odcinka to trafiona tarcza.
+     */
     @SuppressWarnings("unchecked")
-    void hookQualityArmory() {
-        if (qaHooked) {
+    void hookAxonGuns() {
+        if (gunsHooked) {
             return;
         }
-        String[] names = {"me.zombie_striker.qg.api.QAWeaponDamageBlockEvent", "me.zombie_striker.qg.api.QAProjectileHitBlockEvent"};
-        for (String name : names) {
-            try {
-                Class<?> type = Class.forName(name);
-                if (!Event.class.isAssignableFrom(type)) {
-                    continue;
+        org.bukkit.plugin.Plugin guns = Bukkit.getPluginManager().getPlugin("AxonGuns");
+        if (guns == null || !guns.isEnabled()) {
+            return;
+        }
+        try {
+            Class<?> type = Class.forName("pl.axonguns.api.AxonGunFlightEvent", true, guns.getClass().getClassLoader());
+            Method shooter = type.getMethod("getShooter");
+            Method from = type.getMethod("getFrom");
+            Method to = type.getMethod("getTo");
+            Method hitEntity = type.getMethod("getHitEntity");
+            EventExecutor executor = (listener, event) -> {
+                if (!type.isInstance(event)) {
+                    return;
                 }
-                Method playerGetter = getter(type, Player.class);
-                Method blockGetter = getter(type, Block.class);
-                if (playerGetter == null || blockGetter == null) {
-                    continue;
-                }
-                EventExecutor executor = (listener, event) -> {
-                    if (!type.isInstance(event)) {
+                try {
+                    if (hitEntity.invoke(event) != null || !(shooter.invoke(event) instanceof Player player)) {
                         return;
                     }
-                    try {
-                        Object p = playerGetter.invoke(event);
-                        Object b = blockGetter.invoke(event);
-                        if (p instanceof Player player && b instanceof Block block) {
-                            hit(player, block);
-                        }
-                    } catch (ReflectiveOperationException | RuntimeException ignored) {
-                        // inna wersja QualityArmory
+                    org.bukkit.Location a = (org.bukkit.Location) from.invoke(event);
+                    org.bukkit.Location b = (org.bukkit.Location) to.invoke(event);
+                    org.bukkit.util.Vector dir = b.toVector().subtract(a.toVector());
+                    if (dir.lengthSquared() < 1.0E-6) {
+                        return;
                     }
-                };
-                Bukkit.getPluginManager().registerEvent((Class<? extends Event>) type, new Listener() {
-                }, EventPriority.MONITOR, executor, oasis.plugin(), true);
-                qaHooked = true;
-                oasis.plugin().getLogger().info("Strzelnica liczy trafienia z QualityArmory (" + type.getSimpleName() + ").");
-                return;
-            } catch (ClassNotFoundException ignored) {
-                // brak tej klasy w tej wersji
-            }
+                    Block block = b.clone().add(dir.normalize().multiply(0.05)).getBlock();
+                    hit(player, block);
+                } catch (ReflectiveOperationException | RuntimeException e) {
+                    oasis.plugin().getLogger().fine("Strzelnica: nieczytelne zdarzenie AxonGuns: " + e);
+                }
+            };
+            Bukkit.getPluginManager().registerEvent((Class<? extends Event>) type, new Listener() {
+            }, EventPriority.MONITOR, executor, oasis.plugin(), true);
+            gunsHooked = true;
+            oasis.plugin().getLogger().info("Strzelnica liczy trafienia z AxonGuns.");
+        } catch (ClassNotFoundException | NoSuchMethodException e) {
+            oasis.plugin().getLogger().warning("Strzelnica: AxonGuns bez zdarzenia lotu pocisku (" + e.getMessage() + "), liczą się tylko łuki i kusze.");
         }
     }
 
@@ -102,15 +107,6 @@ final class ShootingRange {
     void prune() {
         long now = System.currentTimeMillis();
         lastHit.values().removeIf(t -> now - t > SAME_TARGET_MS);
-    }
-
-    private static Method getter(Class<?> type, Class<?> returns) {
-        for (Method m : type.getMethods()) {
-            if (m.getParameterCount() == 0 && returns.isAssignableFrom(m.getReturnType())) {
-                return m;
-            }
-        }
-        return null;
     }
 
     /** Trafienie w blok: liczy się tylko tarcza oazy i tylko strzelec stojący przy linii ognia. */

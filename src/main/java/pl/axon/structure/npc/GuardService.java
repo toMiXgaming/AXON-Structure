@@ -39,7 +39,7 @@ import java.util.UUID;
 /**
  * Strażnicy w strukturach. Gdy na serwerze jest AxonNPC, to on stawia NPC (wygląd gracza, walka bronią AxonGuns,
  * rozmowy przez AI, nastawienie gangu do graczy); grupą NPC jest instancja struktury. Bez AxonNPC zostaje stara
- * droga: NPC-gracze z Citizens z walką z Sentinela (który obsługuje też broń QualityArmory).
+ * droga: NPC-gracze z Citizens z walką z Sentinela (z bronią AxonGuns, gdy jest na serwerze).
  * Miejsca strażników są w plikach struktur jako punkty z pulą {@code npc-<zestaw>}, a zestawy (skin, broń,
  * zbroja, życie, loot) w sekcji {@code straznicy} configu. Strażnicy pojawiają się, gdy gracz podejdzie do
  * struktury, znikają, gdy w okolicy nikogo nie ma, a zabici wracają po {@code odradzanie-minut}.
@@ -666,13 +666,6 @@ public final class GuardService implements Listener {
             map.put("teren", List.of(guard.area.minX(), guard.area.minZ(), guard.area.maxX(), guard.area.maxZ()));
         }
         map.put("bron", kit.weapon());
-        if (!Bukkit.getPluginManager().isPluginEnabled("AxonGuns") && kit.weapon().toLowerCase(Locale.ROOT).startsWith("qa:")) {
-            // bez AxonGuns w ręce zostaje broń QualityArmory (strzela wtedy z kuszy)
-            ItemStack item = weapon(kit.weapon());
-            if (item != null) {
-                map.put("przedmiot-w-rece", item);
-            }
-        }
         map.put("zbroja", kit.armor());
         map.put("zycie", kit.health());
         map.put("obrazenia", kit.damage());
@@ -752,21 +745,21 @@ public final class GuardService implements Listener {
         return Enum.valueOf(type, name);
     }
 
-    /** Broń: {@code qa:<nazwa>} z QualityArmory albo zwykły przedmiot z Minecrafta (np. crossbow). */
+    /** Broń: {@code ag:<id>} z AxonGuns albo zwykły przedmiot z Minecrafta (np. crossbow). */
     private ItemStack weapon(String spec) {
         if (spec == null || spec.isBlank()) {
             return null;
         }
-        if (spec.toLowerCase(Locale.ROOT).startsWith("qa:")) {
-            String name = spec.substring(3);
-            ItemStack gun = pl.axon.structure.util.QaItems.find(name);
+        if (pl.axon.structure.util.AxonGunsItems.isGunSpec(spec)) {
+            String name = pl.axon.structure.util.AxonGunsItems.gunId(spec);
+            ItemStack gun = pl.axon.structure.util.AxonGunsItems.find(name);
             if (gun != null) {
                 return gun;
             }
             if (warnedWeapons.add(name.toLowerCase(Locale.ROOT))) {
-                java.util.List<String> names = pl.axon.structure.util.QaItems.names();
-                plugin.getLogger().warning("Nie ma broni QualityArmory '" + name + "', strażnik dostaje kuszę."
-                        + (names.isEmpty() ? " QualityArmory nie odpowiada." : " Dostępne: " + String.join(", ", names)));
+                java.util.List<String> names = pl.axon.structure.util.AxonGunsItems.names();
+                plugin.getLogger().warning("Nie ma broni AxonGuns '" + name + "', strażnik dostaje kuszę."
+                        + (names.isEmpty() ? " AxonGuns nie odpowiada." : " Dostępne: " + String.join(", ", names)));
             }
             return new ItemStack(Material.CROSSBOW);
         }
@@ -793,7 +786,7 @@ public final class GuardService implements Listener {
         }
         setField(sentinel, "damage", kit.damage());
         setField(sentinel, "range", kit.range());
-        // surowe „celnosc” byłoby dla Sentinela + QualityArmory ogromnym rozrzutem, patrz AimMath.ACCURACY_SCALE
+        // surowe „celnosc” byłoby dla Sentinela ogromnym rozrzutem, patrz AimMath.ACCURACY_SCALE
         setField(sentinel, "accuracy", AimMath.sentinelAccuracy(kit.accuracy()));
         setField(sentinel, "chaseRange", Math.max(12.0, kit.range()));
         setField(sentinel, "respawnTime", -1L); // odradzaniem zajmuje się ten plugin

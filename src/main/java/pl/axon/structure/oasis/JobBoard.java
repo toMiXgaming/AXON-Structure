@@ -55,7 +55,7 @@ final class JobBoard {
             String rewardSpec = rawRewardSpec == null ? null : String.valueOf(rawRewardSpec);
             int rewardAmount = map.get("nagroda-ilosc") instanceof Number n ? n.intValue() : 1;
             int fromDay = map.get("od-dnia") instanceof Number n ? n.intValue() : 0;
-            // przedmioty AxonItems i QualityArmory wczytują się po naszym pluginie: brakujące szukamy znów przy otwarciu
+            // przedmioty AxonItems i AxonGuns wczytują się po naszym pluginie: brakujące szukamy znów przy otwarciu
             ItemStack item = Items.create(spec, 1);
             ItemStack rewardItem = rewardSpec == null ? null : Items.create(rewardSpec, 1);
             if (rewardSpec != null && ((rewardItem == null && !late(rewardSpec)) || rewardAmount <= 0)) {
@@ -77,10 +77,10 @@ final class JobBoard {
         return job == null ? pool.get(index) : job;
     }
 
-    /** Przedmiot z pluginu, który wczytuje się po nas (AxonItems, QualityArmory). */
+    /** Przedmiot z pluginu, który wczytuje się po nas (AxonItems, AxonGuns). */
     private static boolean late(String spec) {
         String lower = spec.toLowerCase(java.util.Locale.ROOT);
-        return lower.startsWith("axon:") || lower.startsWith("qa:");
+        return lower.startsWith("axon:") || pl.axon.structure.util.AxonGunsItems.isGunSpec(lower);
     }
 
     /** Uzupełnia brakujące przedmioty zlecenia; null, gdy dalej ich nie ma. */

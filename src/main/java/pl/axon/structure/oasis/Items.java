@@ -11,20 +11,20 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** Przedmioty z configu ({@code bread}, {@code qa:ak47}) i liczenie ich w ekwipunku gracza. */
+/** Przedmioty z configu ({@code bread}, {@code ag:ak47}) i liczenie ich w ekwipunku gracza. */
 final class Items {
 
     private Items() {
     }
 
-    /** Przedmiot z opisu: nazwa z Minecrafta, {@code qa:<nazwa>} z QualityArmory albo {@code axon:<id>} (AxonItems, AxonArmor); null, gdy nie istnieje. */
+    /** Przedmiot z opisu: nazwa z Minecrafta, {@code ag:<id>} z AxonGuns albo {@code axon:<id>} (AxonItems, AxonArmor); null, gdy nie istnieje. */
     static ItemStack create(String spec, int amount) {
         if (spec == null || spec.isBlank()) {
             return null;
         }
         ItemStack item = null;
-        if (spec.toLowerCase(Locale.ROOT).startsWith("qa:")) {
-            ItemStack stack = pl.axon.structure.util.QaItems.find(spec.substring(3));
+        if (pl.axon.structure.util.AxonGunsItems.isGunSpec(spec)) {
+            ItemStack stack = pl.axon.structure.util.AxonGunsItems.find(pl.axon.structure.util.AxonGunsItems.gunId(spec));
             if (stack == null) {
                 return null;
             }
@@ -48,7 +48,7 @@ final class Items {
     /**
      * Czy przedmiot z ekwipunku to ten sam towar. Zwykłe przedmioty muszą być identyczne (bez zaklęć, uszkodzeń,
      * nazw i zawartości), żeby nie dało się sprzedać zaklętego miecza albo pełnej skrzynki jako zwykłego towaru.
-     * Bronie QualityArmory różnią się nazwą, a ich amunicja i zużycie siedzą w danych, więc dla nich liczy się typ,
+     * Bronie z pluginów różnią się nazwą, a ich amunicja i zużycie siedzą w danych, więc dla nich liczy się typ,
      * nazwa, model i zaklęcia.
      */
     @SuppressWarnings("deprecation")

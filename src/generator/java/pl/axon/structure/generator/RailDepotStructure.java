@@ -34,7 +34,7 @@ public final class RailDepotStructure implements StructureDefinition {
     private static final int HEIGHT = G + 20;
 
     static final String LOCO_MODEL = "axon:lokomotywa";
-    /** Skala modelu: 3 jednostki modelu na kratkę (gen_lokomotywa.py w QualityArmory-texturepack). */
+    /** Skala modelu: 3 jednostki modelu na kratkę (gen_lokomotywa.py w Axonguns-resourcespack). */
     static final float LOCO_SCALE = 16f / 3f;
     /** Długość lokomotywy w kratkach. */
     static final int LOCO_LENGTH = 14;

@@ -17,7 +17,7 @@ import java.util.logging.Logger;
  */
 final class ShopService {
 
-    /** Oferta z configu; {@code item} to null, dopóki przedmiotu nie da się zbudować (bronie QualityArmory). */
+    /** Oferta z configu; {@code item} to null, dopóki przedmiotu nie da się zbudować (bronie AxonGuns). */
     record Offer(String spec, ItemStack item, int amount, double buy, double sell) {
     }
 
@@ -43,9 +43,9 @@ final class ShopService {
         for (Map<?, ?> map : section.getMapList("oferty")) {
             String spec = String.valueOf(map.get("przedmiot"));
             int amount = Math.max(1, number(map.get("ilosc"), 1).intValue());
-            // bronie QualityArmory wczytują się po naszym pluginie: brakujące przedmioty szukamy znów przy otwarciu
+            // bronie AxonGuns wczytują się po naszym pluginie: brakujące przedmioty szukamy znów przy otwarciu
             ItemStack item = Items.create(spec, amount);
-            if (item == null && !spec.toLowerCase(java.util.Locale.ROOT).startsWith("qa:")) {
+            if (item == null && !pl.axon.structure.util.AxonGunsItems.isGunSpec(spec)) {
                 logger.warning(label + ": nie ma przedmiotu '" + spec + "'.");
                 continue;
             }
