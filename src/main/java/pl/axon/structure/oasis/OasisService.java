@@ -178,7 +178,7 @@ public final class OasisService implements Listener {
 
     public void start() {
         stop();
-        range.hookQualityArmory();
+        range.hookAxonGuns();
         task = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
             range.rollWeek();
             range.prune();

@@ -6,7 +6,7 @@ import java.util.Locale;
 /**
  * Katalog wraków pojazdów PRL dostępnych w paczce AxonCore.
  *
- * <p>Modele powstają w {@code QualityArmory-texturepack/zrodla/axoncore/vehicles.py}. Model musi się
+ * <p>Modele powstają w {@code Axonguns-resourcespack/zrodla/axoncore/vehicles.py}. Model musi się
  * zmieścić w zakresie -16..32 jednostek, więc pojazd jest tam zmniejszony, a plugin rysuje go jako
  * {@code ItemDisplay} ze skalą {@code scale} = {@code 1.6 / f} (te same liczby wypisuje
  * {@code gen_axoncore.py}). Dopiero z tą skalą wrak ma prawdziwe wymiary: 1 kratka = 1 m.

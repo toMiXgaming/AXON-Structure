@@ -23,7 +23,7 @@ stawianie:
   # Ile bloków ponad strukturą wycinać (drzewa, pagórki).
   czyszczenie-nad: 24
 
-# Meble z paczki zasobów serwera (QualityArmory-texturepack). Przy stawianiu struktury te bloki zamieniają się
+# Meble z paczki zasobów serwera (Axonguns-resourcespack). Przy stawianiu struktury te bloki zamieniają się
 # na niewidzialną barierę, a w ich miejscu staje model (obrócony jak blok). "" = zwykły blok z Minecrafta.
 meble:
   lozko: "axon:lozko"
@@ -53,7 +53,7 @@ meble:
     respawn_anchor: "axon:kanistry"      # sterta kanistrów
     lodestone: "axon:wozek"              # porzucony wózek sklepowy
     loom: "axon:telewizor"               # telewizor z kineskopem (blokowisko)
-    # Nowe meble (QualityArmory-texturepack, zrodla/gen_meble_struktury.py). Nośnikiem jest szkliwiona terakota,
+    # Nowe meble (Axonguns-resourcespack, zrodla/gen_meble_struktury.py). Nośnikiem jest szkliwiona terakota,
     # której struktury nie używają w innej roli. Szafa i automat do gier mają dwie kratki (bariera nad blokiem).
     orange_glazed_terracotta: "axon:krzeslo"        # drewniane krzesło
     yellow_glazed_terracotta: "axon:stol"           # stół
@@ -184,8 +184,8 @@ zrzuty:
 straznicy:
   # Strażnicy NPC w strukturach (żołnierze w jednostce, szabrownicy w szpitalu). Stawia ich plugin AxonNPC
   # (rozmowy przez AI, humory, zasadzki, pościgi – ustawienia w plugins/AxonNPC/config.yml); bez niego stare
-  # Citizens i Sentinel (darmowe: ci.citizensnpcs.co). Broń: "qa:<nazwa>" – z AxonNPC strzela bronią AxonGuns
-  # o tej nazwie, z Citizens bronią QualityArmory; gdy takiej broni nie ma, strażnik dostaje kuszę.
+  # Citizens i Sentinel (darmowe: ci.citizensnpcs.co). Broń: "ag:<id>" – broń AxonGuns o tym id
+  # (stary zapis "qa:<id>" też działa); gdy takiej broni nie ma, strażnik dostaje kuszę.
   # Bez AxonNPC i bez Citizens z Sentinelem miejsca strażników zostają puste.
   # Komenda: /struktury straznicy (ilu stoi), /struktury straznicy postaw (od razu, bez czekania na graczy).
   wlaczeni: true
@@ -237,7 +237,7 @@ oaza:
   komunikat-pvp: "&cW oazie się nie strzela do ludzi."
   sklep:
     nazwa: "&6Sklep u Zdzicha"
-    # przedmiot: nazwa z Minecrafta albo qa:<broń z QualityArmory>; ilosc: ile w jednej paczce;
+    # przedmiot: nazwa z Minecrafta albo ag:<id broni AxonGuns>; ilosc: ile w jednej paczce;
     # kupno: cena dla gracza (0 = nie sprzedaje), skup: ile handlarz płaci (0 = nie skupuje). Do 45 towarów.
     oferty:
       - {przedmiot: bread, ilosc: 8, kupno: 40, skup: 10}
@@ -257,8 +257,8 @@ oaza:
       - {przedmiot: crossbow, ilosc: 1, kupno: 250, skup: 40}
       - {przedmiot: ender_pearl, ilosc: 2, kupno: 300, skup: 60}
       - {przedmiot: experience_bottle, ilosc: 8, kupno: 200, skup: 0}
-      # Bronie z QualityArmory (nazwy jak w Twoim QA):
-      # - {przedmiot: "qa:ak47", ilosc: 1, kupno: 3000, skup: 700}
+      # Bronie z AxonGuns (id jak w plugins/AxonGuns/bronie):
+      # - {przedmiot: "ag:ak47", ilosc: 1, kupno: 3000, skup: 700}
   depozyt:
     # ile rzędów po 9 miejsc ma prywatny schowek (1-6); opłata za każde otwarcie (0 = darmowy)
     rzedy: 3
@@ -314,16 +314,16 @@ czarny-rynek:
   # Kryjówki czarnego rynku (struktura "czarny-rynek") stawiają się same jak inne struktury i PvP w nich działa.
   # W piwnicy stoi paser (zestaw paser): klik w niego albo w beczkę-ladę przed nim otwiera towar.
   # Co odswiezanie-godzin paser losuje "ile" ofert z listy; ten sam towar jest we wszystkich kryjówkach.
-  # przedmiot: nazwa z Minecrafta albo qa:<broń z QualityArmory>; ilosc: ile w paczce; cena: z Vaulta;
+  # przedmiot: nazwa z Minecrafta albo ag:<id broni AxonGuns>; ilosc: ile w paczce; cena: z Vaulta;
   # sztuk: ile paczek można kupić w jednym okresie na cały serwer (0 albo brak = bez limitu).
   wlaczony: true
   nazwa: "&8Paser &7– towar spod lady"
   ile: 4
   odswiezanie-godzin: 3
   lista:
-    - {przedmiot: "qa:ak47", ilosc: 1, cena: 4500, sztuk: 2}
-    - {przedmiot: "qa:m4a1s", ilosc: 1, cena: 5500, sztuk: 2}
-    - {przedmiot: "qa:remington", ilosc: 1, cena: 3000, sztuk: 3}
+    - {przedmiot: "ag:ak47", ilosc: 1, cena: 4500, sztuk: 2}
+    - {przedmiot: "ag:m4a1s", ilosc: 1, cena: 5500, sztuk: 2}
+    - {przedmiot: "ag:remington", ilosc: 1, cena: 3000, sztuk: 3}
     - {przedmiot: diamond_chestplate, ilosc: 1, cena: 4000, sztuk: 2}
     - {przedmiot: diamond_helmet, ilosc: 1, cena: 2500, sztuk: 2}
     - {przedmiot: totem_of_undying, ilosc: 1, cena: 6000, sztuk: 1}
@@ -508,7 +508,7 @@ statystyki:
   wlaczone: true
 
 # ------------------------------------------------------------
-#  POJEMNIKI – skrzynie i beczki bez prawdziwego bloku: model z paczki zasobów serwera (QualityArmory-texturepack,
+#  POJEMNIKI – skrzynie i beczki bez prawdziwego bloku: model z paczki zasobów serwera (Axonguns-resourcespack,
 #  axon:<nazwa>, przód na południe) i niewidzialna encja, w którą się klika. Nie da się ich zabrać, rozbudować
 #  ani nic w nich schować. Stoją w miejscach skrzyń w strukturach (pule niżej i w pule:) i przy drogach
 #  (punkty podaje AxonMapGenerator). Stan jest tylko w pamięci: po restarcie wszystko losuje się od nowa.
@@ -1310,7 +1310,7 @@ klasy:
   # Skrzynie, beczki i szafki są w pojemniki.klasy (modele bez bloku). Tutaj zostaje zrzut.
   # Klasa o tym samym id w pojemniki.klasy zastępuje tę stąd.
 
-  # Model z paczki QualityArmory-texturepack (axon:zrzut); beczka w środku jest niewidoczna.
+  # Model z paczki Axonguns-resourcespack (axon:zrzut); beczka w środku jest niewidoczna.
   zrzut:
     nazwa: "&4Zrzut"
     blok: beczka
