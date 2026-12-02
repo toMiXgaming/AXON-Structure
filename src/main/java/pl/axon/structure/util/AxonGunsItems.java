@@ -2,15 +2,14 @@ package pl.axon.structure.util;
 
 import org.bukkit.Bukkit;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.plugin.Plugin;
 
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
 /**
- * Bronie AxonGuns po id, przez refleksję (AxonGuns jest opcjonalny). W configu broń to {@code ag:<id>}, np.
+ * Bronie AxonGuns po id, przez AxonAPI ({@code AxonApi.guns()}). W configu broń to {@code ag:<id>}, np.
  * {@code ag:ak47}. Stary zapis {@code qa:<id>} z dawnych configów serwera też działa i wskazuje tę samą broń AxonGuns.
+ * Bez pluginów AxonAPI i AxonGuns na serwerze broni po prostu nie ma.
  */
 public final class AxonGunsItems {
 
@@ -31,43 +30,32 @@ public final class AxonGunsItems {
         return spec.substring(3).trim();
     }
 
-    private static Plugin plugin() {
-        Plugin guns = Bukkit.getPluginManager().getPlugin("AxonGuns");
-        return guns != null && guns.isEnabled() ? guns : null;
+    /** AxonAPI musi być włączone, zanim dotkniemy jego klas (bez niego Java nie znajdzie {@code AxonApi}). */
+    private static boolean apiPresent() {
+        return Bukkit.getPluginManager().isPluginEnabled("AxonAPI");
     }
 
     /** Nowy przedmiot broni AxonGuns o tym id (albo aliasie) albo null, gdy AxonGuns jej nie zna (albo go nie ma). */
     public static ItemStack find(String id) {
-        Plugin guns = plugin();
-        if (guns == null || id == null || id.isBlank()) {
+        if (id == null || id.isBlank() || !apiPresent()) {
             return null;
         }
-        try {
-            Object def = guns.getClass().getMethod("gun", String.class).invoke(guns, id);
-            if (def == null) {
-                return null;
-            }
-            Object items = guns.getClass().getMethod("gunItems").invoke(guns);
-            Object stack = items.getClass().getMethod("create", def.getClass()).invoke(items, def);
-            return stack instanceof ItemStack s && !s.getType().isAir() ? s : null;
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
-            Bukkit.getLogger().warning("[AXON-Structure] Nie udało się zbudować broni AxonGuns '" + id + "': " + e);
-            return null;
-        }
+        return Api.create(id);
     }
 
     /** Id wszystkich broni AxonGuns (do komunikatów, gdy id z configu nie pasuje). */
     public static List<String> names() {
-        Plugin guns = plugin();
-        if (guns == null) {
-            return List.of();
+        return apiPresent() ? Api.names() : List.of();
+    }
+
+    /** Osobna klasa: ładuje się dopiero, gdy AxonAPI jest na serwerze. */
+    private static final class Api {
+        static ItemStack create(String id) {
+            return pl.axoncore.api.AxonApi.guns().flatMap(g -> g.createGun(id)).orElse(null);
         }
-        try {
-            Object engine = guns.getClass().getMethod("engine").invoke(guns);
-            Object map = engine.getClass().getMethod("guns").invoke(engine);
-            return map instanceof Map<?, ?> m ? m.keySet().stream().map(String::valueOf).sorted().toList() : List.of();
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
-            return List.of();
+
+        static List<String> names() {
+            return pl.axoncore.api.AxonApi.guns().map(g -> List.copyOf(g.gunIds())).orElse(List.of());
         }
     }
 }

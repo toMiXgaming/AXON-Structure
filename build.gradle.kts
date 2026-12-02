@@ -25,10 +25,17 @@ repositories {
         }
         filter { includeGroupByRegex("(com|io)\\.github\\.retrooper(\\..*)?") }
     }
+    // AxonAPI (wspólne interfejsy pluginów AxonCore) tylko z JitPacka.
+    exclusiveContent {
+        forRepository { maven("https://jitpack.io") }
+        filter { includeGroup("com.github.toMiXgaming") }
+    }
 }
 
 dependencies {
     compileOnly("io.papermc.paper:paper-api:1.21.4-R0.1-SNAPSHOT")
+    // plugin AxonAPI na serwerze; nie trafia do jara
+    compileOnly("com.github.toMiXgaming:axon-api:0b264ab497")
     // Opcjonalnie: regiony struktur i odstęp od działek AxonPlot.
     // Bez zależności przechodnich: ich wersje fastutil gryzą się z paper-api.
     listOf(
