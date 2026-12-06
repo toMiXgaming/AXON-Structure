@@ -70,7 +70,7 @@ final class Furnishing {
                     new String[]{OPONY, GRUZ, KARTONY});
             case "zajezdnia" -> both(f, top, g, 24, 12, new String[]{TOKARKA, SPIND, BEBEN_KABLA, BUTLE, PALETA, MASZYNA, REGAL_MAGAZYNOWY, STOL, KRZESLO_BIUROWE},
                     new String[]{GRUZ, OPONY, BEBEN_KABLA, BUTLE, PALETA});
-            case "galeria" -> both(f, top, g, 70, 12, new String[]{KARTONY, GRUZ, LAWKA, REGAL_MAGAZYNOWY, PALETA, KANAPA, KRZESLO, STOL, LAMPA, WOZEK_INWALIDZKI},
+            case "galeria" -> both(f, top, g, 24, 6, new String[]{KARTONY, GRUZ, LAWKA, REGAL_MAGAZYNOWY, PALETA, KANAPA, KRZESLO, STOL, LAMPA, WOZEK_INWALIDZKI},
                     new String[]{OPONY, GRUZ, PALETA});
             default -> {
             }
