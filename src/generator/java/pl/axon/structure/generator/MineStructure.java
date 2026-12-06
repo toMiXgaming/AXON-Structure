@@ -90,23 +90,24 @@ public final class MineStructure implements StructureDefinition {
         private final Blueprint bp = new Blueprint(WIDTH, HEIGHT, DEPTH);
         private final Furniture f;
         private final Palette rock;
-        private final Palette yard;
         private final Palette brick;
         private final Palette tin;
-        private final Palette spoil;
         private final List<Runnable> residents = new ArrayList<>();
         private final int[][] heap = new int[WIDTH][DEPTH];
+        /** Płaty materiału na placu i na hałdzie (zamiast losowania każdego bloku). */
+        private final Patches ground;
+        private final Patches dust;
+        private final Patches heapMix;
 
         Builder(Random rnd) {
             this.rnd = rnd;
             this.f = new Furniture(bp, G, rnd);
-            rock = new Palette(rnd).add("stone", 30).add("andesite", 4).add("tuff", 2);
-            yard = new Palette(rnd).add("gravel", 6).add("coarse_dirt", 5).add("dirt", 2).add("black_concrete_powder", 1)
-                    .add("grass_block", 3);
-            brick = new Palette(rnd).add("bricks", 14).add("mud_bricks", 1).add("cracked_stone_bricks", 1);
-            tin = new Palette(rnd).add("light_gray_terracotta", 5).add("gray_terracotta", 3).add("brown_terracotta", 1);
-            spoil = new Palette(rnd).add("blackstone", 6).add("tuff", 3).add("gravel", 3).add("black_concrete", 2)
-                    .add("coal_block", 1);
+            ground = new Patches(rnd, 9);
+            dust = new Patches(rnd, 6);
+            heapMix = new Patches(rnd, 5);
+            rock = new Palette(rnd).add("stone", 60).add("andesite", 3).add("tuff", 1);
+            brick = new Palette(rnd).add("bricks", 60).add("cracked_stone_bricks", 1);
+            tin = new Palette(rnd).add("light_gray_terracotta", 30).add("gray_terracotta", 1);
         }
 
         Blueprint build() {
@@ -311,8 +312,18 @@ public final class MineStructure implements StructureDefinition {
                     fill(x, -G, z, x, -4, z, rock);
                     fill(x, -3, z, x, -1, z, "dirt");
                     boolean inside = z > 5 && z < 72 && x > 1 && x < 80;
-                    set(x, 0, z, z <= 3 ? (chance(0.85) ? "gray_concrete" : "cobblestone")
-                            : inside ? yard.next() : (chance(0.85) ? "grass_block" : "coarse_dirt"));
+                    String surface;
+                    if (z <= 3) {
+                        surface = "gray_concrete";
+                    } else if (inside) {
+                        surface = ground.pick(x, z, 0.38, "gravel", 0.58, "coarse_dirt", 0.66, "dirt", "grass_block");
+                        if (dust.at(x, z) > 0.86) {
+                            surface = "black_concrete_powder";
+                        }
+                    } else {
+                        surface = ground.at(x, z) > 0.8 ? "coarse_dirt" : "grass_block";
+                    }
+                    set(x, 0, z, surface);
                 }
             }
         }
@@ -786,7 +797,10 @@ public final class MineStructure implements StructureDefinition {
                     int hi = (int) Math.round(h);
                     if (hi >= 1 && x > 1 && x < 80 && z > 5 && z < 72) {
                         heap[x][z] = hi;
-                        fill(x, 1, z, x, hi, z, spoil);
+                        for (int y = 1; y <= hi; y++) {
+                            set(x, y, z, heapMix.pick(x + y * 3, z - y * 2, 0.45, "blackstone", 0.62, "tuff", 0.8, "gravel",
+                                    "black_concrete"));
+                        }
                     }
                 }
             }
