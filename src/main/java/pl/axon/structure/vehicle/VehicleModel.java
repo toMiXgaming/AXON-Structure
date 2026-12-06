@@ -36,7 +36,8 @@ public record VehicleModel(String id, String displayName, double length, double 
             new VehicleModel("wrak_autosan", "&7Wrak Autosana", 10.0, 2.5, 2.87, 3.478, "wrak_auto"),
             new VehicleModel("wrak_ursus", "&7Wrak Ursusa", 3.6, 1.8, 1.90, 1.252, "wrak_auto"),
             new VehicleModel("wrak_wsk", "&7Wrak WSK", 2.0, 0.7, 1.07, 1.0, "wrak_auto"),
-            new VehicleModel("wrak_czolg", "&7Wrak czołgu", 9.0, 3.3, 2.60, 3.13, "wrak_wojskowy")
+            new VehicleModel("wrak_czolg", "&7Wrak czołgu", 9.0, 3.3, 2.60, 3.13, "wrak_wojskowy"),
+            new VehicleModel("wrak_karetka", "&7Wrak karetki", 4.6, 1.9, 2.05, 1.6, "wrak_auto")
     );
 
     public VehicleModel {

@@ -60,7 +60,7 @@ final class Furnishing {
                     new String[]{GRUZ, OPONY, BEBEN_KABLA, PALETA});
             case "jednostka" -> both(f, top, g, 70, 14, new String[]{PRYCZA, PRYCZA, SPIND, SPIND, AMUNICJA, STOL_ODPRAW, KRZESLO_BIUROWE, REGAL_MAGAZYNOWY, PALETA, KALORYFER, BEBEN_KABLA, BUTLE, LAMPA},
                     new String[]{OPONY, AMUNICJA, PALETA, BEBEN_KABLA, GRUZ});
-            case "szpital" -> both(f, top, g, 70, 8, new String[]{LOZKO_SZPITALNE, LOZKO_SZPITALNE, WOZEK_INWALIDZKI, SPIND, STOL_OPERACYJNY, KRZESLO_BIUROWE, KALORYFER, LAMPA, SZAFA, KARTONY, LODOWKA_DOMOWA},
+            case "szpital" -> both(f, top, g, 24, 6, new String[]{LOZKO_SZPITALNE, LOZKO_SZPITALNE, WOZEK_INWALIDZKI, SPIND, STOL_OPERACYJNY, KRZESLO_BIUROWE, KALORYFER, LAMPA, SZAFA, KARTONY, LODOWKA_DOMOWA},
                     new String[]{GRUZ, WOZEK_INWALIDZKI, KARTONY});
             case "czarny-rynek" -> both(f, top, g, 10, 3, new String[]{STOL, KRZESLO, KOMODA, LODOWKA_DOMOWA, AMUNICJA, PALETA, KARTONY, LAMPA},
                     new String[]{GRUZ, KARTONY});

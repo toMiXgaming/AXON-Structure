@@ -1342,7 +1342,7 @@ klasy:
 # poboczy dróg (API: setRoadsideContainers). Tutaj decydujesz, co na nich stoi.
 #
 # Modele wraków są w paczce AxonCore (vehicles.py): Fiat 126p, Polonez, Żuk,
-# Nysa, Star 266, Autosan, Ursus, WSK i czołg (9 m z lufą, rzadki). Każdy wrak to jeden model w prawdziwej
+# Nysa, Star 266, Autosan, Ursus, WSK, karetka i czołg (9 m z lufą, rzadki). Każdy wrak to jeden model w prawdziwej
 # wielkości (Fiat ~3 m, Autosan ~10 m), stojący kołami na gruncie.
 #
 # W obrysie wraku stawiamy bariery do wysokości dachu (nie da się przez niego
@@ -1377,6 +1377,7 @@ wraki:
     wrak_star_266: 7
     wrak_autosan: 5
     wrak_czolg: 1
+    wrak_karetka: 4
     brak: 25
 
 potwory:

@@ -95,14 +95,14 @@ cmd "forceload add -275 -253"
 sleep 3
 cmd "execute if block -254 90 -245 minecraft:polished_andesite run say JW-GRUNT-OK"
 cmd "execute if block -253 85 -244 minecraft:ladder if block -275 79 -253 minecraft:iron_bars run say JW-SCHRON-OK"
-# Szpital ma 9 warstw podziemia: narożnik głównego bloku na y 90, schody do piwnicy na y 86.
+# Szpital ma 9 warstw podziemia: posadzka budki przy bramie na y 90, schody zjazdu do kostnicy na y 85.
 place "struktury wklej szpital world 300 90 0 0"
 wait_gotowe 7 300
-cmd "forceload add 275 -5"
-cmd "forceload add 277 -1"
+cmd "forceload add 305 -38"
+cmd "forceload add 261 4"
 sleep 3
-cmd "execute if block 275 90 -5 minecraft:smooth_stone run say SZPITAL-GRUNT-OK"
-cmd "execute if block 277 86 -1 minecraft:stone_brick_stairs run say SZPITAL-PIWNICA-OK"
+cmd "execute if block 305 90 -38 minecraft:smooth_stone run say SZPITAL-GRUNT-OK"
+cmd "execute if block 261 85 4 #minecraft:stairs run say SZPITAL-PIWNICA-OK"
 # Oaza: strefa bez PvP; lady stanowisk i tarcze strzelnicy muszą stać po wklejeniu (to bloki-znaczniki).
 place "struktury wklej oaza world 0 90 300 0"
 wait_gotowe 8 420
