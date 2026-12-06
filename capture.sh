@@ -32,7 +32,7 @@ PROP
 mkfifo in
 java -Xmx3G -jar paper.jar --nogui <in >server.log 2>&1 &
 exec 3>in
-trap 'tail -25 server.log; tail -60 client.log || true' EXIT
+trap 'tail -25 server.log; head -35 crash-reports/*; tail -60 client.log || true' EXIT
 export DISPLAY=:89 LIBGL_ALWAYS_SOFTWARE=1
 Xvfb :89 -screen 0 1440x900x24 &
 mkdir -p resourcepacks shots
@@ -76,10 +76,14 @@ def fetch(pair):
     data=get(a['url']).content
     assert hashlib.sha1(data).hexdigest()==a['sha1']
     p=pathlib.Path(p);p.parent.mkdir(exist_ok=True,parents=True);p.write_bytes(data)
+for name,asset in get(idx["url"]).json()["objects"].items():
+    if name.endswith(".ogg") or ("/lang/" in name and "en_us" not in name):continue
+    key=asset["hash"];sub=key[:2]+"/"+key
+    files.append(("assets/objects/"+sub,dict(url="https://resources.download.minecraft.net/"+sub,sha1=key)))
 with concurrent.futures.ThreadPoolExecutor(10) as pool:list(pool.map(fetch,files))
-subprocess.run(['java','-Xmx3G','-cp','client.jar:libs/*',m['mainClass'],'--version','1.21.4','--username','PGRPreview','--accessToken','0','--gameDir','.','--assetsDir','assets','--assetIndex',idx['id'],'--width','1440','--height','900','--quickPlayMultiplayer','127.0.0.1:25565'],check=True)
+subprocess.run(['java','-Xmx3G','-cp','client.jar:libs/*',m['mainClass'],'--version','1.21.4','--uuid','4c4783dd5f424a13983cda5720f38312','--username','PGRPreview','--accessToken','0','--gameDir','.','--assetsDir','assets','--assetIndex',idx['id'],'--width','1440','--height','900','--quickPlayMultiplayer','127.0.0.1:25565'],check=True)
 PY
-waitlog(){ for i in {1..55}; do grep -q "$1" server.log && return 0; sleep 2; done; return 1; }
+waitlog(){ for i in {1..55}; do test ! -d crash-reports || return 1; grep -q "$1" server.log && return 0; sleep 2; done; return 1; }
 waitlog "Done ("
 echo 'gamerule doDaylightCycle false
 gamerule doMobSpawning false
