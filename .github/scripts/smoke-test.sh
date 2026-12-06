@@ -86,14 +86,15 @@ cmd "forceload add 294 -300"
 sleep 3
 cmd "execute if block 295 90 -300 minecraft:iron_trapdoor run say GRUNT-OK"
 cmd "execute if block 294 85 -300 minecraft:ladder run say PODZIEMIE-OK"
-# Jednostka ma 21 warstw podziemia: posadzka portyku sztabu na y 90, drabina na dnie klatki schronu na y 71.
+# Jednostka ma 14 warstw podziemia (schron na -6 i -12): posadzka wyjścia awaryjnego na y 90,
+# drabina awaryjna w schronie na y 85, krata zbrojowni na poziomie 2 na y 79.
 place "struktury wklej jednostka world -300 90 -300 0"
 wait_gotowe 6 420
-cmd "forceload add -318 -267"
-cmd "forceload add -293 -334"
+cmd "forceload add -254 -245"
+cmd "forceload add -275 -253"
 sleep 3
-cmd "execute if block -293 90 -334 minecraft:polished_andesite run say JW-GRUNT-OK"
-cmd "execute if block -318 71 -267 minecraft:ladder run say JW-SCHRON-OK"
+cmd "execute if block -254 90 -245 minecraft:polished_andesite run say JW-GRUNT-OK"
+cmd "execute if block -253 85 -244 minecraft:ladder if block -275 79 -253 minecraft:iron_bars run say JW-SCHRON-OK"
 # Szpital ma 9 warstw podziemia: narożnik głównego bloku na y 90, schody do piwnicy na y 86.
 place "struktury wklej szpital world 300 90 0 0"
 wait_gotowe 7 300
@@ -178,7 +179,7 @@ fi
 grep -qF "Server] GRUNT-OK" server.log || { echo "::error::Kopalnia: grunt nie wypadł na poziomie wklejenia"; FAIL=1; }
 grep -qF "Server] PODZIEMIE-OK" server.log || { echo "::error::Kopalnia: brak drabiny w szybie pod ziemią"; FAIL=1; }
 grep -qF "Server] JW-GRUNT-OK" server.log || { echo "::error::Jednostka: grunt nie wypadł na poziomie wklejenia"; FAIL=1; }
-grep -qF "Server] JW-SCHRON-OK" server.log || { echo "::error::Jednostka: brak drabiny na poziomie 2 schronu"; FAIL=1; }
+grep -qF "Server] JW-SCHRON-OK" server.log || { echo "::error::Jednostka: brak drabiny awaryjnej albo kraty zbrojowni w schronie"; FAIL=1; }
 grep -qF "Server] SZPITAL-GRUNT-OK" server.log || { echo "::error::Szpital: grunt nie wypadł na poziomie wklejenia"; FAIL=1; }
 grep -qF "Server] SZPITAL-PIWNICA-OK" server.log || { echo "::error::Szpital: brak schodów do piwnicy"; FAIL=1; }
 grep -qF "Server] OCHRONA-ZLOTO-OK" server.log || { echo "::error::Złoty blok poza strukturą nie został postawiony (chunk się nie załadował)"; FAIL=1; }
