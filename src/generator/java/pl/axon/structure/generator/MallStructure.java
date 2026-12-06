@@ -181,7 +181,6 @@ public final class MallStructure implements StructureDefinition {
         private final Palette tile;
         private final Palette rubble;
         private final Palette garage;
-        private final Palette car;
 
         Builder(Random rnd) {
             this.rnd = rnd;
@@ -198,8 +197,6 @@ public final class MallStructure implements StructureDefinition {
             rubble = new Palette(rnd).add("cobblestone", 4).add("tuff", 2).add("cracked_stone_bricks", 2)
                     .add("andesite", 1).add("gravel", 1);
             garage = new Palette(rnd).add("gray_concrete", 8).add("andesite", 2).add("cobblestone", 1).add("tuff", 1);
-            car = new Palette(rnd).add("light_blue_terracotta", 1).add("red_terracotta", 1).add("brown_terracotta", 1)
-                    .add("white_terracotta", 1).add("green_terracotta", 1).add("blue_terracotta", 1);
         }
 
         Blueprint build() {
@@ -347,12 +344,16 @@ public final class MallStructure implements StructureDefinition {
                 }
             }
             // wraki aut z bloków
-            int[][] cars = {{10, 4}, {22, 20}, {34, 4}, {46, 21}, {86, 4}, {98, 21}, {110, 5}, {126, 20}, {18, 30}, {102, 30}};
+            // wraki aut (modele z paczki) na miejscach postojowych, środkiem między liniami
+            String[] civil = {"wrak_fiat_126p", "wrak_polonez", "wrak_polonez", "wrak_fiat_126p", "wrak_zuk", "wrak_nysa"};
+            int[][] cars = {{8, 9}, {24, 8}, {36, 23}, {48, 8}, {84, 23}, {96, 8}, {108, 23}, {124, 8}, {20, 23}, {116, 8}};
             for (int[] c : cars) {
                 if (chance(0.85)) {
-                    carWreck(c[0], 1, c[1], chance(0.5));
+                    vehicle(c[0], 1, c[1], false, civil[rnd.nextInt(civil.length)]);
                 }
             }
+            vehicle(30, 1, 31, true, "wrak_autosan"); // autobus przy wyjeździe
+            vehicle(130, 1, 16, false, "wrak_wsk");
             // latarnie
             for (int x = 12; x <= 128; x += 20) {
                 for (int z : new int[]{15, 33}) {
@@ -385,22 +386,28 @@ public final class MallStructure implements StructureDefinition {
             prop(73, 1, 40, "jack_o_lantern", "north");
         }
 
-        private void carWreck(int x, int y, int z, boolean alongX) {
-            String body = car.next();
-            int len = 4;
-            for (int i = 0; i < len; i++) {
-                int cx = alongX ? x + i : x;
-                int cz = alongX ? z : z + i;
-                int ox = alongX ? 0 : 1;
-                int oz = alongX ? 1 : 0;
-                set(cx, y, cz, body);
-                set(cx + ox, y, cz + oz, body);
-                if (i == 1 || i == 2) {
-                    set(cx, y + 1, cz, chance(0.4) ? "air" : "black_stained_glass");
-                    set(cx + ox, y + 1, cz + oz, chance(0.4) ? "air" : "black_stained_glass");
+        /**
+         * Wrak z paczki ({@code axon:wrak_*}) stojący kołami na posadzce poziomu {@code y} (y = kratka nad podłożem),
+         * środek w kratce (x, z). Bariery w obrysie modelu jak przy wrakach przy drogach (VehicleMath).
+         */
+        private void vehicle(int x, int y, int z, boolean alongX, String id) {
+            pl.axon.structure.vehicle.VehicleModel m = pl.axon.structure.vehicle.VehicleModel.byId(id);
+            int halfLength = (int) Math.floor(m.length() / 2.0 + 1e-9);
+            int halfWidth = (int) Math.floor(m.width() / 2.0 + 1e-9);
+            int hx = alongX ? halfLength : halfWidth;
+            int hz = alongX ? halfWidth : halfLength;
+            int layers = Math.max(1, (int) Math.round(m.height()));
+            for (int dy = 0; dy < layers; dy++) {
+                for (int dx = -hx; dx <= hx; dx++) {
+                    for (int dz = -hz; dz <= hz; dz++) {
+                        if (air(x + dx, y + dy, z + dz)) {
+                            set(x + dx, y + dy, z + dz, "barrier");
+                        }
+                    }
                 }
             }
-            set(x, y - 1, z, "coal_block");
+            float yaw = alongX ? (chance(0.5) ? 90f : 270f) : (chance(0.5) ? 0f : 180f);
+            bp.prop(new Blueprint.PropSpec(x + 0.5, G + y + m.centerHeight(), z + 0.5, "axon:" + id, (float) m.scale(), yaw));
         }
 
         // ------------------------------------------------------------------ garaż i rampa
@@ -425,8 +432,10 @@ public final class MallStructure implements StructureDefinition {
                     set(x, -1, z, chance(0.4) ? "sea_lantern" : "light_gray_concrete");
                 }
             }
-            for (int[] c : new int[][]{{30, 48}, {54, 79}, {70, 48}, {94, 79}, {110, 49}}) {
-                carWreck(c[0], GB + 1, c[1], false);
+            String[] garaged = {"wrak_fiat_126p", "wrak_polonez", "wrak_nysa", "wrak_fiat_126p", "wrak_polonez"};
+            int[][] parked = {{29, 50}, {53, 79}, {69, 50}, {93, 79}, {45, 50}};
+            for (int i = 0; i < parked.length; i++) {
+                vehicle(parked[i][0], GB + 1, parked[i][1], false, garaged[i]);
             }
             // zalany narożnik
             for (int x = 100; x <= 116; x++) {
@@ -1225,12 +1234,9 @@ public final class MallStructure implements StructureDefinition {
                 fill(x, 1, 86, x + 4, 1, 88, "smooth_stone");
                 fill(x + 1, 1, 89, x + 3, 1, 89, "smooth_stone_slab[type=bottom,waterlogged=false]");
             }
-            // naczepa
-            fill(30, 1, 96, 48, 1, 99, "gray_concrete");
-            fill(30, 2, 96, 48, 4, 99, "white_concrete");
-            fill(31, 2, 97, 47, 3, 98, "air");
-            fill(48, 2, 97, 48, 3, 98, "air");
-            set(30, 0, 96, "coal_block");
+            // ciężarówki pod rampami
+            vehicle(34, 1, 94, false, "wrak_star_266");
+            vehicle(64, 1, 94, false, "wrak_zuk");
             // kontenery
             fill(60, 1, 104, 71, 3, 107, "red_terracotta");
             fill(61, 1, 105, 70, 2, 106, "air");
