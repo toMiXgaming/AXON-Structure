@@ -18,7 +18,7 @@ import java.util.Random;
 public final class StructureExporter {
 
     private static final List<StructureDefinition> STRUCTURES = List.of(new OilenStructure(), new FarmStructure(), new CollectiveFarmStructure(),
-            new MineStructure(), new MilitaryBaseStructure(), new HospitalStructure(), new OasisStructure(),
+            new MineStructure(), new MilitaryBaseStructure(), new HospitalStructure(), new PrisonStructure(), new OasisStructure(),
             new BlackMarketStructure(), new PowerPlantStructure(), new HousingEstateStructure(), new RailDepotStructure(), new MallStructure());
 
     private StructureExporter() {
@@ -36,6 +36,12 @@ public final class StructureExporter {
             int orphans = Furnishing.removeOrphanBarriers(bp);
             if (orphans > 0) {
                 System.out.println("  " + definition.id() + ": usunięto " + orphans + " barier bez mebla pod spodem");
+            }
+            // po barierach-sierotach: PRL dodaje wpisy modele: (a z nimi removeOrphanBarriers by się wyłączyło)
+            int prl = PrlDecor.apply(definition.id(), bp, new Random(seed * 41 + definition.id().hashCode()));
+            Retrofit.apply(definition.id(), bp);
+            if (prl > 0) {
+                System.out.println("  " + definition.id() + ": wyposażenie PRL " + prl);
             }
             Path file = out.resolve(definition.id() + StructureFile.EXTENSION);
             try (Writer writer = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {

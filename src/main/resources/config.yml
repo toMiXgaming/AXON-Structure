@@ -89,6 +89,15 @@ meble:
     magenta_shulker_box: "axon:beben_kabla"              # bęben z kablem
     pink_shulker_box: "axon:komoda"                      # komoda
     shulker_box: "axon:fotel"                        # fotel
+    # Modele zbiorcze (generator: Retrofit.java, paczka: meble_zbiorcze.py): jeden model zamiast 2-6
+    # sąsiednich mebli, reszta kratek to bariera. Głównie galeria (było ~2 800 encji).
+    piston: "axon:regal_sklepowy_3x2"
+    dropper: "axon:regal_sklepowy_3x1"
+    comparator: "axon:regal_sklepowy_1x2"
+    repeater: "axon:lada_3"
+    soul_campfire: "axon:regal_3x1"
+    big_dripleaf: "axon:regal_1x2"
+    creeper_wall_head: "axon:lawka_3"
   # Drzwi zostają prawdziwymi drzwiami (otwierają się), model idzie za nimi przy otwieraniu.
   drzwi:
     spruce_door: "axon:drzwi_drewniane"
@@ -469,6 +478,7 @@ tiery:
     # III – strefy PvP: skrzynie wojskowe, HQM i korpusy karabinu
     galeria: 3
     jednostka: 3
+    zaklad-karny: 3
     # 0 – strefa bezpieczna bez lootu z tieru
     oaza: 0
   poziomy:
@@ -896,6 +906,14 @@ zycie:
       - "minecraft:block.stone.break 0.6 0.5"
       - "minecraft:block.chain.step 0.6"
       - "minecraft:block.anvil.land 0.5 0.15"
+    # zakład karny: kraty, łańcuchy, trzask stalowych drzwi, echo w pawilonach
+    zaklad-karny:
+      - "minecraft:block.iron_door.close 0.7 0.5"
+      - "minecraft:block.chain.step 0.6"
+      - "minecraft:block.iron_trapdoor.open 0.6 0.4"
+      - "minecraft:ambient.cave 0.8 0.4"
+      - "minecraft:block.fire.ambient 1.0 0.4"
+      - "minecraft:entity.firework_rocket.blast_far 0.6 0.6"
     # jednostka: trzaski radia, buczenie, daleka strzelanina
     jednostka:
       - "minecraft:block.fire.extinguish 1.8 0.3"
@@ -1333,7 +1351,7 @@ klasy:
 # poboczy dróg (API: setRoadsideContainers). Tutaj decydujesz, co na nich stoi.
 #
 # Modele wraków są w paczce AxonCore (vehicles.py): Fiat 126p, Polonez, Żuk,
-# Nysa, Star 266, Autosan, Ursus, WSK. Każdy wrak to jeden model w prawdziwej
+# Nysa, Star 266, Autosan, Ursus, WSK, karetka i czołg (9 m z lufą, rzadki). Każdy wrak to jeden model w prawdziwej
 # wielkości (Fiat ~3 m, Autosan ~10 m), stojący kołami na gruncie.
 #
 # W obrysie wraku stawiamy bariery do wysokości dachu (nie da się przez niego
@@ -1367,4 +1385,25 @@ wraki:
     wrak_wsk: 10
     wrak_star_266: 7
     wrak_autosan: 5
+    wrak_czolg: 1
+    wrak_karetka: 4
     brak: 25
+
+potwory:
+  # Ograniczenie naturalnego spawnu potworów (zombie, szkielety, pająki…) w obrysie wybranych struktur, np. w ciemnej
+  # galerii. Dotyczy tylko spawnu naturalnego: strażnicy, spawnery, jajka i komendy działają jak zwykle.
+  wlaczone: true
+  # Ograniczenie dla każdej struktury, która nie ma własnego wpisu w "ograniczenia" niżej.
+  # szansa 0.2 = przechodzi co piąty spawn; szansa 1 i maks 0 = bez ograniczenia.
+  domyslnie:
+    szansa: 0.2
+    maks: 0
+  # Własne ograniczenia struktur (zastępują domyślne).
+  # Wpis: id struktury (oilen, gospodarstwo, kombinat, kopalnia, jednostka, szpital, oaza, czarny-rynek, galeria…).
+  # szansa: jaka część spawnów się udaje (0 = żadne potwory, 0.25 = co czwarty, 1 = normalnie);
+  # maks: najwięcej potworów naraz w obrysie struktury (0 = bez limitu).
+  ograniczenia:
+    galeria:
+      szansa: 0.25
+      maks: 6
+

@@ -64,6 +64,8 @@ public final class VehicleConfig {
         weights.put("wrak_wsk", 10);
         weights.put("wrak_star_266", 7);
         weights.put("wrak_autosan", 5);
+        weights.put("wrak_czolg", 1);
+        weights.put("wrak_karetka", 4);
         weights.put(NONE, 25);
         return new VehicleConfig(true, List.of("world"), 35.0, 24, true, true, "wrak", weights, 10, 24, List.of());
     }

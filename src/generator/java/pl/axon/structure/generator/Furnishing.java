@@ -60,8 +60,10 @@ final class Furnishing {
                     new String[]{GRUZ, OPONY, BEBEN_KABLA, PALETA});
             case "jednostka" -> both(f, top, g, 70, 14, new String[]{PRYCZA, PRYCZA, SPIND, SPIND, AMUNICJA, STOL_ODPRAW, KRZESLO_BIUROWE, REGAL_MAGAZYNOWY, PALETA, KALORYFER, BEBEN_KABLA, BUTLE, LAMPA},
                     new String[]{OPONY, AMUNICJA, PALETA, BEBEN_KABLA, GRUZ});
-            case "szpital" -> both(f, top, g, 70, 8, new String[]{LOZKO_SZPITALNE, LOZKO_SZPITALNE, WOZEK_INWALIDZKI, SPIND, STOL_OPERACYJNY, KRZESLO_BIUROWE, KALORYFER, LAMPA, SZAFA, KARTONY, LODOWKA_DOMOWA},
+            case "szpital" -> both(f, top, g, 24, 6, new String[]{LOZKO_SZPITALNE, LOZKO_SZPITALNE, WOZEK_INWALIDZKI, SPIND, STOL_OPERACYJNY, KRZESLO_BIUROWE, KALORYFER, LAMPA, SZAFA, KARTONY, LODOWKA_DOMOWA},
                     new String[]{GRUZ, WOZEK_INWALIDZKI, KARTONY});
+            case "zaklad-karny" -> both(f, top, g, 60, 14, new String[]{SPIND, KRZESLO, STOL, KARTONY, GRUZ, LAWKA, KALORYFER, REGAL_MAGAZYNOWY, WORKI, LAMPA},
+                    new String[]{GRUZ, OPONY, KARTONY, PALETA});
             case "czarny-rynek" -> both(f, top, g, 10, 3, new String[]{STOL, KRZESLO, KOMODA, LODOWKA_DOMOWA, AMUNICJA, PALETA, KARTONY, LAMPA},
                     new String[]{GRUZ, KARTONY});
             case "elektrownia" -> both(f, top, g, 40, 12, new String[]{BEBEN_KABLA, TOKARKA, MASZYNA, SPIND, BUTLE, REGAL_MAGAZYNOWY, PALETA, KRZESLO_BIUROWE, STOL, LAMPA},
@@ -70,7 +72,7 @@ final class Furnishing {
                     new String[]{OPONY, GRUZ, KARTONY});
             case "zajezdnia" -> both(f, top, g, 24, 12, new String[]{TOKARKA, SPIND, BEBEN_KABLA, BUTLE, PALETA, MASZYNA, REGAL_MAGAZYNOWY, STOL, KRZESLO_BIUROWE},
                     new String[]{GRUZ, OPONY, BEBEN_KABLA, BUTLE, PALETA});
-            case "galeria" -> both(f, top, g, 70, 12, new String[]{KARTONY, GRUZ, LAWKA, REGAL_MAGAZYNOWY, PALETA, KANAPA, KRZESLO, STOL, LAMPA, WOZEK_INWALIDZKI},
+            case "galeria" -> both(f, top, g, 24, 6, new String[]{KARTONY, GRUZ, LAWKA, REGAL_MAGAZYNOWY, PALETA, KANAPA, KRZESLO, STOL, LAMPA, WOZEK_INWALIDZKI},
                     new String[]{OPONY, GRUZ, PALETA});
             default -> {
             }

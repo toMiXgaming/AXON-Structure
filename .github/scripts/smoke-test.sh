@@ -86,28 +86,38 @@ cmd "forceload add 294 -300"
 sleep 3
 cmd "execute if block 295 90 -300 minecraft:iron_trapdoor run say GRUNT-OK"
 cmd "execute if block 294 85 -300 minecraft:ladder run say PODZIEMIE-OK"
-# Jednostka ma 21 warstw podziemia: posadzka portyku sztabu na y 90, drabina na dnie klatki schronu na y 71.
+# Jednostka ma 14 warstw podziemia (schron na -6 i -12): posadzka wyjścia awaryjnego na y 90,
+# drabina awaryjna w schronie na y 85, krata zbrojowni na poziomie 2 na y 79.
 place "struktury wklej jednostka world -300 90 -300 0"
 wait_gotowe 6 420
-cmd "forceload add -318 -267"
-cmd "forceload add -293 -334"
+cmd "forceload add -254 -245"
+cmd "forceload add -275 -253"
 sleep 3
-cmd "execute if block -293 90 -334 minecraft:polished_andesite run say JW-GRUNT-OK"
-cmd "execute if block -318 71 -267 minecraft:ladder run say JW-SCHRON-OK"
-# Szpital ma 9 warstw podziemia: narożnik głównego bloku na y 90, schody do piwnicy na y 86.
+cmd "execute if block -254 90 -245 minecraft:polished_andesite run say JW-GRUNT-OK"
+cmd "execute if block -253 85 -244 minecraft:ladder if block -275 79 -253 minecraft:iron_bars run say JW-SCHRON-OK"
+# Szpital ma 9 warstw podziemia: posadzka budki przy bramie na y 90, schody zjazdu do kostnicy na y 85.
 place "struktury wklej szpital world 300 90 0 0"
 wait_gotowe 7 300
-cmd "forceload add 275 -5"
-cmd "forceload add 277 -1"
+cmd "forceload add 305 -38"
+cmd "forceload add 261 4"
 sleep 3
-cmd "execute if block 275 90 -5 minecraft:smooth_stone run say SZPITAL-GRUNT-OK"
-cmd "execute if block 277 86 -1 minecraft:stone_brick_stairs run say SZPITAL-PIWNICA-OK"
-# Oaza: strefa bez PvP; lady stanowisk i tarcze strzelnicy muszą stać po wklejeniu (to bloki-znaczniki).
+cmd "execute if block 305 90 -38 minecraft:smooth_stone run say SZPITAL-GRUNT-OK"
+cmd "execute if block 261 85 4 #minecraft:stairs run say SZPITAL-PIWNICA-OK"
+# Oaza: strefa bez PvP; lady stanowisk, sklepu, depozytu i automaty muszą stać po wklejeniu (to bloki-znaczniki).
 place "struktury wklej oaza world 0 90 300 0"
 wait_gotowe 8 420
 # Kryjówka czarnego rynku: mała struktura z piwnicą; beczka-lada pasera ma stać po wklejeniu.
 place "struktury wklej czarny-rynek world -300 90 300 0"
 wait_gotowe 9 180
+# Zakład karny ma 6 warstw podziemia: posadzka śluzy na y 90, schody do karceru i drabina tunelu ucieczki niżej.
+place "struktury wklej zaklad-karny world 600 90 0 0"
+wait_gotowe 10 420
+cmd "forceload add 599 -48"
+cmd "forceload add 572 20"
+cmd "forceload add 542 15"
+sleep 3
+cmd "execute if block 599 90 -48 minecraft:polished_andesite run say ZK-GRUNT-OK"
+cmd "execute if block 572 87 20 #minecraft:stairs if block 542 88 15 minecraft:ladder run say ZK-KARCER-OK"
 cmd "struktury oaza"
 # Żyły rudy w kopalni (punkt-ruda), zwierzęta i pusty loot: stan do logu.
 cmd "struktury zycie"
@@ -178,14 +188,16 @@ fi
 grep -qF "Server] GRUNT-OK" server.log || { echo "::error::Kopalnia: grunt nie wypadł na poziomie wklejenia"; FAIL=1; }
 grep -qF "Server] PODZIEMIE-OK" server.log || { echo "::error::Kopalnia: brak drabiny w szybie pod ziemią"; FAIL=1; }
 grep -qF "Server] JW-GRUNT-OK" server.log || { echo "::error::Jednostka: grunt nie wypadł na poziomie wklejenia"; FAIL=1; }
-grep -qF "Server] JW-SCHRON-OK" server.log || { echo "::error::Jednostka: brak drabiny na poziomie 2 schronu"; FAIL=1; }
+grep -qF "Server] JW-SCHRON-OK" server.log || { echo "::error::Jednostka: brak drabiny awaryjnej albo kraty zbrojowni w schronie"; FAIL=1; }
 grep -qF "Server] SZPITAL-GRUNT-OK" server.log || { echo "::error::Szpital: grunt nie wypadł na poziomie wklejenia"; FAIL=1; }
 grep -qF "Server] SZPITAL-PIWNICA-OK" server.log || { echo "::error::Szpital: brak schodów do piwnicy"; FAIL=1; }
+grep -qF "Server] ZK-GRUNT-OK" server.log || { echo "::error::Zakład karny: grunt nie wypadł na poziomie wklejenia"; FAIL=1; }
+grep -qF "Server] ZK-KARCER-OK" server.log || { echo "::error::Zakład karny: brak schodów do karceru albo drabiny tunelu"; FAIL=1; }
 grep -qF "Server] OCHRONA-ZLOTO-OK" server.log || { echo "::error::Złoty blok poza strukturą nie został postawiony (chunk się nie załadował)"; FAIL=1; }
 grep -qF "Server] OCHRONA-STRUKTURA-OK" server.log || { echo "::error::Wybuch zniszczył blok w strukturze"; FAIL=1; }
 grep -qF "Server] OCHRONA-POZA-OK" server.log || { echo "::error::Test wybuchu poza strukturą nie zadziałał"; FAIL=1; }
 # Wszystkie lady stoją (N/N); auto-generowanie może dołożyć własną kryjówkę czarnego rynku, więc paserów jest co najmniej 1.
-grep -qE "Oaza: lady i tarcze na miejscu (3[1-9])/\1, stanowisk wymiany 8, lad paserów [1-9]" server.log || { echo "::error::Oaza/czarny rynek: brak lad, tarcz albo stanowisk"; grep "Oaza:" server.log; FAIL=1; }
+grep -qE "Oaza: lady i tarcze na miejscu ([1-9][0-9])/\1, stanowisk wymiany 8, lad paserów [1-9]" server.log || { echo "::error::Oaza/czarny rynek: brak lad, tarcz albo stanowisk"; grep "Oaza:" server.log; FAIL=1; }
 grep -q "Kopalnia: żył rudy" server.log || { echo "::error::Komenda zycie nie zadziałała"; FAIL=1; }
 if grep -q "Kopalnia: żył rudy 0," server.log; then
   echo "::warning::Postawiona kopalnia nie ma żył rudy (punkt-ruda)"

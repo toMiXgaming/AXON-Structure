@@ -82,8 +82,15 @@ final class Furniture {
                 || n.startsWith(LODOWKA_DOMOWA) || n.startsWith(LAMPA) || n.startsWith(PRYCZA);
     }
 
+    /** Nośniki bez właściwości facing (stan z facing serwer odrzuca). */
+    private static final java.util.Set<String> NO_FACING = java.util.Set.of("crafting_table", "brewing_stand",
+            "bookshelf", "fletching_table", "smithing_table", "cartography_table", "water_cauldron", "cauldron");
+
     /** Stan bloku-nośnika mebla z paczki, przodem w stronę {@code facing}. */
     static String model(String carrier, String facing) {
+        if (NO_FACING.contains(carrier)) {
+            return carrier;
+        }
         return carrier + "[facing=" + facing + "]";
     }
 
@@ -151,7 +158,8 @@ final class Furniture {
                 int nz = z + dz(d);
                 for (int dy = -1; dy <= 1; dy++) {
                     String n = bp.get(nx, y + dy + yOffset, nz);
-                    if (n.contains("door") || n.contains("ladder") || n.contains("rail") || isCarrier(n) && dy == 0) {
+                    if (n.contains("door") || n.contains("ladder") || n.contains("rail")
+                            || (isCarrier(n) || n.contains("stairs")) && dy == 0) {
                         blocked = true;
                     }
                 }
