@@ -85,13 +85,13 @@ cmd "execute if block -300 91 5 minecraft:water_cauldron run say PGR-STUDNIA-OK"
 cmd "execute if block -297 98 -17 minecraft:ladder run say PGR-SILOS-OK"
 place "struktury wklej kombinat world 0 90 -300 1"
 wait_gotowe 4 240
-# Kopalnia ma 12 warstw podziemia: grunt (krata nad szybem) ma wypaść na y 90, drabina w szybie 5 bloków niżej.
+# Kopalnia ma 12 warstw podziemia: posadzka nadszybia ma wypaść na y 90, drabina w szybie 5 bloków niżej.
 place "struktury wklej kopalnia world 300 90 -300 0"
 wait_gotowe 5 300
-cmd "forceload add 294 -300"
+cmd "forceload add 298 -300"
 sleep 3
-cmd "execute if block 295 90 -300 minecraft:iron_trapdoor run say GRUNT-OK"
-cmd "execute if block 294 85 -300 minecraft:ladder run say PODZIEMIE-OK"
+cmd "execute if block 300 90 -300 minecraft:polished_andesite run say GRUNT-OK"
+cmd "execute if block 298 85 -299 minecraft:ladder run say PODZIEMIE-OK"
 # Jednostka ma 14 warstw podziemia (schron na -6 i -12): posadzka wyjścia awaryjnego na y 90,
 # drabina awaryjna w schronie na y 85, krata zbrojowni na poziomie 2 na y 79.
 place "struktury wklej jednostka world -300 90 -300 0"
