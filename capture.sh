@@ -39,10 +39,11 @@ mkdir -p resourcepacks shots
 git clone -q --depth 1 https://github.com/toMiXgaming/Axonguns-resourcespack.git pack
 cp "$(find pack -iname QualityArmory-21-axon.zip | head -1)" resourcepacks/axon.zip
 unzip -Z1 resourcepacks/axon.zip | grep wrak_ursus
+python -c "import zipfile; z=zipfile.ZipFile('resourcepacks/axon.zip'); print(z.read('pack.mcmeta')[:600])"
 cat >options.txt <<'OPT'
 version:4189
 resourcePacks:["vanilla","file/axon.zip"]
-incompatibleResourcePacks:["file/axon.zip"]
+incompatibleResourcePacks:[]
 renderDistance:6
 simulationDistance:5
 onboardAccessibility:false
@@ -113,15 +114,16 @@ shot(){
  python -c "from PIL import ImageGrab; ImageGrab.grab(xdisplay=':89').save('shots/$1.jpg',quality=94)"
 }
 shot brama "0.5 64 -36 0 -5"
-shot panorama "29 92 -42 34 31"
+shot panorama "29 91 -38 34 31"
 shot plac "0 65 -19 0 2"
 shot ursus "-1 64 -21 54 4"
 shot dom "-7 65 -10 -81 -5"
 shot silosy "-6 64 0 -20 -12"
-shot ogrod "14 66 0 -12 13"
+shot ogrod "14 68 -0.5 5 24"
 shot stodola "-12 64 -11 20 -2"
 shot warsztat "-14 64 -11 166 7"
 shot kuchnia "11 66 -13 -116 9"
 shot sypialnia "18 68 -10 -34 12"
 shot balkon "7 68 -7 86 12"
 echo stop >&3
+grep "Reloading ResourceManager" client.log || true
