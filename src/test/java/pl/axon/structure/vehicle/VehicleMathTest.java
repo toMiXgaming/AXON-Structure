@@ -23,9 +23,9 @@ class VehicleMathTest {
 
     @Test
     void katalogMaWszystkieWrakiZPaczki() {
-        assertEquals(8, VehicleModel.ALL.size());
+        assertEquals(9, VehicleModel.ALL.size());
         for (String id : List.of("wrak_fiat_126p", "wrak_polonez", "wrak_zuk", "wrak_nysa",
-                "wrak_star_266", "wrak_autosan", "wrak_ursus", "wrak_wsk")) {
+                "wrak_star_266", "wrak_autosan", "wrak_ursus", "wrak_wsk", "wrak_czolg")) {
             assertNotNull(VehicleModel.byId(id), "brak modelu " + id);
         }
     }

@@ -104,8 +104,8 @@ final class Retrofit {
         heads.sort(Comparator.comparingInt(Blueprint.Pos::y));
         Set<Blueprint.Pos> done = new HashSet<>();
         for (Blueprint.Pos p : heads) {
-            if (done.contains(p)) {
-                continue;
+            if (done.contains(p) || nearResident(bp, p)) {
+                continue; // łóżko NPC zostaje prawdziwym łóżkiem: AxonNPC2 kładzie mieszkańców tylko do łóżek
             }
             String state = bp.get(p.x(), p.y(), p.z());
             String f = facing(state);
@@ -128,6 +128,18 @@ final class Retrofit {
             // wezgłowie modelu jest z tyłu (-z), więc przodem od ściany, przy której stało wezgłowie łóżka
             bp.set(p.x(), p.y(), p.z(), Furniture.model(carrier, Furniture.opposite(f)));
         }
+    }
+
+    /** Czy w promieniu 16 kratek (±2 w pionie) jest punkt NPC – wtedy łóżko jest do spania, nie na model. */
+    private static boolean nearResident(Blueprint bp, Blueprint.Pos bed) {
+        for (Blueprint.SpawnPoint sp : bp.spawnPoints()) {
+            Blueprint.Pos p = sp.pos();
+            if (sp.pool().startsWith("npc-") && Math.abs(p.x() - bed.x()) <= 16 && Math.abs(p.z() - bed.z()) <= 16
+                    && Math.abs(p.y() - bed.y()) <= 2) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static void clearFoot(Blueprint bp, int x, int y, int z) {

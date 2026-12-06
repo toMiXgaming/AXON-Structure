@@ -151,7 +151,8 @@ final class Furniture {
                 int nz = z + dz(d);
                 for (int dy = -1; dy <= 1; dy++) {
                     String n = bp.get(nx, y + dy + yOffset, nz);
-                    if (n.contains("door") || n.contains("ladder") || n.contains("rail") || isCarrier(n) && dy == 0) {
+                    if (n.contains("door") || n.contains("ladder") || n.contains("rail")
+                            || (isCarrier(n) || n.contains("stairs")) && dy == 0) {
                         blocked = true;
                     }
                 }
