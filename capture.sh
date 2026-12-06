@@ -32,7 +32,7 @@ PROP
 mkfifo in
 java -Xmx3G -jar paper.jar --nogui <in >server.log 2>&1 &
 exec 3>in
-trap 'tail -25 server.log; head -35 crash-reports/*; tail -60 client.log || true' EXIT
+trap 'tail -25 server.log; head -35 crash-reports/* 2>/dev/null || true; tail -60 client.log || true' EXIT
 export DISPLAY=:89 LIBGL_ALWAYS_SOFTWARE=1
 Xvfb :89 -screen 0 1440x900x24 &
 mkdir -p resourcepacks shots
