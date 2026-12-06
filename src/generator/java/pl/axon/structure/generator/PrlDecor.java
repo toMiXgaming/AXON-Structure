@@ -94,6 +94,9 @@ final class PrlDecor {
                     .put("radio_lampowe", 2).put("telefon_tarczowy", 2).put("wieszak_lustro", 2);
             case "zajezdnia" -> d.put("kasownik", 3).put("zegar_kart", 2).put("tablica_kluczy", 2).put("telefon_tarczowy", 2)
                     .put("radio_lampowe", 2).put("taboret", 4).put("wentylator", 1);
+            case "osrodek" -> d.put("szafka_nocna", 12).put("wieszak_lustro", 6).put("radio_lampowe", 4).put("jadlospis", 2)
+                    .put("telefon_tarczowy", 2).put("tablica_kluczy", 1).put("taboret", 6).put("wentylator", 3)
+                    .put("stolik_rtv", 2);
             case "elektrownia" -> d.put("zegar_kart", 2).put("tablica_kluczy", 2).put("telefon_tarczowy", 3)
                     .put("radio_lampowe", 2).put("taboret", 4).put("wentylator", 2);
             case "kombinat" -> d.put("zegar_kart", 2).put("tablica_kluczy", 1).put("taboret", 4).put("radio_lampowe", 2)

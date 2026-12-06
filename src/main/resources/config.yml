@@ -418,6 +418,18 @@ stanowiska:
         - {przedmiot: chain, ilosc: 8, kupno: 0, skup: 25}
         - {przedmiot: redstone, ilosc: 16, kupno: 0, skup: 35}
         - {przedmiot: minecart, ilosc: 1, kupno: 150, skup: 40}
+    # ośrodek wczasowy: kierownik sprzedaje na recepcji resztki z bufetu i sprzęt z wypożyczalni
+    osrodek:
+      nazwa: "&bOśrodek &7– recepcja i bufet"
+      oferty:
+        - {przedmiot: bread, ilosc: 4, kupno: 25, skup: 0}
+        - {przedmiot: cooked_cod, ilosc: 4, kupno: 35, skup: 0}
+        - {przedmiot: cooked_salmon, ilosc: 4, kupno: 40, skup: 0}
+        - {przedmiot: cookie, ilosc: 8, kupno: 20, skup: 0}
+        - {przedmiot: fishing_rod, ilosc: 1, kupno: 70, skup: 10}
+        - {przedmiot: oak_boat, ilosc: 1, kupno: 90, skup: 0}
+        - {przedmiot: cod, ilosc: 8, kupno: 0, skup: 18}
+        - {przedmiot: salmon, ilosc: 8, kupno: 0, skup: 22}
 
 gui:
   # Okna oazy (sklep, automaty, wymiana, paser, tablica zleceń) jako pełnoekranowy ekran w stylu Rusta: obraz z map
@@ -469,6 +481,7 @@ tiery:
     osiedle: 1
     oilen: 1
     zajezdnia: 1
+    osrodek: 1
     # II – przemysł i usługi: więcej stali i części, szansa na lepszą skrzynię
     kombinat: 2
     szpital: 2
@@ -1200,6 +1213,53 @@ pule:
     mala-skrzynka: 35
     skrzynka-jedzenie: 30
     lepsza-skrzynia: 10
+    brak: 25
+  # --- ośrodek wczasowy (recepcja: punkt-sklep-osrodek; kuchnia i kawiarnia: lodowki, zaplecze, lada;
+  #     łazienka: toalety; dach domu: dach; parking i boisko: plac, paliwo) ---
+  # zaplecze recepcji, za ladą kierownika
+  recepcja:
+    lepsza-skrzynia: 35
+    brazowa: 25
+    mala-skrzynka: 15
+    brak: 25
+  # stołówka na parterze
+  stolowka:
+    skrzynka-jedzenie: 55
+    brazowa: 15
+    brak: 30
+  # pokoje na piętrach domu wczasowego
+  pokoj:
+    mala-skrzynka: 40
+    skrzynka-jedzenie: 20
+    skrzynka-medyczna: 10
+    brak: 30
+  # domki kempingowe
+  domek:
+    mala-skrzynka: 40
+    skrzynka-jedzenie: 25
+    lepsza-skrzynia: 10
+    brak: 25
+  # wypożyczalnia sprzętu i koniec pomostu
+  przystan:
+    narzedziowa: 30
+    mala-skrzynka: 30
+    beczka: 15
+    brak: 25
+  # wieża ratownika na plaży
+  ratownik:
+    skrzynka-medyczna: 55
+    mala-skrzynka: 20
+    brak: 25
+  # przebieralnie i parasole na plaży
+  plaza:
+    mala-skrzynka: 30
+    skrzynka-jedzenie: 30
+    brak: 40
+  # zaplecze muszli koncertowej
+  muszla:
+    lepsza-skrzynia: 30
+    mala-skrzynka: 30
+    brazowa: 15
     brak: 25
   # --- osiedle Słoneczne (beczki na parkingu: plac i paliwo; sklep: lada, sklep, zaplecze, lodowki;
   #     górne piętra odciętej klatki: pietro; dachy: dach) ---
