@@ -109,6 +109,15 @@ wait_gotowe 8 420
 # Kryjówka czarnego rynku: mała struktura z piwnicą; beczka-lada pasera ma stać po wklejeniu.
 place "struktury wklej czarny-rynek world -300 90 300 0"
 wait_gotowe 9 180
+# Zakład karny ma 6 warstw podziemia: posadzka śluzy na y 90, schody do karceru i drabina tunelu ucieczki niżej.
+place "struktury wklej zaklad-karny world 600 90 0 0"
+wait_gotowe 10 420
+cmd "forceload add 599 -48"
+cmd "forceload add 572 20"
+cmd "forceload add 542 15"
+sleep 3
+cmd "execute if block 599 90 -48 minecraft:polished_andesite run say ZK-GRUNT-OK"
+cmd "execute if block 572 87 20 #minecraft:stairs if block 542 88 15 minecraft:ladder run say ZK-KARCER-OK"
 cmd "struktury oaza"
 # Żyły rudy w kopalni (punkt-ruda), zwierzęta i pusty loot: stan do logu.
 cmd "struktury zycie"
@@ -182,6 +191,8 @@ grep -qF "Server] JW-GRUNT-OK" server.log || { echo "::error::Jednostka: grunt n
 grep -qF "Server] JW-SCHRON-OK" server.log || { echo "::error::Jednostka: brak drabiny awaryjnej albo kraty zbrojowni w schronie"; FAIL=1; }
 grep -qF "Server] SZPITAL-GRUNT-OK" server.log || { echo "::error::Szpital: grunt nie wypadł na poziomie wklejenia"; FAIL=1; }
 grep -qF "Server] SZPITAL-PIWNICA-OK" server.log || { echo "::error::Szpital: brak schodów do piwnicy"; FAIL=1; }
+grep -qF "Server] ZK-GRUNT-OK" server.log || { echo "::error::Zakład karny: grunt nie wypadł na poziomie wklejenia"; FAIL=1; }
+grep -qF "Server] ZK-KARCER-OK" server.log || { echo "::error::Zakład karny: brak schodów do karceru albo drabiny tunelu"; FAIL=1; }
 grep -qF "Server] OCHRONA-ZLOTO-OK" server.log || { echo "::error::Złoty blok poza strukturą nie został postawiony (chunk się nie załadował)"; FAIL=1; }
 grep -qF "Server] OCHRONA-STRUKTURA-OK" server.log || { echo "::error::Wybuch zniszczył blok w strukturze"; FAIL=1; }
 grep -qF "Server] OCHRONA-POZA-OK" server.log || { echo "::error::Test wybuchu poza strukturą nie zadziałał"; FAIL=1; }

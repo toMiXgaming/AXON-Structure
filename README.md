@@ -55,7 +55,7 @@ Każdy poziom w `tiery.poziomy` ma:
 
 Tier działa na skrzynie i beczki (bloki i pojemniki-modele), ramki i zabitych strażników (u nich tylko `ilosc`, bez dodatków). Zrzuty zaopatrzenia mają własną tabelę i tieru nie mają. Tier liczy się przy każdym losowaniu, więc `/struktury przeladuj` zmienia loot od następnego odnowienia. Tier widać w `/struktury lista`, `/struktury najblizsza`, `/struktury pojemniki` i w ogłoszeniach klas (`{tier}`).
 
-Domyślnie: **I** – gospodarstwo, osiedle, oilen, zajezdnia i drogi (loot jak w klasach); **II** – kombinat, szpital, kopalnia, elektrownia, czarny rynek (×1,15, mała → lepsza skrzynia 20%, trybiki i notatki w dodatkach); **III** – galeria i jednostka (×1,3, skrzynie wojskowe z ulepszeń, HQM 3% od dnia 7, korpus karabinu 1% od dnia 10); oaza bez tieru.
+Domyślnie: **I** – gospodarstwo, osiedle, oilen, zajezdnia i drogi (loot jak w klasach); **II** – kombinat, szpital, kopalnia, elektrownia, czarny rynek (×1,15, mała → lepsza skrzynia 20%, trybiki i notatki w dodatkach); **III** – galeria, jednostka i zakład karny (×1,3, skrzynie wojskowe z ulepszeń, HQM 3% od dnia 7, korpus karabinu 1% od dnia 10); oaza bez tieru.
 
 **Statystyki lootu** (`statystyki.wlaczone`): plik `statystyki.yml` liczy dla każdego gracza, ile pojemników-modeli ograbił w strukturach każdego tieru (`pojemnik-t3`) i przy drogach (`pojemnik-droga`), ilu strażników zabił (`npc-t2`) i ile sztuk każdego przedmiotu z tego wylosował. Razem z czasem gry z `world/stats/<uuid>.json` (`minecraft:play_time`) daje prawdziwy loot na godzinę, żeby po wipe'ie skalibrować tabele i tiery. Skrzynie-bloki się nie liczą (losują się przy odświeżeniu, bez gracza).
 
@@ -143,6 +143,7 @@ Struktury opisane w kodzie (`src/generator`):
 | `kombinat.axs` | Kombinat rolny Przyszłość (spółdzielnia) | `plac`, `paliwo`, `parter`, `klepisko`, `strych`, `magazyn-nawozow`, `suwnica`, `wieza`, `elewator` |
 | `kopalnia.axs` | Zamknięta kopalnia węgla Jedność (z podziemiem, `grunt: 12`) | `plac`, `paliwo`, `parter`, `strych`, `sztolnia`, `podszybie`, `podszybie-sklad`, `maszynownia`, `wieza-szybowa` |
 | `jednostka.axs` | Opuszczona jednostka wojskowa JW 2137, 150 × 130 (dwupoziomowy schron, `grunt: 21`) | `plac`, `paliwo`, `parter`, `lada`, `klepisko`, `strych`, `wieza`, `izba-chorych`, `sztab`, `wieze-wartownicze`, `wrak`, `dzwig`, `schron-1`, `magazyn-broni`, `zbrojownia`, `komin`, `wieza-lotow`, `skarbiec` |
+| `zaklad-karny.axs` | Zakład Karny w Szarej Woli po buncie, 130 × 130, sześciokąt za podwójnym murem (karcer i tunel ucieczki, `grunt: 6`) | `parter`, `zaplecze`, `toalety`, `wieze-wartownicze`, `sztab`, `wieza-lotow`, `skarbiec`, `dyrekcja`, `zbrojownia`, `magazyn-broni`, `izba-chorych`, `lada`, `lodowki`, `klepisko`, `plac`, `piwnica` |
 | `szpital.axs` | Opuszczony Szpital Powiatowy Pod Lipami (piwnice, `grunt: 9`) | `plac`, `parter`, `lada`, `izba-chorych`, `apteka`, `blok-operacyjny`, `dyrekcja`, `kostnica`, `ladowisko` |
 | `zajezdnia.axs` | Opuszczona zajezdnia kolejowa, 52 × 66, trzy lokomotywy z paczki, wjazd z drogi `44 0 north` | `lokomotywownia`, `kabina`, `warsztat-kolejowy`, `dyspozytornia`, `nastawnia`, `wagon`, `paliwo`, `plac`, `lodowki`, `zaplecze`, `toalety`, `zrzut` |
 

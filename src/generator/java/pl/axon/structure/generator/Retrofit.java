@@ -52,6 +52,8 @@ final class Retrofit {
         drips(bp);
         if (id.equals("jednostka")) {
             beds(bp, Furniture.PRYCZA, true);
+        } else if (id.equals("zaklad-karny")) {
+            beds(bp, Furniture.PRYCZA, true);
         } else if (id.equals("szpital")) {
             beds(bp, Furniture.LOZKO_SZPITALNE, false);
         }
