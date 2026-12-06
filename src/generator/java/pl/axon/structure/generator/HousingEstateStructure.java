@@ -120,16 +120,14 @@ public final class HousingEstateStructure implements StructureDefinition {
         private final Random rnd;
         private final Blueprint bp = new Blueprint(WIDTH, HEIGHT, DEPTH);
         private final Furniture f;
-        private final Palette grass;
         private final Palette rock;
         private final Palette panel;
-        private final Palette asphalt;
-        private final Palette parquet;
-        private final Palette tiles;
         private final Palette cellar;
         private final Palette rubble;
-        private final Palette tin;
         private final List<Runnable> residents = new ArrayList<>();
+        /** Płaty trawy i wydeptanej ziemi, łaty na asfalcie (zamiast losowania każdego bloku). */
+        private final Patches lawnPatches;
+        private final Patches tarPatches;
 
         private final Slab blok3 = new Slab(46, 2, 16, -1, 4);
         private final Slab blok4 = new Slab(46, 2, 60, 1, 4);
@@ -138,18 +136,14 @@ public final class HousingEstateStructure implements StructureDefinition {
         Builder(Random rnd) {
             this.rnd = rnd;
             this.f = new Furniture(bp, G, rnd);
-            grass = new Palette(rnd).add("grass_block", 12).add("coarse_dirt", 3).add("dirt", 1).add("podzol", 1);
+            lawnPatches = new Patches(rnd, 8);
+            tarPatches = new Patches(rnd, 6);
             rock = new Palette(rnd).add("stone", 30).add("andesite", 2).add("tuff", 1);
-            panel = new Palette(rnd).add("light_gray_concrete", 14).add("white_concrete", 2).add("smooth_stone", 1);
-            asphalt = new Palette(rnd).add("black_concrete", 10).add("gray_concrete", 3).add("gravel", 1)
-                    .add("cobblestone", 1);
-            parquet = new Palette(rnd).add("spruce_planks", 5).add("oak_planks", 2).add("brown_terracotta", 1);
-            tiles = new Palette(rnd).add("white_terracotta", 4).add("light_gray_terracotta", 2).add("white_concrete", 1);
-            cellar = new Palette(rnd).add("stone_bricks", 5).add("cobblestone", 3).add("andesite", 2)
+            panel = new Palette(rnd).add("light_gray_concrete", 50).add("smooth_stone", 1);
+            cellar = new Palette(rnd).add("stone_bricks", 30).add("cracked_stone_bricks", 1)
                     .add("cracked_stone_bricks", 1);
             rubble = new Palette(rnd).add("cobblestone", 5).add("light_gray_concrete", 4).add("gravel", 2)
                     .add("andesite", 2).add("cracked_stone_bricks", 1);
-            tin = new Palette(rnd).add("light_gray_terracotta", 5).add("gray_terracotta", 3).add("brown_terracotta", 1);
         }
 
         Blueprint build() {
@@ -219,6 +213,10 @@ public final class HousingEstateStructure implements StructureDefinition {
 
         private void marker(int x, int y, int z, String facing, String pool) {
             residents.add(() -> bp.crate(x, y + G, z, facing, pool));
+        }
+
+        private String tar(int x, int z) {
+            return tarPatches.pick(x, z, 0.74, "black_concrete", 0.9, "gray_concrete", "cobblestone");
         }
 
         private static String stairs(String mat, String facing) {
@@ -324,7 +322,7 @@ public final class HousingEstateStructure implements StructureDefinition {
                 for (int z = 0; z < DEPTH; z++) {
                     fill(x, -G, z, x, -4, z, rock);
                     fill(x, -3, z, x, -1, z, "dirt");
-                    set(x, 0, z, grass.next());
+                    set(x, 0, z, lawnPatches.pick(x, z, 0.78, "grass_block", 0.86, "coarse_dirt", "dirt"));
                     if (chance(0.06)) {
                         set(x, 1, z, chance(0.8) ? "short_grass" : pick("fern", "dandelion", "poppy"));
                     }
@@ -335,7 +333,7 @@ public final class HousingEstateStructure implements StructureDefinition {
         private void street() {
             for (int x = 0; x < WIDTH; x++) {
                 for (int z = 0; z <= 3; z++) {
-                    set(x, 0, z, asphalt.next());
+                    set(x, 0, z, tar(x, z));
                     set(x, 1, z, "air");
                 }
                 set(x, 0, 4, chance(0.9) ? "smooth_stone" : "cracked_stone_bricks");
@@ -350,7 +348,7 @@ public final class HousingEstateStructure implements StructureDefinition {
             // uliczka do garaży od zachodu
             for (int x = 0; x <= 44; x++) {
                 for (int z = 73; z <= 77; z++) {
-                    set(x, 0, z, asphalt.next());
+                    set(x, 0, z, tar(x, z));
                     set(x, 1, z, "air");
                 }
             }
@@ -360,7 +358,7 @@ public final class HousingEstateStructure implements StructureDefinition {
         private void parking() {
             for (int x = 2; x <= 40; x++) {
                 for (int z = 5; z <= 26; z++) {
-                    set(x, 0, z, asphalt.next());
+                    set(x, 0, z, tar(x, z));
                     set(x, 1, z, "air");
                 }
             }
@@ -441,7 +439,7 @@ public final class HousingEstateStructure implements StructureDefinition {
             // kominy wentylacyjne i skrzynie na dachu
             for (int i = 0; i < b.segments() * 3; i++) {
                 int x = x0 + 3 + rnd.nextInt(x1 - x0 - 5);
-                int z = b.z(2 + rnd.nextInt(8));
+                int z = b.z(3 + rnd.nextInt(6));
                 if (air(x, top + 1, z)) {
                     fill(x, top + 1, z, x, top + 2, z, "bricks");
                     set(x, top + 3, z, slabState("smooth_stone", "bottom"));
@@ -468,10 +466,12 @@ public final class HousingEstateStructure implements StructureDefinition {
             boolean gable = outerWall == b.x0() || outerWall == b.x1();
             String inX = toward(a, 1);
             String outX = toward(a, -1);
-            // podłogi
+            // podłogi: jedna klepka i jedne kafle na całe mieszkanie
+            String wood = pick("spruce_planks", "oak_planks", "birch_planks", "dark_oak_planks");
+            String tile = pick("white_terracotta", "light_gray_terracotta", "white_concrete");
             for (int u = 0; u <= 7; u++) {
                 for (int v = 1; v <= 10; v++) {
-                    set(ux(sx, a, u), y, b.z(v), u >= 6 && v >= 9 ? tiles.next() : v >= 7 && u <= 4 ? tiles.next() : parquet.next());
+                    set(ux(sx, a, u), y, b.z(v), u >= 6 && v >= 9 ? tile : v >= 7 && u <= 4 ? tile : wood);
                 }
             }
             // okna: pokój od frontu, kuchnia od tyłu, szczyty
@@ -509,12 +509,10 @@ public final class HousingEstateStructure implements StructureDefinition {
             fill(ux(sx, a, 5), w, b.z(3), ux(sx, a, 5), w + 1, b.z(3), "air");
             fill(ux(sx, a, 5), w, b.z(7), ux(sx, a, 5), w + 1, b.z(7), "air");
             fill(ux(sx, a, 7), w, b.z(8), ux(sx, a, 7), w + 1, b.z(8), "air");
-            if (chance(0.6)) {
-                door(ux(sx, a, 5), w, b.z(3), "birch_door", inX, "left", chance(0.6));
-            }
-            if (chance(0.5)) {
-                door(ux(sx, a, 7), w, b.z(8), "birch_door", b.back(), "left", chance(0.7));
-            }
+            // drzwi w każdym przejściu (wystrój nie stawia mebli przy drzwiach, więc przejścia zostają wolne)
+            door(ux(sx, a, 5), w, b.z(3), "birch_door", inX, "left", chance(0.7));
+            door(ux(sx, a, 5), w, b.z(7), "birch_door", inX, "right", chance(0.8));
+            door(ux(sx, a, 7), w, b.z(8), "birch_door", b.back(), "left", chance(0.7));
             // drzwi z klatki (podest frontowy)
             int doorX = a ? sx + 9 : sx + 15;
             String doorType = chance(0.75) ? "spruce_door" : "dark_oak_door";
@@ -751,7 +749,7 @@ public final class HousingEstateStructure implements StructureDefinition {
             int xb = sx + 23;
             for (int x = xa; x <= xb; x++) {
                 for (int v = 1; v <= 10; v++) {
-                    set(x, 0, b.z(v), chance(0.85) ? "white_terracotta" : "light_gray_terracotta");
+                    set(x, 0, b.z(v), "white_terracotta");
                 }
             }
             // zaplecze od podwórka (v1..3)
@@ -954,12 +952,13 @@ public final class HousingEstateStructure implements StructureDefinition {
         private void garages() {
             for (int i = 0; i < 6; i++) {
                 int gx = 2 + 6 * i;
+                String sheet = pick("light_gray_terracotta", "light_gray_terracotta", "gray_terracotta", "brown_terracotta");
                 for (int x = gx; x <= gx + 6; x++) {
                     for (int z = 78; z <= 83; z++) {
                         boolean edge = x == gx || x == gx + 6 || z == 78 || z == 83;
                         set(x, 0, z, "gray_concrete");
                         if (edge) {
-                            fill(x, 1, z, x, 3, z, tin);
+                            fill(x, 1, z, x, 3, z, sheet);
                         } else {
                             fill(x, 1, z, x, 3, z, "air");
                         }
