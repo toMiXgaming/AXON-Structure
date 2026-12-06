@@ -292,6 +292,7 @@ COL.update({
 })
 for _k in list(COL):
     COL.setdefault('potted_' + _k, (120, 70, 50))
+COL.update({'light_blue_concrete': (36, 137, 199), 'stripped_oak_wood': (177, 144, 86), 'clay': (160, 166, 179), 'seagrass': (40, 110, 40), 'sweet_berry_bush': (60, 100, 50), 'lightning_rod': (180, 100, 70), 'cut_copper_slab': (191, 106, 80), 'red_banner': (160, 39, 34), 'jukebox': (90, 60, 45), 'note_block': (90, 60, 45), 'end_rod': (230, 230, 220)})
 COL['potted_dead_bush'] = COL['potted_fern'] = COL['potted_oak_sapling'] = (120, 70, 50)
 
 TALL = ('calibrated_sculk_sensor', 'damaged_anvil')
