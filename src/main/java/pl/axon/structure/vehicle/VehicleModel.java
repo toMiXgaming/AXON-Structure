@@ -37,7 +37,9 @@ public record VehicleModel(String id, String displayName, double length, double 
             new VehicleModel("wrak_ursus", "&7Wrak Ursusa", 3.6, 1.8, 1.90, 1.252, "wrak_auto"),
             new VehicleModel("wrak_wsk", "&7Wrak WSK", 2.0, 0.7, 1.07, 1.0, "wrak_auto"),
             new VehicleModel("wrak_czolg", "&7Wrak czołgu", 9.0, 3.3, 2.60, 3.13, "wrak_wojskowy"),
-            new VehicleModel("wrak_karetka", "&7Wrak karetki", 4.6, 1.9, 2.05, 1.6, "wrak_auto")
+            new VehicleModel("wrak_karetka", "&7Wrak karetki", 4.6, 1.9, 2.05, 1.6, "wrak_auto"),
+            new VehicleModel("wrak_wagon_towarowy", "&7Wagon towarowy", 10.0, 2.9, 3.76, 3.478, "wrak_auto"),
+            new VehicleModel("wrak_wagon_osobowy", "&7Wagon osobowy", 14.0, 2.9, 3.98, 4.87, "wrak_auto")
     );
 
     public VehicleModel {
@@ -59,6 +61,11 @@ public record VehicleModel(String id, String displayName, double length, double 
      * Wysokość środka wyświetlacza nad powierzchnią gruntu (kratki) — {@code scale / 2}, bo środek
      * modelu (y = 8) leży pół modelu nad spodem kół (y = 0).
      */
+    /** Czy wrak może stać przy drodze (wagony tylko na torach w zajezdni). */
+    public boolean roadside() {
+        return !id.startsWith("wrak_wagon");
+    }
+
     public double centerHeight() {
         return scale / 2.0;
     }

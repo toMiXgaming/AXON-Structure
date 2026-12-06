@@ -66,6 +66,9 @@ public final class VehicleConfig {
         weights.put("wrak_autosan", 5);
         weights.put("wrak_czolg", 1);
         weights.put("wrak_karetka", 4);
+        // wagony stoją tylko na torach w zajezdni, nie przy drogach
+        weights.put("wrak_wagon_towarowy", 0);
+        weights.put("wrak_wagon_osobowy", 0);
         weights.put(NONE, 25);
         return new VehicleConfig(true, List.of("world"), 35.0, 24, true, true, "wrak", weights, 10, 24, List.of());
     }
@@ -102,7 +105,7 @@ public final class VehicleConfig {
         if (weightSection == null) {
             // Brak listy modeli = wszystkie wraki po równo + „brak”.
             for (VehicleModel model : VehicleModel.ALL) {
-                weights.put(model.id(), 10);
+                weights.put(model.id(), model.roadside() ? 10 : 0);
             }
             weights.put(NONE, 20);
         } else {
@@ -123,7 +126,7 @@ public final class VehicleConfig {
             if (weights.isEmpty()) {
                 errors.add("modele: pusta lista – używam domyślnych wag");
                 for (VehicleModel model : VehicleModel.ALL) {
-                    weights.put(model.id(), 10);
+                    weights.put(model.id(), model.roadside() ? 10 : 0);
                 }
                 weights.put(NONE, 20);
             }
