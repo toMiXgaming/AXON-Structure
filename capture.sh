@@ -24,6 +24,7 @@ cat >server.properties <<'PROP'
 server-ip=127.0.0.1
 online-mode=false
 level-type=minecraft:flat
+generator-settings={"biome":"minecraft:plains","layers":[{"block":"minecraft:bedrock","height":1},{"block":"minecraft:dirt","height":126},{"block":"minecraft:grass_block","height":1}]}
 generate-structures=false
 spawn-protection=0
 view-distance=6
@@ -31,7 +32,7 @@ PROP
 mkfifo in
 java -Xmx3G -jar paper.jar --nogui <in >server.log 2>&1 &
 exec 3>in
-trap 'tail -25 server.log; tail -20 client.log || true' EXIT
+trap 'tail -25 server.log; tail -60 client.log || true' EXIT
 export DISPLAY=:89 LIBGL_ALWAYS_SOFTWARE=1
 Xvfb :89 -screen 0 1440x900x24 &
 mkdir -p resourcepacks shots
@@ -78,7 +79,7 @@ def fetch(pair):
 with concurrent.futures.ThreadPoolExecutor(10) as pool:list(pool.map(fetch,files))
 subprocess.run(['java','-Xmx3G','-cp','client.jar:libs/*',m['mainClass'],'--version','1.21.4','--username','PGRPreview','--accessToken','0','--gameDir','.','--assetsDir','assets','--assetIndex',idx['id'],'--width','1440','--height','900','--quickPlayMultiplayer','127.0.0.1:25565'],check=True)
 PY
-waitlog(){ for i in {1..100}; do grep -q "$1" server.log && return 0; sleep 2; done; return 1; }
+waitlog(){ for i in {1..55}; do grep -q "$1" server.log && return 0; sleep 2; done; return 1; }
 waitlog "Done ("
 echo 'gamerule doDaylightCycle false
 gamerule doMobSpawning false
@@ -86,12 +87,12 @@ gamerule doWeatherCycle false
 time set 3500
 weather clear
 difficulty peaceful
-struktury wklej gospodarstwo world 0 -61 0 0' >&3
+struktury wklej gospodarstwo world 0 63 0 0' >&3
 waitlog "Gotowe!"
 python client.py >client.log 2>&1 &
 waitlog "PGRPreview joined"
 echo 'gamemode spectator PGRPreview
-tp PGRPreview 0.5 -60 -34 0 0' >&3
+tp PGRPreview 0.5 64 -34 0 0' >&3
 sleep 14
 python - <<'PY'
 from Xlib import display,X,XK
@@ -107,16 +108,16 @@ shot(){
  sleep 5
  python -c "from PIL import ImageGrab; ImageGrab.grab(xdisplay=':89').save('shots/$1.jpg',quality=94)"
 }
-shot brama "0.5 -60 -36 0 -5"
-shot panorama "29 -32 -42 34 31"
-shot plac "0 -59 -19 0 2"
-shot ursus "-1 -60 -21 54 4"
-shot dom "-7 -59 -10 -81 -5"
-shot silosy "-6 -60 0 -20 -12"
-shot ogrod "14 -58 0 -12 13"
-shot stodola "-12 -60 -11 20 -2"
-shot warsztat "-14 -60 -11 166 7"
-shot kuchnia "11 -58 -13 -116 9"
-shot sypialnia "18 -56 -10 -34 12"
-shot balkon "7 -56 -7 86 12"
+shot brama "0.5 64 -36 0 -5"
+shot panorama "29 92 -42 34 31"
+shot plac "0 65 -19 0 2"
+shot ursus "-1 64 -21 54 4"
+shot dom "-7 65 -10 -81 -5"
+shot silosy "-6 64 0 -20 -12"
+shot ogrod "14 66 0 -12 13"
+shot stodola "-12 64 -11 20 -2"
+shot warsztat "-14 64 -11 166 7"
+shot kuchnia "11 66 -13 -116 9"
+shot sypialnia "18 68 -10 -34 12"
+shot balkon "7 68 -7 86 12"
 echo stop >&3
