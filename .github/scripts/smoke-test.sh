@@ -103,7 +103,7 @@ cmd "forceload add 261 4"
 sleep 3
 cmd "execute if block 305 90 -38 minecraft:smooth_stone run say SZPITAL-GRUNT-OK"
 cmd "execute if block 261 85 4 #minecraft:stairs run say SZPITAL-PIWNICA-OK"
-# Oaza: strefa bez PvP; lady stanowisk i tarcze strzelnicy muszą stać po wklejeniu (to bloki-znaczniki).
+# Oaza: strefa bez PvP; lady stanowisk, sklepu, depozytu i automaty muszą stać po wklejeniu (to bloki-znaczniki).
 place "struktury wklej oaza world 0 90 300 0"
 wait_gotowe 8 420
 # Kryjówka czarnego rynku: mała struktura z piwnicą; beczka-lada pasera ma stać po wklejeniu.
@@ -186,7 +186,7 @@ grep -qF "Server] OCHRONA-ZLOTO-OK" server.log || { echo "::error::Złoty blok p
 grep -qF "Server] OCHRONA-STRUKTURA-OK" server.log || { echo "::error::Wybuch zniszczył blok w strukturze"; FAIL=1; }
 grep -qF "Server] OCHRONA-POZA-OK" server.log || { echo "::error::Test wybuchu poza strukturą nie zadziałał"; FAIL=1; }
 # Wszystkie lady stoją (N/N); auto-generowanie może dołożyć własną kryjówkę czarnego rynku, więc paserów jest co najmniej 1.
-grep -qE "Oaza: lady i tarcze na miejscu (3[1-9])/\1, stanowisk wymiany 8, lad paserów [1-9]" server.log || { echo "::error::Oaza/czarny rynek: brak lad, tarcz albo stanowisk"; grep "Oaza:" server.log; FAIL=1; }
+grep -qE "Oaza: lady i tarcze na miejscu ([1-9][0-9])/\1, stanowisk wymiany 8, lad paserów [1-9]" server.log || { echo "::error::Oaza/czarny rynek: brak lad, tarcz albo stanowisk"; grep "Oaza:" server.log; FAIL=1; }
 grep -q "Kopalnia: żył rudy" server.log || { echo "::error::Komenda zycie nie zadziałała"; FAIL=1; }
 if grep -q "Kopalnia: żył rudy 0," server.log; then
   echo "::warning::Postawiona kopalnia nie ma żył rudy (punkt-ruda)"
