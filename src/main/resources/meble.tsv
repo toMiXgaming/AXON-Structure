@@ -1,0 +1,116 @@
+prl/stolik_rtv	Stolik RTV	F	-0.65625	0.0	-0.28125	0.65625	0.625	0.33437
+prl/stolik_rtv_zniszczony	Stolik RTV • ruina	F	-0.65625	0.0	-0.28125	0.65625	0.625	0.33437
+prl/lawa_schowek	Ława ze schowkiem	F	-0.71875	0.0	-0.28125	0.71875	0.9375	0.28125
+prl/lawa_schowek_zniszczony	Ława ze schowkiem • ruina	F	-0.71875	0.0	-0.28125	0.71875	0.9375	0.28125
+prl/kosz_lancuszkowy	Kosz łańcuszkowy	C	-0.3125	-1.3125	-0.21875	0.3125	0.0	0.23438
+prl/kosz_lancuszkowy_zniszczony	Kosz łańcuszkowy • ruina	C	-0.3125	-1.3125	-0.21875	0.3125	0.0	0.23438
+prl/stojak_lamp	Stojak na lampy	F	-0.53125	0.0	-0.15625	0.53125	1.0625	0.15625
+prl/stojak_lamp_zniszczony	Stojak na lampy • ruina	F	-0.53125	0.0	-0.15625	0.53125	1.0625	0.15625
+prl/tablica_kluczy	Tablica kluczy	W	-0.4375	0.0	0.0	0.4375	0.75	0.19688
+prl/tablica_kluczy_zniszczony	Tablica kluczy • ruina	W	-0.4375	0.0	0.0	0.4375	0.75	0.19688
+prl/zegar_kart	Zegar kart pracy	W	-0.21875	0.0	0.0	0.29688	0.625	0.325
+prl/zegar_kart_zniszczony	Zegar kart pracy • ruina	W	-0.21875	0.0	0.0	0.21875	0.625	0.325
+prl/parawan	Parawan	F	-0.78125	0.0	-0.1875	0.78125	1.425	0.1875
+prl/parawan_zniszczony	Parawan • ruina	F	-0.78125	0.0	-0.1875	0.78125	1.425	0.1875
+prl/wozek_zabiegowy	Wózek zabiegowy	F	-0.41875	0.0	-0.23125	0.41875	1.0375	0.23125
+prl/wozek_zabiegowy_zniszczony	Wózek zabiegowy • ruina	F	-0.41875	0.0	-0.23125	0.41875	0.975	0.23125
+prl/negatoskop	Negatoskop RTG	W	-0.46875	0.0	0.0	0.46875	0.6875	0.18437
+prl/negatoskop_zniszczony	Negatoskop RTG • ruina	W	-0.46875	0.0	0.0	0.46875	0.6875	0.18437
+prl/wozek_tac	Wózek na tace	F	-0.41875	0.0	-0.23125	0.41875	0.91875	0.23125
+prl/wozek_tac_zniszczony	Wózek na tace • ruina	F	-0.41875	0.0	-0.23125	0.41875	0.91875	0.23125
+prl/jadlospis	Jadłospis	W	-0.46875	0.0	0.0	0.46875	1.0	0.15
+prl/jadlospis_zniszczony	Jadłospis • ruina	W	-0.46875	0.0	0.0	0.46875	1.0	0.15
+prl/taboret	Taboret kuchenny	F	-0.25	0.0	-0.23281	0.25	0.5	0.23281
+prl/taboret_zniszczony	Taboret kuchenny • ruina	F	-0.25	0.0	-0.23281	0.25	0.5	0.23281
+prl/radio_lampowe	Radio lampowe	F	-0.3125	0.0	-0.125	0.3125	0.40625	0.17063
+prl/radio_lampowe_zniszczony	Radio lampowe • ruina	F	-0.3125	0.0	-0.125	0.3125	0.40625	0.17063
+prl/telefon_tarczowy	Telefon z tarczą	F	-0.23125	0.0	-0.14375	0.23125	0.23438	0.14375
+prl/telefon_tarczowy_zniszczony	Telefon z tarczą • ruina	F	-0.19406	0.0	-0.14375	0.175	0.19063	0.14375
+prl/waga_sklepowa	Waga sklepowa	F	-0.34375	0.0	-0.16875	0.34375	0.625	0.15625
+prl/waga_sklepowa_zniszczony	Waga sklepowa • ruina	F	-0.34375	0.0	-0.16875	0.3125	0.625	0.15625
+prl/mlynek_kawy	Młynek do kawy	F	-0.10625	0.0	-0.10625	0.175	0.39687	0.13438
+prl/mlynek_kawy_zniszczony	Młynek do kawy • ruina	F	-0.10625	0.0	-0.10625	0.10625	0.3375	0.18437
+prl/maszyna_szycia	Maszyna do szycia	F	-0.3125	0.0	-0.125	0.3125	0.46875	0.125
+prl/maszyna_szycia_zniszczony	Maszyna do szycia • ruina	F	-0.3125	0.0	-0.125	0.3125	0.3875	0.125
+prl/szafka_nocna	Szafka nocna	F	-0.26562	0.0	-0.20312	0.26562	0.6	0.22969
+prl/szafka_nocna_zniszczony	Szafka nocna • ruina	F	-0.26562	0.0	-0.20312	0.26562	0.6	0.35469
+prl/wieszak_lustro	Wieszak z lustrem	W	-0.46875	0.0	0.0	0.46875	0.9375	0.25
+prl/wieszak_lustro_zniszczony	Wieszak z lustrem • ruina	W	-0.46875	0.0	0.0	0.46406	0.9375	0.25
+prl/kasownik	Kasownik biletów	W	-0.125	0.0	0.0	0.125	0.375	0.29375
+prl/kasownik_zniszczony	Kasownik biletów • ruina	W	-0.125	0.0	0.0	0.125	0.375	0.25625
+prl/skrzynka_listowa	Skrzynka na listy	W	-0.21875	0.0	0.0	0.21875	0.625	0.25938
+prl/skrzynka_listowa_zniszczony	Skrzynka na listy • ruina	W	-0.21875	0.0	0.0	0.21875	0.625	0.23938
+prl/projektor	Projektor filmowy	F	-0.34375	0.0	-0.125	0.38125	0.7	0.15312
+prl/projektor_zniszczony	Projektor filmowy • ruina	F	-0.34375	0.0	-0.125	0.38125	0.7	0.15312
+prl/wentylator	Wentylator biurkowy	F	-0.19531	0.0	-0.125	0.19531	0.50781	0.1375
+prl/wentylator_zniszczony	Wentylator biurkowy • ruina	F	-0.19531	0.0	-0.125	0.19531	0.50781	0.1375
+meble/kanapa	Kanapa	F	-0.5	-0.5	-0.5	0.5	0.5	0.44375
+meble/fotel	Fotel	F	-0.5	-0.5	-0.46875	0.5	0.5625	0.44375
+meble/biurko	Biurko	F	-0.5	-0.5	-0.5	0.5	0.78125	0.5084
+meble/krzeslo_biurowe	Krzeslo biurowe	F	-0.375	-0.5	-0.375	0.375	0.75	0.375
+meble/krzeslo	Krzeslo	F	-0.31562	-0.5	-0.31562	0.31563	0.875	0.3209
+meble/stol	Stol	F	-0.5	-0.5	-0.5	0.5	0.5	0.49375
+meble/komoda	Komoda	F	-0.5	-0.5	-0.4375	0.5	0.4375	0.85625
+meble/szafa	Szafa	F	-0.46875	-0.5	-0.34375	0.46875	1.5	0.5375
+meble/kartoteka	Kartoteka	F	-0.4375	-0.5	-0.4375	0.4375	0.5	0.625
+meble/regal	Regal	F	-0.50313	-0.5	-0.50313	0.50313	0.5	0.5084
+meble/lozko	Lozko	F	-0.44062	-0.5	-0.94063	0.44063	0.375	0.94063
+meble/lozko_pietrowe	Lozko pietrowe	F	-0.47187	-0.5	-0.47187	0.47188	1.375	0.47715
+meble/lampa_podlogowa	Lampa podlogowa	F	-0.25	-0.5	-0.25	0.25	1.375	0.2584
+meble/kaloryfer	Kaloryfer	F	-0.4375	-0.5	-0.4375	0.50937	0.3125	-0.25
+meble/kosz	Kosz	F	-0.34375	-0.5	-0.34375	0.34375	0.4375	0.375
+meble/lawka	Lawka	F	-0.5	-0.5	-0.4375	0.5	0.5	0.3875
+meble/telewizor	Telewizor	F	-0.40625	-0.5	-0.46875	0.40625	0.6875	0.48281
+meble/automat_gier	Automat gier	F	-0.4375	-0.5	-0.4375	0.4375	1.5	0.5
+meble/zabawki	Zabawki	F	-0.5	-0.5	-0.5	0.5	0.625	0.4375
+meble/drzwi_drewniane	Drzwi drewniane	F	-0.5125	-0.5	-0.175	0.5125	1.5	0.175
+meble/drzwi_stalowe	Drzwi stalowe	F	-0.5125	-0.5	-0.1875	0.5125	1.5	0.1875
+meble/kuchenka	Kuchenka	F	-0.4375	-0.5	-0.4375	0.4375	0.5	0.4651
+meble/piecyk	Piecyk	F	-0.375	-0.5	-0.375	0.375	0.5	0.4459
+meble/lodowka_domowa	Lodowka domowa	F	-0.4375	-0.5	-0.4375	0.4375	1.4375	0.4825
+meble/frytkownica	Frytkownica	F	-0.4375	-0.5	-0.375	0.4375	0.375	0.46875
+meble/garnek	Garnek	F	-0.425	-0.5	-0.375	0.425	0.15625	0.375
+meble/pralka	Pralka	F	-0.4375	-0.5	-0.4375	0.4375	0.4375	0.4651
+meble/umywalka	Umywalka	F	-0.375	-0.5	-0.5	0.375	0.5	0.4375
+meble/kibel	Kibel	F	-0.3125	-0.5	-0.5	0.3125	0.5125	0.375
+meble/lada	Lada	F	-0.5125	-0.5	-0.5125	0.5125	0.45	0.5084
+meble/kasa	Kasa	F	-0.375	-0.5	-0.375	0.375	0.21875	0.4026
+meble/regal_sklepowy	Regal sklepowy	F	-0.50313	-0.5	-0.50313	0.50313	0.5	0.5084
+meble/lodowka	Lodowka	F	-0.48125	-0.5	-0.5	0.48125	1.4375	0.5
+meble/wozek	Wozek	F	-0.40625	-0.5	-0.4375	0.40625	0.41875	0.48125
+meble/skrzynka_warzywa	Skrzynka warzywa	F	-0.4375	-0.5	-0.4375	0.4375	0.0625	0.4735
+meble/paleta_towaru	Paleta towaru	F	-0.5	-0.5	-0.5	0.5	0.2625	0.5084
+meble/lozko_szpitalne	Lozko szpitalne	F	-0.46875	-0.5	-0.5	0.46875	0.1875	0.4834
+meble/stol_operacyjny	Stol operacyjny	F	-0.4375	-0.5	-0.375	0.4375	0.5	0.3834
+meble/kroplowka	Kroplowka	F	-0.34375	-0.5	-0.34375	0.34375	1.25	0.34375
+meble/szafka_medyczna	Szafka medyczna	F	-0.475	-0.375	-0.5	0.475	0.5	-0.0375
+meble/wozek_inwalidzki	Wozek inwalidzki	F	-0.46875	-0.4375	-0.40625	0.46875	0.5625	0.375
+meble/warsztat	Warsztat	F	-0.5	-0.5	-0.5	0.5	0.5	0.53125
+meble/warsztat_t1	Warsztat t1	F	-0.5	-0.5	-0.3625	0.5	1.15625	0.5084
+meble/warsztat_t2	Warsztat t2	F	-0.53125	-0.5	-0.3125	0.53125	1.125	0.55625
+meble/warsztat_t3	Warsztat t3	F	-0.53125	-0.5	-0.28125	0.53125	1.125	0.4875
+meble/stol_badan	Stol badan	F	-0.53125	-0.5	-0.46875	0.53125	0.96875	0.53965
+meble/szlifierka	Szlifierka	F	-0.40625	-0.5	-0.3125	0.40625	0.46875	0.3209
+meble/tokarka	Tokarka	F	-0.5	-0.5	-0.375	0.5	0.4375	0.3834
+meble/maszyna	Maszyna	F	-0.5	-0.5	-0.5	0.5	0.5	0.5084
+meble/rozdzielnia	Rozdzielnia	F	-0.4375	-0.5	-0.46875	0.4375	0.53125	0.4459
+meble/piec_hutniczy	Piec hutniczy	F	-0.625	-0.5	-0.5	0.5	1.5	0.5084
+meble/piec_hutniczy_on	Piec hutniczy on	F	-0.625	-0.5	-0.5	0.5	1.5	0.5084
+meble/recykler	Recykler	F	-0.5	-0.5	-0.4375	0.5	0.75	0.6959
+meble/radiostacja	Radiostacja	F	-0.4375	-0.5	-0.375	0.4375	0.5	0.3834
+meble/stol_odpraw	Stol odpraw	F	-0.5	-0.5	-0.5	0.5	0.51406	0.5084
+meble/regal_magazynowy	Regal magazynowy	F	-0.50313	-0.5	-0.47187	0.50313	1.5	0.47715
+meble/spind	Spind	F	-0.4375	-0.5	-0.375	0.4375	1.5	0.51375
+meble/kartony	Kartony	F	-0.4375	-0.5	-0.375	0.4375	0.375	0.4459
+meble/worki	Worki	F	-0.4375	-0.5	-0.4375	0.4375	0.2375	0.4429
+meble/beben_kabla	Beben kabla	F	-0.4375	-0.5	-0.4375	0.4375	0.3125	0.4459
+meble/butla_gazowa	Butla gazowa	F	-0.4375	-0.5	-0.25	0.4375	0.5625	0.1334
+meble/kanistry	Kanistry	F	-0.4375	-0.5	-0.4375	0.4375	0.3375	0.47715
+meble/dystrybutor	Dystrybutor	F	-0.4375	-0.5	-0.3125	0.5	1.25	0.3209
+meble/sterta_opon	Sterta opon	F	-0.4375	-0.5	-0.4375	0.475	0.3	0.4543
+meble/skrzynia_drewniana	Skrzynia drewniana	F	-0.48125	-0.5	-0.48438	0.48125	0.36875	0.49875
+meble/skrzynia_wojskowa	Skrzynia wojskowa	F	-1.4875	-0.5	-0.40313	0.6125	0.1625	0.44225
+meble/skrzynia_elitarna	Skrzynia elitarna	F	-0.51875	-0.5	-0.45625	0.51875	0.2125	0.50475
+meble/skrzynia_amunicji	Skrzynia amunicji	F	-0.4375	-0.5	-0.4375	0.4375	0.25	0.4459
+meble/skrzynka_narzedziowa	Skrzynka narzedziowa	F	-0.40625	-0.5	-0.2875	0.40625	0.15625	0.31875
+meble/skrzynka_jedzenie	Skrzynka jedzenie	F	-0.4625	-0.5	-0.38125	0.4625	0.28125	0.411
