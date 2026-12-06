@@ -1011,7 +1011,7 @@ pule:
     narzedziowa: 35
     zrzut: 5
     brak: 20
-  # --- gospodarstwo Agro-Pol (beczki na podwórzu i przy bece paliwowej: pule plac i paliwo) ---
+  # Agro-Pol (tier I). Na strychu i silosie pula narzędziowa sztolnia.
   # parter domu
   parter:
     mala-skrzynka: 50
@@ -1023,7 +1023,7 @@ pule:
     mala-skrzynka: 55
     narzedziowa: 15
     brak: 30
-  # strych stodoły (parkour po kombajnie)
+  # historyczna pula strychu, używana m.in. w kopalni
   strych:
     lepsza-skrzynia: 70
     brazowa: 15
@@ -1406,4 +1406,3 @@ potwory:
     galeria:
       szansa: 0.25
       maks: 6
-

@@ -139,7 +139,7 @@ Struktury opisane w kodzie (`src/generator`):
 | Plik | Struktura | Pule skrzyń |
 | --- | --- | --- |
 | `oilen.axs` | Opuszczona stacja paliw Oilen, 48 × 48 (wiata, pawilon, myjnia, cysterna, zbiornik gazu) | `paliwo`, `plac`, `lada`, `sklep`, `lodowki`, `toalety`, `zaplecze`, `parter`, `magazyn-regal`, `magazyn`, `dach` |
-| `gospodarstwo.axs` | Opuszczone gospodarstwo Agro-Pol (PGR) | `plac`, `paliwo`, `parter`, `klepisko`, `strych`, `pietro`, `silos` |
+| `gospodarstwo.axs` | PGR Agro-Pol, 51×20×61, tier I. Gospodarz i parobek. | `parter`, `klepisko`, `sztolnia` (narzędzia na strychu i silosie) |
 | `kombinat.axs` | Kombinat rolny Przyszłość (spółdzielnia) | `plac`, `paliwo`, `parter`, `klepisko`, `strych`, `magazyn-nawozow`, `suwnica`, `wieza`, `elewator` |
 | `kopalnia.axs` | Zamknięta kopalnia węgla Jedność (z podziemiem, `grunt: 12`) | `plac`, `paliwo`, `parter`, `strych`, `sztolnia`, `podszybie`, `podszybie-sklad`, `maszynownia`, `wieza-szybowa` |
 | `jednostka.axs` | Opuszczona jednostka wojskowa JW 2137, 150 × 130 (dwupoziomowy schron, `grunt: 21`) | `plac`, `paliwo`, `parter`, `lada`, `klepisko`, `strych`, `wieza`, `izba-chorych`, `sztab`, `wieze-wartownicze`, `wrak`, `dzwig`, `schron-1`, `magazyn-broni`, `zbrojownia`, `komin`, `wieza-lotow`, `skarbiec` |
