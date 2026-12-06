@@ -158,14 +158,16 @@ public final class PasteService {
             private int index;
             private int cell;
 
-            private void set(int x, int y, int z, BlockData data) {
+            /** Zwraca true, gdy blok naprawdę się zmienił. */
+            private boolean set(int x, int y, int z, BlockData data) {
                 Block block = world.getBlockAt(x, y, z);
                 BlockData current = block.getBlockData();
                 if (current.equals(data)) {
-                    return;
+                    return false;
                 }
                 record.snapshots.add(new Snapshot(x, y, z, current));
                 block.setBlockData(data, false);
+                return true;
             }
 
             @Override
@@ -177,7 +179,10 @@ public final class PasteService {
                         set(op.x(), op.y(), op.z(), op.data());
                     }
                     int plane = bp.width() * bp.depth();
-                    for (; cell < volume && budget > 0; cell++, budget--) {
+                    // Kratki, które już są takie jak w szablonie (np. kamień pod ziemią pod schronem jednostki),
+                    // kosztują 1/8 zmiany: sprawdzenie jest dużo tańsze niż postawienie bloku.
+                    int checks = 0;
+                    for (; cell < volume && budget > 0; cell++) {
                         int y = cell / plane;
                         int rest = cell % plane;
                         int x = rest / bp.depth();
@@ -187,7 +192,11 @@ public final class PasteService {
                         if (furniture) {
                             data = props.furniture(world, w[0], w[1], w[2], data, record.props);
                         }
-                        set(w[0], w[1], w[2], data);
+                        if (set(w[0], w[1], w[2], data)) {
+                            budget--;
+                        } else if (++checks % 8 == 0) {
+                            budget--;
+                        }
                     }
                     if (index >= list.size() && cell >= volume) {
                         cancel();

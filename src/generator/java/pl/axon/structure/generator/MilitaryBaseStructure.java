@@ -2159,10 +2159,8 @@ public final class MilitaryBaseStructure implements StructureDefinition {
             door(38, 1, 110, "iron_door", "west", "right", true);
             fill(38, 1, 110, 38, 2, 110, "air");
             set(39, 3, 111, "gray_concrete");
-            sign(39, 3, 113, "spruce_wall_sign[facing=west]", "SCHRON", "DOWODZENIA", "", "");
-            set(39, 3, 113, "air");
-            sign(38, 3, 112, "spruce_wall_sign[facing=west]", "SCHRON", "DOWODZENIA", "", "");
-            set(38, 3, 112, "air");
+            // tablica nad wejściem, na zewnętrznej ścianie grzybka (wcześniej napis wisiał w powietrzu bez tabliczki)
+            sign(38, 3, 111, "spruce_wall_sign[facing=west]", "SCHRON", "DOWODZENIA", "", "");
             // schody w dół do poziomu 1
             for (int i = 0; i <= 9; i++) {
                 int x = 41 + i;

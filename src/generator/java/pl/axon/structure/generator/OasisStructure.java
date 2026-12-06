@@ -56,7 +56,11 @@ public final class OasisStructure implements StructureDefinition {
 
     @Override
     public Blueprint build(Random random) {
-        return new Builder(random).build();
+        Blueprint bp = new Builder(random).build();
+        pl.axon.structure.core.Traits t = bp.traits();
+        // bezpieczna baza w środku mapy (README: oaza – strefa: srodek); wcześniej dopisywane ręcznie do pliku
+        return bp.traits(new pl.axon.structure.core.Traits(t.entrances(), t.mapAllowed(), t.sizeClass(),
+                java.util.Set.of("srodek"), t.climates(), t.safe(), t.tags()));
     }
 
     private static final class Builder {

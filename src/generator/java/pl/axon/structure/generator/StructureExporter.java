@@ -37,6 +37,12 @@ public final class StructureExporter {
             if (orphans > 0) {
                 System.out.println("  " + definition.id() + ": usunięto " + orphans + " barier bez mebla pod spodem");
             }
+            // po barierach-sierotach: PRL dodaje wpisy modele: (a z nimi removeOrphanBarriers by się wyłączyło)
+            int prl = PrlDecor.apply(definition.id(), bp, new Random(seed * 41 + definition.id().hashCode()));
+            Retrofit.apply(definition.id(), bp);
+            if (prl > 0) {
+                System.out.println("  " + definition.id() + ": wyposażenie PRL " + prl);
+            }
             Path file = out.resolve(definition.id() + StructureFile.EXTENSION);
             try (Writer writer = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
                 StructureFile.write(bp, writer);
