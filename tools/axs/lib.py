@@ -316,6 +316,8 @@ def prop(s, key):
     return None
 
 
+COL["creeper_wall_head"] = (75, 118, 52)
+
 def color(s):
     b = base(s)
     if b in COL:

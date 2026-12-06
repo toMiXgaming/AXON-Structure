@@ -77,6 +77,12 @@ wait_gotowe() { # ile postawień, limit sekund
 wait_gotowe 2 180
 place "struktury wklej gospodarstwo world -300 90 0 2"
 wait_gotowe 3 180
+# Obrót 180 stopni, narożnik (-325,90,-30), lokalne (x,z) -> (50-x,60-z).
+cmd "forceload add -300 5"
+cmd "forceload add -297 -17"
+sleep 3
+cmd "execute if block -300 91 5 minecraft:water_cauldron run say PGR-STUDNIA-OK"
+cmd "execute if block -297 98 -17 minecraft:ladder run say PGR-SILOS-OK"
 place "struktury wklej kombinat world 0 90 -300 1"
 wait_gotowe 4 240
 # Kopalnia ma 12 warstw podziemia: grunt (krata nad szybem) ma wypaść na y 90, drabina w szybie 5 bloków niżej.
@@ -185,6 +191,9 @@ GOT=$(grep -c "Gotowe!" server.log || true)
 if [ "$GOT" -lt 9 ]; then
   echo "::error::Oczekiwano 9 postawień z komend, jest $GOT"; FAIL=1
 fi
+for check in PGR-STUDNIA-OK PGR-SILOS-OK; do
+  grep -qF "Server] $check" server.log || { echo "::error::Agro-Pol $check"; FAIL=1; }
+done
 grep -qF "Server] GRUNT-OK" server.log || { echo "::error::Kopalnia: grunt nie wypadł na poziomie wklejenia"; FAIL=1; }
 grep -qF "Server] PODZIEMIE-OK" server.log || { echo "::error::Kopalnia: brak drabiny w szybie pod ziemią"; FAIL=1; }
 grep -qF "Server] JW-GRUNT-OK" server.log || { echo "::error::Jednostka: grunt nie wypadł na poziomie wklejenia"; FAIL=1; }
