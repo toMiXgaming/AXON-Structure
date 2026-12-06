@@ -1255,6 +1255,12 @@ pule:
     mala-skrzynka: 30
     skrzynka-jedzenie: 30
     brak: 40
+  # budka obsługi zapory zalewu
+  zapora:
+    narzedziowa: 40
+    mala-skrzynka: 25
+    lepsza-skrzynia: 10
+    brak: 25
   # zaplecze muszli koncertowej
   muszla:
     lepsza-skrzynia: 30

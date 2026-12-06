@@ -42,6 +42,10 @@ public final class HolidayResortStructure implements StructureDefinition {
     private static final int DEPTH = 104;
     private static final int G = 4;
     private static final int HEIGHT = G + 20;
+    private static final int LAKE_WEST = 20;
+    private static final int LAKE_EAST = 109;
+    private static final int DAM_X = 110;
+    private static final int LAKE_Z = 86;
 
     @Override
     public String id() {
@@ -78,7 +82,9 @@ public final class HolidayResortStructure implements StructureDefinition {
         private final Patches ground;
         private final Patches paving;
         private final Patches stones;
+        /** Zalew: dla kolumny x woda od shore[x] do bottom[x] (bez wody: shore > bottom). Zapora na x 110-112. */
         private final int[] shore = new int[WIDTH];
+        private final int[] bottom = new int[WIDTH];
         private final int[] beach = new int[WIDTH];
 
         Builder(Random rnd) {
@@ -94,7 +100,15 @@ public final class HolidayResortStructure implements StructureDefinition {
             double p1 = rnd.nextDouble() * 6.3;
             double p2 = rnd.nextDouble() * 6.3;
             for (int x = 0; x < WIDTH; x++) {
-                shore[x] = 76 + (int) Math.round(2.2 * Math.sin(x / 11.0 + p1) + 1.2 * Math.sin(x / 4.7 + p2));
+                if (x >= LAKE_WEST && x <= LAKE_EAST) {
+                    double t = (DAM_X - x) / (double) (DAM_X - LAKE_WEST + 1);
+                    double h = 12.0 * Math.sqrt(Math.max(0, 1 - t * t));
+                    shore[x] = (int) Math.round(LAKE_Z - h + 1.0 * Math.sin(x / 7.0 + p1));
+                    bottom[x] = (int) Math.round(LAKE_Z + h + 1.0 * Math.sin(x / 5.0 + p2));
+                } else {
+                    shore[x] = DEPTH;
+                    bottom[x] = -1;
+                }
                 beach[x] = 60 + (int) Math.round(1.0 + Math.sin(x / 6.0 + p2));
             }
         }
@@ -116,6 +130,7 @@ public final class HolidayResortStructure implements StructureDefinition {
             cafe();
             boathouse();
             pier();
+            dam();
             beachLife();
             lifeguardTower();
             stage();
@@ -301,7 +316,31 @@ public final class HolidayResortStructure implements StructureDefinition {
         // ------------------------------------------------------------------ teren i płot
 
         private boolean lake(int x, int z) {
-            return z >= shore[x];
+            return z >= shore[x] && z <= bottom[x];
+        }
+
+        /** Odległość do brzegu zalewu (0 = pierwsza kratka wody). */
+        private int depthAt(int x, int z) {
+            int d = Math.min(z - shore[x], bottom[x] - z);
+            for (int k = 1; k <= 6 && k <= d; k++) {
+                if (!lake(x - k, z) && x - k < DAM_X) {
+                    d = Math.min(d, k - 1);
+                }
+            }
+            return d;
+        }
+
+        private boolean nearLake(int x, int z, int r) {
+            for (int dx = -r; dx <= r; dx++) {
+                for (int dz = -r; dz <= r; dz++) {
+                    int px = x + dx;
+                    int pz = z + dz;
+                    if (px >= 0 && px < WIDTH && pz >= 0 && pz < DEPTH && lake(px, pz)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
         }
 
         private void terrain() {
@@ -312,16 +351,18 @@ public final class HolidayResortStructure implements StructureDefinition {
                     if (z <= 3) {
                         set(x, 0, z, paving.pick(x, z, 0.62, "black_concrete", 0.82, "gray_concrete", "cobblestone"));
                     } else if (lake(x, z)) {
-                        int d = z - shore[x];
+                        int d = depthAt(x, z);
                         int top = Math.max(-3, -(d + 1) / 2);
                         set(x, top - 1, z, stones.pick(x, z, 0.45, "sand", 0.7, "gravel", 0.85, "clay", "mud"));
                         fill(x, top, z, x, 0, z, "water");
                         if (top <= -2 && chance(0.08)) {
                             set(x, top, z, "seagrass");
                         }
-                    } else if (z >= beach[x]) {
+                    } else if (x >= 34 && x <= 108 && z >= beach[x] && z < shore[x]) {
                         set(x, -1, z, "sand");
                         set(x, 0, z, z >= shore[x] - 1 ? stones.pick(x, z, 0.5, "sand", "gravel") : "sand");
+                    } else if (z > 60 && nearLake(x, z, 1)) {
+                        set(x, 0, z, stones.pick(x, z, 0.4, "sand", 0.7, "gravel", "coarse_dirt"));
                     } else {
                         set(x, 0, z, ground.pick(x, z, 0.16, "podzol", 0.28, "coarse_dirt", "grass_block"));
                     }
@@ -356,8 +397,9 @@ public final class HolidayResortStructure implements StructureDefinition {
                 if (x < 59 || x > 68) {
                     post(x, 5, x % 4 == 0);
                 }
+                post(x, 102, x % 4 == 0);
             }
-            for (int z = 6; z < Math.min(beach[1], beach[128]); z++) {
+            for (int z = 6; z <= 101; z++) {
                 post(1, z, z % 4 == 0);
                 post(128, z, z % 4 == 0);
             }
@@ -704,14 +746,15 @@ public final class HolidayResortStructure implements StructureDefinition {
 
         private void pier() {
             int start = shore[61] - 1;
-            for (int z = start; z <= 97; z++) {
-                boolean head = z >= 93;
+            int end = start + 14;
+            for (int z = start; z <= end; z++) {
+                boolean head = z >= end - 4;
                 int xa = head ? 56 : 60;
                 int xb = head ? 66 : 62;
                 for (int x = xa; x <= xb; x++) {
                     set(x, 1, z, chance(0.95) ? "spruce_planks" : slab("spruce", "top"));
                 }
-                if (z % 4 == 0 || z == 97) {
+                if (z % 4 == 0 || z == end) {
                     for (int x : new int[]{xa, xb}) {
                         for (int y = -3; y <= 0; y++) {
                             if (get(x, y, z).contains("water") || get(x, y, z).contains("seagrass")) {
@@ -723,15 +766,66 @@ public final class HolidayResortStructure implements StructureDefinition {
             }
             for (int x = 56; x <= 66; x++) {
                 if (x < 60 || x > 62) {
-                    set(x, 2, 97, "spruce_fence");
+                    set(x, 2, end, "spruce_fence");
                 }
             }
-            set(56, 2, 93, "spruce_fence");
-            set(66, 2, 93, "spruce_fence");
-            set(56, 3, 93, "lantern[hanging=false,waterlogged=false]");
-            crate(65, 2, 95, "west", "przystan");
-            set(57, 2, 95, "barrel[facing=up,open=false]");
+            set(56, 2, end - 4, "spruce_fence");
+            set(66, 2, end - 4, "spruce_fence");
+            set(56, 3, end - 4, "lantern[hanging=false,waterlogged=false]");
+            crate(65, 2, end - 2, "west", "przystan");
+            set(57, 2, end - 2, "barrel[facing=up,open=false]");
             sign(61, 2, start, "north", "POMOST", "SKAKANIE", "WZBRONIONE", "");
+        }
+
+        // ------------------------------------------------------------------ zapora
+
+        private void dam() {
+            int z1 = Math.min(shore[LAKE_EAST], shore[LAKE_EAST - 1]) - 1;
+            int z2 = Math.max(bottom[LAKE_EAST], bottom[LAKE_EAST - 1]) + 1;
+            Palette concrete = new Palette(rnd).add("light_gray_concrete", 30).add("stone_bricks", 4).add("cracked_stone_bricks", 1);
+            for (int z = z1; z <= z2; z++) {
+                for (int x = DAM_X; x <= DAM_X + 3; x++) {
+                    fill(x, -G, z, x, -1, z, concrete);
+                    set(x, 0, z, x == DAM_X || x == DAM_X + 3 ? "polished_andesite" : "smooth_stone");
+                }
+                if (chance(0.85)) {
+                    set(DAM_X, 1, z, "iron_bars");
+                }
+                set(DAM_X + 3, 1, z, "iron_bars");
+            }
+            // niecka przelewu za zaporą
+            for (int x = DAM_X + 4; x <= DAM_X + 11; x++) {
+                for (int z = LAKE_Z - 4; z <= LAKE_Z + 4; z++) {
+                    boolean edge = x == DAM_X + 11 || z == LAKE_Z - 4 || z == LAKE_Z + 4;
+                    fill(x, -3, z, x, 0, z, "air");
+                    set(x, -4, z, "light_gray_concrete");
+                    if (edge) {
+                        fill(x, -3, z, x, 0, z, concrete);
+                    } else if (x > DAM_X + 4) {
+                        set(x, -3, z, "water");
+                    } else {
+                        set(x, -3, z, "light_gray_concrete");
+                    }
+                }
+            }
+            for (int z = LAKE_Z - 1; z <= LAKE_Z + 1; z++) {
+                set(DAM_X + 3, 1, z, "iron_bars");
+                set(DAM_X + 3, -1, z, "air");
+                set(DAM_X + 3, -2, z, "air");
+                set(DAM_X + 3, -3, z, "light_gray_concrete");
+            }
+            // zasuwy i budka obsługi na północnym końcu
+            for (int z : new int[]{LAKE_Z - 3, LAKE_Z + 3}) {
+                set(DAM_X + 1, 1, z, "grindstone[face=floor,facing=north]");
+            }
+            hall(112, 66, 117, 71, new int[]{0}, 4, brick, "polished_andesite");
+            door(114, 1, 71, "spruce_door", "south", "left", true);
+            prop(116, 1, 67, Furniture.BEBEN_KABLA, "west");
+            crate(113, 1, 67, "east", "zapora");
+            set(116, 1, 70, "lever[face=wall,facing=west,powered=false]");
+            sign(115, 3, 72, "south", "ZAPORA", "WSTĘP", "WZBRONIONY", "ZARZĄD WÓD");
+            set(115, 3, 71, "bricks");
+            sign(DAM_X + 1, 1, z2 + 1, "south", "PRZEJŚCIE", "KORONĄ ZAPORY", "NA WŁASNE", "RYZYKO");
         }
 
         // ------------------------------------------------------------------ plaża
@@ -757,7 +851,7 @@ public final class HolidayResortStructure implements StructureDefinition {
                 }
             }
             // parasole, leżaki i ręczniki
-            int[][] spots = {{94, 66}, {101, 64}, {108, 67}, {57, 66}, {115, 64}};
+            int[][] spots = {{94, 66}, {101, 64}, {108, 67}, {57, 66}, {74, 68}};
             for (int[] s : spots) {
                 umbrella(s[0], s[1], pick("red", "yellow", "white", "blue"));
                 set(s[0] + 2, 1, s[1], stairs("birch", "west"));
@@ -765,20 +859,20 @@ public final class HolidayResortStructure implements StructureDefinition {
                 set(s[0] - 2, 1, s[1] + 1, pick("red", "yellow", "light_blue") + "_carpet");
             }
             crate(103, 1, 66, "north", "plaza");
-            crate(112, 1, 62, "north", "plaza");
+            crate(60, 1, 63, "north", "plaza");
             // boje kąpieliska
             for (int x = 66; x <= 104; x += 3) {
-                int z = shore[x] + 10;
-                if (z < DEPTH) {
+                int z = shore[x] + 8;
+                if (lake(x, z)) {
                     set(x, 0, z, x % 2 == 0 ? "red_concrete" : "white_concrete");
                 }
             }
             // grążele przy brzegu po bokach
             for (int x = 0; x < WIDTH; x++) {
-                if (x > 38 && x < 120) {
-                    continue;
-                }
-                for (int z = shore[x] + 1; z < Math.min(DEPTH, shore[x] + 8); z++) {
+                for (int z = Math.max(0, shore[x]); z <= bottom[x]; z++) {
+                    if (x > 38 && z < bottom[x] - 3 || x >= 52 && x <= 70) {
+                        continue;
+                    }
                     if (stones.at(x * 5, z * 5) > 0.7 && get(x, 0, z).contains("water")) {
                         set(x, 1, z, "lily_pad");
                     }
