@@ -7,6 +7,8 @@ meta, pal, rows, points, _, props = wczytaj(sys.argv[1])
 assert meta['id'] == 'gospodarstwo'
 blocks = {(x,y,z):pal[i].removeprefix('minecraft:') for (y,z),row in rows.items()
           for x,i in enumerate(row) if i}
+for _,x,y,z,_,pool in points:
+    if not pool.startswith('npc-'): blocks[x,y,z]='barrier'
 def block(x,y,z):
     return blocks.get((x,y,z),'air').split('[')[0]
 
@@ -48,7 +50,7 @@ def adjacent(x,y,z):
 
 assert sorted(p[-1] for p in points if p[-1].startswith('npc-')) == ['npc-gospodarz','npc-parobek']
 for _,x,y,z,_,pool in points:
-    assert (x,y,z) in seen and adjacent(x,y,z), (x,y,z,pool)
+    assert (not pool.startswith("npc-") or (x,y,z) in seen) and adjacent(x,y,z), (x,y,z,pool)
     if pool.startswith('npc-'):
         bed = next((p for p in beds if (x-p[0])**2+(z-p[2])**2<=64
                     and abs(y-p[1])<=2 and adjacent(*p)),None)
@@ -56,3 +58,6 @@ for _,x,y,z,_,pool in points:
         beds.remove(bed)
         print(pool,bed)
 print(len(points),'osiągalnych punktów, nośniki:',sum('shulker_box' in v or 'glazed_terracotta' in v for v in blocks.values()))
+
+for station in [(9,1,14),(45,3,14),(12,1,51),(47,1,38),(33,1,35)]:
+    assert adjacent(*station), station

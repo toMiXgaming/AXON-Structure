@@ -112,7 +112,7 @@ public final class FarmStructure implements StructureDefinition {
             f.stove(46,3,12,"south");
             fill(47,7,11,47,11,11,"bricks");
             f.sink(44,3,10,"north");
-            set(45,3,14,"water_cauldron[level=2]");
+            set(45,3,14,"water_cauldron[level=3]");
             f.prop(42,3,10,LODOWKA_DOMOWA,"south");
             f.dining(38,3,13,true,"oak");
             f.sofa(42,1,26,3,true,"north");
@@ -177,7 +177,7 @@ public final class FarmStructure implements StructureDefinition {
                 fill(41,1,z+3,41,2,z+4,"air");
                 fill(41,2,z+6,41,2,z+7,"iron_bars");
                 fill(47,1,z+2,47,1,z+7,z==35 ? "hay_block" : "mud");
-                set(43,1,z+8,"water_cauldron[level=2]");
+                set(43,1,z+8,"water_cauldron[level=3]");
                 fill(40,1,z+1,40,4,z+1,"ladder[facing=west]");
                 bp.sign(40,3,z+3,"oak_wall_sign[facing=west]",z==35 ? "KURNIK" : "CHLEW","","","");
             }

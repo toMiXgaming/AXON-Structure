@@ -189,7 +189,7 @@ public final class PasteService {
                         int z = rest % bp.depth();
                         int[] w = placement.toWorld(x, y, z);
                         BlockData data = rotated(bp.get(x, y, z), steps);
-                        if (furniture) {
+                        if (furniture && !farmWater(bp, data)) {
                             data = props.furniture(world, w[0], w[1], w[2], data, record.props);
                         }
                         if (set(w[0], w[1], w[2], data)) {
@@ -273,7 +273,7 @@ public final class PasteService {
                 int[] w = placement.toWorld(p.x(), p.y(), p.z());
                 found.clear();
                 BlockData data = rotated(entry.getValue(), steps);
-                BlockData placed = props.furniture(world, w[0], w[1], w[2], data, found);
+                BlockData placed = farmWater(bp, data) ? data : props.furniture(world, w[0], w[1], w[2], data, found);
                 // Łóżko ma model tylko przy wezgłowiu, ale barierą staje się każda połowa. Gdyby nogi zostały
                 // zwykłym łóżkiem, w świecie stałaby ucięta połowa łóżka z Minecrafta obok modelu.
                 if (placed.getMaterial() != Material.BARRIER) {
@@ -345,7 +345,7 @@ public final class PasteService {
                 }
                 found.clear();
                 BlockData data = rotated(entry.getValue(), steps);
-                BlockData placed = props.furniture(world, w[0], w[1], w[2], data, found);
+                BlockData placed = farmWater(bp, data) ? data : props.furniture(world, w[0], w[1], w[2], data, found);
                 boolean door = placed == data;
                 if (door) {
                     if (pasted) {
@@ -627,5 +627,12 @@ public final class PasteService {
         if (sender != null) {
             sender.sendMessage(message);
         }
+    }
+
+    /** W Agro-Pol pełne kotły to studnia, poidła i stanowisko gospodarza.
+     * Furniture.sink używa poziomu 1 lub 2 i nadal dostaje model umywalki. */
+    private static boolean farmWater(Blueprint bp, BlockData data) {
+        return "gospodarstwo".equals(bp.id()) && data.getMaterial() == org.bukkit.Material.WATER_CAULDRON
+                && data instanceof org.bukkit.block.data.Levelled water && water.getLevel() == 3;
     }
 }
