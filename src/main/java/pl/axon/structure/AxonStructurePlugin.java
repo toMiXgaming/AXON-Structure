@@ -63,6 +63,7 @@ public final class AxonStructurePlugin extends JavaPlugin {
 
     @Override
     public void onEnable() {
+        new Furniture(this);
         saveDefaultConfig();
         library = new StructureLibrary(new File(getDataFolder(), "struktury"), getLogger());
         store = new InstanceStore(new File(getDataFolder(), "dane.yml"), getLogger());
