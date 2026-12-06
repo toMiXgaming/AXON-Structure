@@ -147,8 +147,9 @@ cmd "struktury zrzut teraz"
 sleep 14
 # Wybuch TNT nad środkiem stacji Oilen nie może nic zniszczyć, ten sam wybuch poza strukturą tak.
 # Środek pierwszej wklejonej stacji (auto-generowanie mogło już coś postawić przy spawnie, więc nie bierzemy pierwszego wpisu).
-CX=$(awk '/struktura:/ {s=$2} s=="oilen" && /srodek-x:/ {print $2; exit}' plugins/AXON-Structure/dane.yml)
-CZ=$(awk '/struktura:/ {s=$2} s=="oilen" && /srodek-z:/ {print $2; exit}' plugins/AXON-Structure/dane.yml)
+# Bierzemy stację wklejoną komendą na 0 0 (środek blisko zera), nie tę z auto-generowania: ta potrafi stanąć tuż przy
+# jednostce i wtedy punkt „poza strukturą” wypada w jej obrysie.
+read -r CX CZ < <(awk '/struktura:/ {s=$2} /srodek-x:/ {x=$2} /srodek-z:/ {z=$2; if (s=="oilen" && x*x < 3600 && z*z < 3600) {print x, z; exit}}' plugins/AXON-Structure/dane.yml)
 OX=$((CX + 120))
 cmd "forceload add $CX $CZ"
 cmd "forceload add $OX $CZ"
