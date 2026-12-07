@@ -498,12 +498,20 @@ public final class OasisService implements Listener {
         String was = inside.get(player.getUniqueId());
         if (now != null && !now.id().equals(was)) {
             inside.put(player.getUniqueId(), now.id());
-            player.sendTitle(enterTitle, enterSubtitle, 10, 50, 15);
-            player.playSound(player.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 0.4f, 1.4f);
+            if (pl.axon.structure.settings.PlayerPrefs.oasisTitle(player)) {
+                player.sendTitle(enterTitle, enterSubtitle, 10, 50, 15);
+            }
+            if (pl.axon.structure.settings.PlayerPrefs.oasisSound(player)) {
+                player.playSound(player.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 0.4f, 1.4f);
+            }
         } else if (now == null && was != null) {
             inside.remove(player.getUniqueId());
-            player.sendTitle(leaveTitle, leaveSubtitle, 10, 40, 15);
-            player.playSound(player.getLocation(), Sound.BLOCK_BEACON_DEACTIVATE, 0.4f, 1.0f);
+            if (pl.axon.structure.settings.PlayerPrefs.oasisTitle(player)) {
+                player.sendTitle(leaveTitle, leaveSubtitle, 10, 40, 15);
+            }
+            if (pl.axon.structure.settings.PlayerPrefs.oasisSound(player)) {
+                player.playSound(player.getLocation(), Sound.BLOCK_BEACON_DEACTIVATE, 0.4f, 1.0f);
+            }
         }
     }
 

@@ -619,9 +619,22 @@ public final class AirdropService {
 
     @SuppressWarnings("deprecation")
     private static void broadcast(String message) {
-        if (!message.isBlank()) {
-            Bukkit.broadcastMessage(message);
+        if (message.isBlank()) {
+            return;
         }
+        // gracze, którzy wyłączyli ogłoszenia zrzutów w /ustawienia (karta Świat), ich nie dostają
+        Bukkit.getConsoleSender().sendMessage(message);
+        for (org.bukkit.entity.Player p : Bukkit.getOnlinePlayers()) {
+            if (pl.axon.structure.settings.PlayerPrefs.airdrops(p)) {
+                p.sendMessage(message);
+            }
+        }
+    }
+
+    /** Gdzie spada albo leży teraz zrzut: „x, z” albo {@code null}, gdy nie ma żadnego. */
+    public String activeSpot() {
+        Target t = active;
+        return t == null ? null : t.x() + ", " + t.z();
     }
 
     @SuppressWarnings("deprecation")
