@@ -102,6 +102,8 @@ public final class AxonStructurePlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(veins, this);
         getServer().getPluginManager().registerEvents(animals, this);
         getServer().getPluginManager().registerEvents(oasis, this);
+        new pl.axon.structure.settings.AxonSettings(this, "swiat", pl.axon.structure.settings.WorldTab.info(),
+                p -> pl.axon.structure.settings.WorldTab.build(airdrops, p)).enable();
         getServer().getPluginManager().registerEvents(autoGenerator, this);
         getServer().getPluginManager().registerEvents(new ProtectionListener(protection), this);
         getServer().getPluginManager().registerEvents(props, this);
