@@ -52,8 +52,8 @@ final class Furnishing {
         switch (id) {
             case "oilen" -> both(f, top, g, 10, 8, new String[]{KARTONY, PALETA, REGAL_MAGAZYNOWY, KRZESLO_BIUROWE, BUTLE, KALORYFER, LAMPA},
                     new String[]{OPONY, BUTLE, PALETA, GRUZ});
-            case "gospodarstwo" -> both(f, top, g, 155, 90, new String[]{WORKI, SKRZYNKA_WARZYW, KARTONY},
-                    new String[]{OPONY, GRUZ, PALETA, WORKI, BEBEN_KABLA});
+            case "gospodarstwo" -> both(f, top, g, 40, 12, new String[]{WORKI, SKRZYNKA_WARZYW, KARTONY, KRZESLO, STOL, KALORYFER, LAMPA},
+                    new String[]{OPONY, WORKI, PALETA});
             case "kombinat" -> both(f, top, g, 24, 10, new String[]{PALETA, WORKI, REGAL_MAGAZYNOWY, MASZYNA, TOKARKA, BUTLE, SKRZYNKA_WARZYW, SPIND, KRZESLO_BIUROWE},
                     new String[]{OPONY, PALETA, WORKI, BEBEN_KABLA, GRUZ});
             case "kopalnia" -> both(f, top, g, 22, 8, new String[]{SPIND, BEBEN_KABLA, BUTLE, AMUNICJA, PALETA, KRZESLO_BIUROWE, STOL, TOKARKA, MASZYNA, LAMPA},
