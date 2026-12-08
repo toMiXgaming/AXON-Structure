@@ -77,12 +77,13 @@ wait_gotowe() { # ile postawień, limit sekund
 wait_gotowe 2 180
 place "struktury wklej gospodarstwo world -300 90 0 2"
 wait_gotowe 3 180
-# Obrót 180 stopni, narożnik (-325,90,-30), lokalne (x,z) -> (50-x,60-z).
-cmd "forceload add -300 5"
-cmd "forceload add -297 -17"
+# Obrót 180 stopni, 56 × 62, punkt odniesienia (-272,87,31), lokalne (x,z) -> (-272-x, 31-z).
+# Studnia na (28, 22), drabina silosu na (36, 50), y 8 nad gruntem.
+cmd "forceload add -300 9"
+cmd "forceload add -308 -19"
 sleep 3
-cmd "execute if block -300 91 5 minecraft:water_cauldron run say PGR-STUDNIA-OK"
-cmd "execute if block -297 98 -17 minecraft:ladder run say PGR-SILOS-OK"
+cmd "execute if block -300 91 9 minecraft:water_cauldron run say PGR-STUDNIA-OK"
+cmd "execute if block -308 98 -19 minecraft:ladder run say PGR-SILOS-OK"
 place "struktury wklej kombinat world 0 90 -300 1"
 wait_gotowe 4 240
 # Kopalnia ma 12 warstw podziemia: posadzka nadszybia ma wypaść na y 90, drabina w szybie 5 bloków niżej.

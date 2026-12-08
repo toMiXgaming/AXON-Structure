@@ -1,15 +1,48 @@
 package pl.axon.structure.generator;
 
+import pl.axon.structure.api.Entrance;
 import pl.axon.structure.core.Blueprint;
+import pl.axon.structure.core.Palette;
+import pl.axon.structure.core.Traits;
 
-
-import java.util.Random;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
-import static pl.axon.structure.generator.Furniture.*;
+import java.util.Random;
+import java.util.Set;
 
-/** Agro-Pol. Północna brama otwiera widok na studnię i baterię silosów. */
+import static pl.axon.structure.generator.Furniture.KANAPA;
+import static pl.axon.structure.generator.Furniture.KARTONY;
+import static pl.axon.structure.generator.Furniture.KOMODA;
+import static pl.axon.structure.generator.Furniture.LAWKA;
+import static pl.axon.structure.generator.Furniture.MASZYNA;
+import static pl.axon.structure.generator.Furniture.OPONY;
+import static pl.axon.structure.generator.Furniture.SKRZYNKA_WARZYW;
+import static pl.axon.structure.generator.Furniture.SZAFA;
+import static pl.axon.structure.generator.Furniture.WORKI;
+
+/**
+ * Gospodarstwo PGR „Agro-Pol”: zabudowa w podkowę wokół podwórka ze studnią. Od zachodu stodoła z klepiskiem,
+ * warsztatem i strychem na siano, od wschodu piętrowy dom gospodarza z piwnicą i balkonem, za nim kurnik
+ * z wybiegiem i chlewik z kojcami, od południa szopa na węgiel i drewno oraz dwa silosy, w środku grządki
+ * z rowem. Na podwórzu Żuk, w stodole Ursus (modele z paczki), na punktach zwierząt kury, świnie, kot i pies.
+ * <p>
+ * Struktura ma {@code grunt: 3} (piwnica). Wysokości w kodzie liczone są od gruntu.
+ * <pre>
+ *  z 0-3     droga, z 5 płot z bramą x 25-31
+ *  stodoła   x 4-15, z 8-44, strych y 6 nad z 9-26, wrota w ścianie x 15 przy z 24-27
+ *  dom       x 40-51, z 8-21, piętro y 5, piwnica y -3, balkon od podwórka
+ *  kurnik    x 42-51, z 27-35 z wybiegiem x 36-41;  chlewik x 42-51, z 38-48
+ *  grządki   x 19-36, z 32-44;  szopa x 18-30, z 48-56;  silosy wokół (36, 53) i (43, 53)
+ * </pre>
+ */
 public final class FarmStructure implements StructureDefinition {
+
+    private static final int WIDTH = 56;
+    private static final int DEPTH = 62;
+    private static final int G = 3;
+    private static final int HEIGHT = G + 19;
+
     @Override
     public String id() {
         return "gospodarstwo";
@@ -22,217 +55,145 @@ public final class FarmStructure implements StructureDefinition {
 
     @Override
     public String description() {
-        return "Dawny PGR: stodoła ze strychem, dom-kostka z balkonem, silosy, ogród, kurnik i chlewik";
+        return "dawny PGR w podkowę wokół podwórka: stodoła ze strychem, dom gospodarza z piwnicą i balkonem, "
+                + "kurnik, chlewik, grządki, szopa i silosy";
     }
 
     @Override
     public Blueprint build(Random random) {
-        pl.axon.structure.core.Traits d = pl.axon.structure.core.Traits.defaults();
-        return new Builder(random).build().traits(new pl.axon.structure.core.Traits(d.entrances(), d.mapAllowed(),
-                d.sizeClass(), java.util.Set.of("rownina"), d.climates(), d.safe(), d.tags()));
+        Traits d = Traits.defaults();
+        Traits traits = new Traits(List.of(new Entrance(28, 0, "north")), d.mapAllowed(), d.sizeClass(),
+                Set.of("rownina"), d.climates(), false, Map.of());
+        return new Builder(random).build().traits(traits);
     }
 
     private static final class Builder {
-        private static final int G = 0;
-        private final Blueprint bp = new Blueprint(51, 20, 61);
-        private final ArrayList<Runnable> residents = new ArrayList<>();
-        private final Furniture f;
         private final Random rnd;
+        private final Blueprint bp = new Blueprint(WIDTH, HEIGHT, DEPTH);
+        private final Furniture f;
+        private final Palette rock;
+        private final Palette brick;
+        private final Palette plaster;
+        private final Palette boards;
+        private final List<Runnable> residents = new ArrayList<>();
+        private final Patches ground;
+        private final Patches paving;
+        private final Patches stones;
 
         Builder(Random rnd) {
             this.rnd = rnd;
-            f = new Furniture(bp, G, rnd);
+            this.f = new Furniture(bp, G, rnd);
+            ground = new Patches(rnd, 7);
+            paving = new Patches(rnd, 5);
+            stones = new Patches(rnd, 4);
+            rock = new Palette(rnd).add("stone", 60).add("andesite", 3).add("dirt", 4);
+            brick = new Palette(rnd).add("bricks", 60).add("cracked_stone_bricks", 1).add("mud_bricks", 3);
+            plaster = new Palette(rnd).add("light_gray_concrete", 25).add("white_terracotta", 10).add("cracked_stone_bricks", 1);
+            boards = new Palette(rnd).add("spruce_planks", 30).add("dark_oak_planks", 6).add("stripped_spruce_log[axis=y]", 2);
         }
 
         Blueprint build() {
-            yard();
-            house();
+            bp.ground(G);
+            terrain();
+            fence();
             barn();
-            sheds();
+            house();
+            henhouse();
+            pigsty();
+            garden();
+            shed();
             silos();
-            connect();
+            yard();
+            stories();
+            npcs();
             residents.forEach(Runnable::run);
+            connectFences();
+            connect();
             return bp;
         }
 
-        private void shell(int a, int b, int c, int d, int h, String wall) {
-            fill(a,0,b,c,0,d,"stone_bricks");
-            for (int x=a; x<=c; x++) for (int z=b; z<=d; z++) {
-                if (x!=a && x!=c && z!=b && z!=d) continue;
-                set(x,1,z,chance(.12) ? "mossy_stone_bricks" : "bricks");
-                fill(x,2,z,x,h,z,wall);
-            }
-        }
-
-        private void yard() {
-            for (int x=0; x<=50; x++) for (int z=0; z<=60; z++) {
-                boolean lane = z<4 || (x>=20 && x<=30 && z<46);
-                set(x,0,z,lane ? (chance(.12) ? "gravel" : "andesite")
-                        : (chance(.18) ? "coarse_dirt" : "grass_block"));
-                if (z>=5 && (x==1 || x==49 || (x>=1 && x<=49 &&
-                        (z==59 || z==5 && (x<=20 || x>=30))))) {
-                    set(x,1,z,"stone_bricks");
-                    set(x,2,z,(x+z)%5==0 ? "bricks" : "iron_bars");
-                }
-            }
-            for (int x : new int[]{20,30}) fill(x,1,5,x,5,5,"bricks");
-            fill(20,5,5,30,5,5,"green_concrete");
-            bp.sign(25,5,4,"oak_wall_sign[facing=north]","PGR","AGRO-POL","ZAKŁAD NR 3","");
-            fill(24,1,24,26,1,26,"mossy_stone_bricks");
-            set(25,1,25,"water_cauldron[level=3]");
-            for (int x : new int[]{24,26}) fill(x,2,25,x,4,25,"spruce_log");
-            fill(23,5,24,27,5,26,"dark_oak_slab");
-            set(25,4,25,"chain");
-            vehicle(18,1,13,false,"wrak_ursus");
-            vehicle(30,1,34,false,"wrak_zuk");
-            f.bench(30,1,25,3,false,"east","spruce");
-        }
-
-        private void house() {
-            shell(34,9,48,28,8,"white_terracotta");
-            fill(34,9,9,48,9,28,"gray_concrete");
-            fill(35,1,10,47,2,17,"oak_planks");
-            fill(35,4,19,47,4,27,"spruce_planks");
-            fill(34,1,23,34,3,24,"air");
-            flight(37,1,19,2,"north",2,1);
-            flight(43,3,17,2,"south",2,1);
-            // Dwa pokoje ze wspólnym korytarzem przy schodach.
-            fill(41,5,22,41,8,27,"birch_planks");
-            fill(31,4,20,34,4,26,"smooth_stone");
-            fill(31,5,20,31,5,26,"iron_bars");
-            for (int z : new int[]{20,26}) fill(32,5,z,33,5,z,"iron_bars");
-            fill(34,5,22,34,7,23,"air");
-            for (int x : new int[]{36,43}) {
-                fill(x,4,9,x+2,6,9,"glass_pane");
-                for (int y : new int[]{2,6}) fill(x,y,28,x+2,y+1,28,"glass_pane");
-            }
-            fill(34,4,12,34,6,15,"glass_pane");
-            set(34,6,12,"air");
-            fill(46,3,11,47,6,12,"green_terracotta");
-            f.stove(46,3,12,"south");
-            fill(47,7,11,47,11,11,"bricks");
-            f.sink(44,3,10,"north");
-            set(45,3,14,"water_cauldron[level=3]");
-            f.prop(42,3,10,LODOWKA_DOMOWA,"south");
-            f.dining(38,3,13,true,"oak");
-            f.sofa(42,1,26,3,true,"north");
-            f.prop(43,1,24,STOL,"north");
-            f.bed(46,5,21,"south","red");
-            f.bed(36,5,25,"south","brown");
-            for (int x : new int[]{39,44}) f.prop(x,5,27,SZAFA,"north");
-            fill(47,1,29,47,9,29,"ladder[facing=south]");
-            crate(40,3,10,"south","parter");
-            crate(47,1,25,"west","parter");
-            residents.add(() -> bp.crate(45,G+3,16,"north","npc-gospodarz"));
-        }
-
-        private void barn() {
-            shell(2,9,15,40,6,"bricks");
-            for (int x=2; x<=15; x++) {
-                int ridge=7+Math.min(x-2,15-x)/2;
-                for (int z : new int[]{9,40}) fill(x,6,z,x,ridge,z,"spruce_planks");
-                fill(x,ridge,8,x,ridge,41,"red_terracotta");
-            }
-            fill(5,8,34,5,8,35,"air");
-            for (int z=11; z<=38; z+=5) {
-                fill(15,1,z,15,6,z,"spruce_log");
-                fill(15,3,z+1,15,4,z+3,"glass_pane");
-            }
-            fill(15,1,21,15,4,25,"air");
-            fill(16,1,11,16,7,11,"ladder[facing=east]");
-            f.bed(4,1,12,"north","gray");
-            fill(6,1,10,6,3,13,"spruce_planks");
-            f.prop(10,1,10,TOKARKA,"south");
-            f.prop(13,1,12,MASZYNA,"west");
-            set(9,1,14,"anvil");
-            vehicle(6,1,22,false,"wrak_ursus");
-            fill(3,5,31,14,5,39,"spruce_planks");
-            // Przerwy między belami wymagają skoku na strych.
-            for (int i=0;i<4;i++) fill(9,1,23+2*i,10,i+1,23+2*i,"hay_block");
-            fill(3,1,31,6,3,38,"hay_block");
-            for (int z=32;z<=38;z++) for (int x=5;x<=7;x++)
-                for (int y=6;y<=7;y++) f.prop(x,y,z,WORKI,"east");
-            for (int z=32;z<=38;z++) for (int x=12;x<=13;x++)
-                f.prop(x,6,z,KARTONY,"west");
-            // Zapasy ziarna pod strychem, z wolnym przejściem od wrót.
-            for (int z=32;z<=39;z++) for (int x=7;x<=9;x++)
-                for (int y=1;y<=3;y++) f.prop(x,y,z,WORKI,"east");
-            crate(12,1,15,"west","klepisko");
-            crate(13,1,37,"west","klepisko");
-            crate(10,6,38,"north","sztolnia");
-            residents.add(() -> bp.crate(7,G+1,15,"east","npc-parobek"));
-        }
-
-        private void sheds() {
-            shell(3,46,15,56,4,"dark_oak_planks");
-            fill(3,5,45,15,5,57,"deepslate_tiles");
-            fill(9,1,46,11,3,46,"air");
-            fill(4,1,49,7,2,55,"coal_block");
-            fill(12,1,51,14,3,55,"oak_log[axis=z]");
-            fill(16,1,53,16,5,53,"ladder[facing=east]");
-            crate(13,1,48,"west","klepisko");
-            for (int z : new int[]{35,47}) {
-                shell(41,z,48,z+9,3,z==35 ? "spruce_planks" : "white_terracotta");
-                fill(41,4,z,48,4,z+9,"brick_slab[type=top]");
-                fill(41,1,z+3,41,2,z+4,"air");
-                fill(41,2,z+6,41,2,z+7,"iron_bars");
-                fill(47,1,z+2,47,1,z+7,z==35 ? "hay_block" : "mud");
-                set(43,1,z+8,"water_cauldron[level=3]");
-                fill(40,1,z+1,40,4,z+1,"ladder[facing=west]");
-                bp.sign(40,3,z+3,"oak_wall_sign[facing=west]",z==35 ? "KURNIK" : "CHLEW","","","");
-            }
-            // Punkt skupu przy ogrodzie. Przejście do kurnika biegnie od północy.
-            for (int x=27;x<=30;x++) for (int z=40;z<=44;z++)
-                for (int y=1;y<=2;y++) f.prop(x,y,z,SKRZYNKA_WARZYW,"east");
-            for (int z=32;z<=44;z++) for (int x=33;x<=37;x++) {
-                if (x==35) set(x,0,z,"water");
-                else {
-                    set(x,0,z,"farmland[moisture=7]");
-                    set(x,1,z,(x<35?"carrots":"wheat")+"[age="+(4+rnd.nextInt(4))+"]");
-                }
-            }
-        }
-
-        private void silos() {
-            for (int cx : new int[]{22,32}) {
-                int h=cx==22 ? 15 : 12;
-                for (int x=-4;x<=4;x++) for (int z=-4;z<=4;z++) {
-                    int r=x*x+z*z;
-                    if (r>20) continue;
-                    for (int y=1;y<=h;y++) if (r>=10 || y==h)
-                        set(cx+x,y,52+z,y%5==0 ? "gray_concrete" : "light_gray_concrete");
-                    if (r<10) set(cx+x,h+1,52+z,"smooth_stone");
-                }
-                fill(cx,1,47,cx,h,47,"ladder[facing=north]");
-                fill(cx+2,1,47,cx+2,h-2,47,"oxidized_copper");
-                set(cx-2,1,46,"barrel[facing=up]");
-            }
-            fill(25,10,52,29,10,52,"oxidized_copper");
-            crate(22,17,52,"north","sztolnia");
-        }
+        // ------------------------------------------------------------------ narzędzia (y względem gruntu)
 
         private void set(int x, int y, int z, String state) {
             bp.set(x, y + G, z, state);
         }
 
         private void fill(int x1, int y1, int z1, int x2, int y2, int z2, String state) {
-            bp.fill(x1, y1 + G, z1, x2, y2 + G, z2, state);
+            bp.fill(Math.min(x1, x2), y1 + G, Math.min(z1, z2), Math.max(x1, x2), y2 + G, Math.max(z1, z2), state);
+        }
+
+        private void fill(int x1, int y1, int z1, int x2, int y2, int z2, Palette p) {
+            bp.fill(Math.min(x1, x2), y1 + G, Math.min(z1, z2), Math.max(x1, x2), y2 + G, Math.max(z1, z2), p);
+        }
+
+        private String get(int x, int y, int z) {
+            return bp.get(x, y + G, z);
         }
 
         private boolean air(int x, int y, int z) {
             return bp.isAir(x, y + G, z);
         }
 
+        private boolean isCrate(int x, int y, int z) {
+            Blueprint.Pos p = new Blueprint.Pos(x, y + G, z);
+            return bp.spawnPoints().stream().anyMatch(s -> s.pos().equals(p));
+        }
+
         private boolean chance(double p) {
             return rnd.nextDouble() < p;
+        }
+
+        private String pick(String... s) {
+            return s[rnd.nextInt(s.length)];
+        }
+
+        private void prop(int x, int y, int z, String carrier, String facing) {
+            f.prop(x, y, z, carrier, facing);
         }
 
         private void crate(int x, int y, int z, String facing, String pool) {
             bp.crate(x, y + G, z, facing, pool);
         }
+
+        private void sign(int x, int y, int z, String facing, String... lines) {
+            bp.sign(x, y + G, z, "spruce_wall_sign[facing=" + facing + ",waterlogged=false]", lines);
+        }
+
+        private void marker(int x, int y, int z, String facing, String pool) {
+            residents.add(() -> bp.crate(x, y + G, z, facing, pool));
+        }
+
         private static String stairs(String mat, String facing) {
             return mat + "_stairs[facing=" + facing + ",half=bottom,shape=straight,waterlogged=false]";
         }
+
+        private static String slab(String mat, String type) {
+            return mat + "_slab[type=" + type + ",waterlogged=false]";
+        }
+
+        private static String ladder(String facing) {
+            return "ladder[facing=" + facing + ",waterlogged=false]";
+        }
+
+        private static String hanging() {
+            return "lantern[hanging=true,waterlogged=false]";
+        }
+
+        private void door(int x, int y, int z, String type, String facing, String hinge, boolean open) {
+            String props = "facing=" + facing + ",hinge=" + hinge + ",open=" + open + ",powered=false";
+            set(x, y, z, type + "[half=lower," + props + "]");
+            set(x, y + 1, z, type + "[half=upper," + props + "]");
+        }
+
+        private String pane() {
+            double v = rnd.nextDouble();
+            return v < 0.35 ? "glass_pane" : v < 0.8 ? "air" : "iron_bars";
+        }
+
+        private void bed(int x, int y, int z, String facing) {
+            f.bed(x, y, z, facing, pick("brown", "gray", "light_gray"));
+        }
+
         private void vehicle(int x, int y, int z, boolean alongX, String id) {
             pl.axon.structure.vehicle.VehicleModel m = pl.axon.structure.vehicle.VehicleModel.byId(id);
             int hx = (int) Math.floor((alongX ? m.length() : m.width()) / 2.0 + 1e-9);
@@ -252,7 +213,7 @@ public final class FarmStructure implements StructureDefinition {
         }
 
         /** Bieg schodów: {@code n} stopni w górę w stronę {@code dir}, trzy kratki luzu nad, podmurówka od base. */
-        private void flight(int x, int y, int z, int n, String dir, int width, int base) {
+        private void flight(int x, int y, int z, int n, String dir, int width, int base, String mat) {
             int dx = Furniture.dx(dir);
             int dz = Furniture.dz(dir);
             int wx = dz != 0 ? 1 : 0;
@@ -264,12 +225,582 @@ public final class FarmStructure implements StructureDefinition {
                     int py = y + k;
                     fill(px, py + 1, pz, px, py + 3, pz, "air");
                     if (py - 1 >= base) {
-                        fill(px, base, pz, px, py - 1, pz, "stone_bricks");
+                        fill(px, base, pz, px, py - 1, pz, "polished_andesite");
                     }
-                    set(px, py, pz, stairs("stone_brick", dir));
+                    set(px, py, pz, stairs(mat, dir));
                 }
             }
         }
+
+        private void traces(int x1, int z1, int x2, int z2, int y, int blood, int papers) {
+            f.traces(Math.min(x1, x2), Math.min(z1, z2), Math.max(x1, x2), Math.max(z1, z2), y, blood, papers);
+        }
+
+        private void graffiti(int x1, int z1, int x2, int z2, int y, String... lines) {
+            f.graffiti(Math.min(x1, x2), Math.min(z1, z2), Math.max(x1, x2), Math.max(z1, z2), y, lines);
+        }
+
+        /** Budynek: ceglane ściany, posadzki na poziomach, płaski dach z attyką, okna w rzędach. */
+        private void hall(int x1, int z1, int x2, int z2, int[] levels, int top, Palette walls, String floor) {
+            for (int x = x1; x <= x2; x++) {
+                for (int z = z1; z <= z2; z++) {
+                    boolean edge = x == x1 || x == x2 || z == z1 || z == z2;
+                    set(x, 0, z, edge ? "stone_bricks" : floor);
+                    if (edge) {
+                        fill(x, 1, z, x, top, z, walls);
+                        set(x, top + 1, z, slab("smooth_stone", "bottom"));
+                    } else {
+                        fill(x, 1, z, x, top - 1, z, "air");
+                        for (int y : levels) {
+                            if (y > 0) {
+                                set(x, y, z, "smooth_stone");
+                            }
+                        }
+                        set(x, top, z, chance(0.93) ? "gray_concrete" : "air");
+                    }
+                }
+            }
+            for (int y : levels) {
+                for (int x = x1 + 2; x <= x2 - 2; x += 3) {
+                    set(x, y + 2, z1, pane());
+                    set(x, y + 3, z1, pane());
+                    set(x, y + 2, z2, pane());
+                    set(x, y + 3, z2, pane());
+                }
+                for (int z = z1 + 2; z <= z2 - 2; z += 3) {
+                    set(x1, y + 2, z, pane());
+                    set(x1, y + 3, z, pane());
+                    set(x2, y + 2, z, pane());
+                    set(x2, y + 3, z, pane());
+                }
+            }
+        }
+
+        private void lampPost(int x, int z) {
+            fill(x, 1, z, x, 4, z, "iron_bars");
+            set(x, 5, z, "redstone_lamp[lit=" + chance(0.25) + "]");
+        }
+        // ------------------------------------------------------------------ teren i płot
+
+        private void terrain() {
+            for (int x = 0; x < WIDTH; x++) {
+                for (int z = 0; z < DEPTH; z++) {
+                    fill(x, -G, z, x, -2, z, rock);
+                    set(x, -1, z, "dirt");
+                    String surface;
+                    if (z <= 3) {
+                        surface = paving.pick(x, z, 0.5, "gravel", 0.75, "coarse_dirt", "dirt_path");
+                    } else if (x >= 16 && x <= 40 && z >= 6 && z <= 30) {
+                        // podwórze: ubita ziemia, szuter i błoto
+                        surface = ground.pick(x, z, 0.25, "gravel", 0.5, "coarse_dirt", 0.62, "packed_mud", 0.72, "dirt",
+                                "grass_block");
+                    } else {
+                        surface = ground.pick(x, z, 0.12, "coarse_dirt", 0.2, "dirt", "grass_block");
+                    }
+                    set(x, 0, z, surface);
+                }
+            }
+            for (int z = 4; z <= 10; z++) {
+                for (int x = 26; x <= 30; x++) {
+                    set(x, 0, z, paving.pick(x * 3, z * 3, 0.5, "dirt_path", 0.8, "gravel", "coarse_dirt"));
+                }
+            }
+        }
+
+        private void fence() {
+            for (int x = 1; x <= 54; x++) {
+                if (x < 25 || x > 31) {
+                    rail(x, 5);
+                }
+                rail(x, 60);
+            }
+            for (int z = 6; z <= 59; z++) {
+                rail(1, z);
+                rail(54, z);
+            }
+            // brama z belką i tablicą
+            for (int x : new int[]{25, 31}) {
+                fill(x, 1, 5, x, 4, 5, "bricks");
+            }
+            fill(25, 5, 5, 31, 5, 5, "dark_oak_planks");
+            sign(28, 5, 4, "north", "PGR", "„AGRO-POL”", "ZAKŁAD ROLNY", "NR 3");
+            set(26, 1, 6, "spruce_fence_gate[facing=north,in_wall=false,open=true,powered=false]");
+            set(30, 1, 6, "spruce_fence_gate[facing=north,in_wall=false,open=true,powered=false]");
+        }
+
+        private void rail(int x, int z) {
+            if (chance(0.9)) {
+                set(x, 1, z, "spruce_fence");
+            }
+        }
+
+        // ------------------------------------------------------------------ stodoła
+
+        private void barn() {
+            int x1 = 4;
+            int x2 = 15;
+            int z1 = 8;
+            int z2 = 44;
+            for (int x = x1; x <= x2; x++) {
+                for (int z = z1; z <= z2; z++) {
+                    boolean edge = x == x1 || x == x2 || z == z1 || z == z2;
+                    set(x, 0, z, edge ? "cobblestone" : stones.pick(x, z, 0.4, "coarse_dirt", 0.7, "packed_mud", "dirt"));
+                    if (edge) {
+                        boolean post = (x == x1 || x == x2) && (z - z1) % 6 == 0 || (z == z1 || z == z2) && (x == x1 || x == x2);
+                        for (int y = 1; y <= 7; y++) {
+                            set(x, y, z, post ? "dark_oak_log[axis=y]" : chance(0.94) ? boards.next() : "air");
+                        }
+                    } else {
+                        fill(x, 1, z, x, 12, z, "air");
+                    }
+                }
+            }
+            // dach dwuspadowy z kalenicą wzdłuż z
+            for (int x = x1 - 1; x <= x2 + 1; x++) {
+                int k = Math.min(x - (x1 - 1), (x2 + 1) - x);
+                int y = 7 + k;
+                for (int z = z1 - 1; z <= z2 + 1; z++) {
+                    boolean hole = z >= 30 && z <= 34 && x >= 6 && x <= 8;
+                    if (hole) {
+                        continue;
+                    }
+                    if (x == 9 || x == 10) {
+                        set(x, y, z, slab("dark_oak", "bottom"));
+                    } else {
+                        set(x, y, z, stairs("dark_oak", x < 9 ? "east" : "west"));
+                    }
+                }
+                // szczyty
+                if (x >= x1 && x <= x2) {
+                    for (int z : new int[]{z1, z2}) {
+                        fill(x, 8, z, x, y - 1, z, "spruce_planks");
+                    }
+                }
+            }
+            // wrota od podwórka i drzwi od południa
+            fill(x2, 1, 24, x2, 5, 27, "air");
+            fill(9, 1, z2, 10, 3, z2, "air");
+            door(x2, 1, 36, "spruce_door", "east", "left", true);
+            // strych na siano
+            for (int x = x1 + 1; x <= x2 - 1; x++) {
+                for (int z = z1 + 1; z <= 26; z++) {
+                    set(x, 6, z, chance(0.93) ? "spruce_planks" : "air");
+                }
+            }
+            fill(5, 1, 26, 5, 5, 26, "dark_oak_log[axis=y]");
+            set(5, 6, 26, "spruce_planks");
+            set(5, 6, 27, "air");
+            for (int y = 1; y <= 6; y++) {
+                set(5, y, 27, ladder("south"));
+            }
+            for (int[] h : new int[][]{{7, 10, 3}, {8, 10, 2}, {12, 12, 3}, {13, 13, 2}, {11, 17, 1}, {7, 21, 2}, {13, 22, 3},
+                    {12, 22, 2}, {12, 21, 1}, {9, 25, 1}}) {
+                fill(h[0], 7, h[1], h[0], 6 + h[2], h[1], "hay_block[axis=y]");
+            }
+            crate(14, 7, 9, "west", "strych");
+            crate(10, 7, 14, "south", "strych");
+            crate(12, 9, 22, "north", "strych");
+            // klepisko: Ursus, siano, maszyny
+            vehicle(10, 1, 16, false, "wrak_ursus");
+            for (int x = 12; x <= 14; x++) {
+                for (int z = 29; z <= 35; z++) {
+                    int h = (int) Math.round(stones.at(x * 7, z * 7) * 3);
+                    if (h > 0) {
+                        fill(x, 1, z, x, h, z, "hay_block[axis=" + (z % 2 == 0 ? "x" : "z") + "]");
+                    }
+                }
+            }
+            prop(5, 1, 31, MASZYNA, "east");
+            prop(5, 1, 34, OPONY, "east");
+            prop(14, 1, 10, WORKI, "west");
+            prop(14, 1, 26, WORKI, "west");
+            crate(5, 1, 20, "east", "klepisko");
+            crate(14, 1, 38, "west", "klepisko");
+            // warsztat parobka
+            set(5, 1, 39, "crafting_table");
+            set(5, 1, 40, "anvil[facing=north]");
+            set(5, 1, 41, "grindstone[face=floor,facing=east]");
+            set(5, 1, 43, "smithing_table");
+            crate(8, 1, 43, "north", "klepisko");
+            bed(13, 1, 43, "east");
+            set(12, 1, 43, "barrel[facing=up,open=false]");
+            f.hangingLamp(9, 6, 36);
+            f.hangingLamp(9, 5, 16);
+            traces(5, 9, 14, 43, 1, 1, 2);
+        }
+
+        // ------------------------------------------------------------------ dom gospodarza
+
+        private void house() {
+            int x1 = 40;
+            int x2 = 51;
+            int z1 = 8;
+            int z2 = 21;
+            hall(x1, z1, x2, z2, new int[]{0, 5}, 9, plaster, "spruce_planks");
+            for (int x = x1; x <= x2; x++) {
+                for (int z = z1; z <= z2; z++) {
+                    if (x == x1 || x == x2 || z == z1 || z == z2) {
+                        set(x, 10, z, "air");
+                        set(x, 4, z, "bricks");
+                    }
+                }
+            }
+            // dach dwuspadowy z dachówki, kalenica wzdłuż z
+            for (int x = x1 - 1; x <= x2 + 1; x++) {
+                int k = Math.min(x - (x1 - 1), (x2 + 1) - x);
+                int y = 9 + k;
+                for (int z = z1 - 1; z <= z2 + 1; z++) {
+                    if (x == 45 || x == 46) {
+                        set(x, y, z, slab("brick", "bottom"));
+                    } else {
+                        set(x, y, z, stairs("brick", x < 45 ? "east" : "west"));
+                    }
+                }
+                if (x > x1 && x < x2) {
+                    for (int z : new int[]{z1, z2}) {
+                        fill(x, 10, z, x, y - 1, z, plaster);
+                    }
+                }
+            }
+            fill(48, 10, 14, 48, 15, 14, "bricks");
+            // parter: kuchnia i pokój od północy, sień ze schodami od południa
+            fill(x1 + 1, 1, 15, x2 - 1, 4, 15, "white_terracotta");
+            fill(47, 1, z1 + 1, 47, 4, 14, "white_terracotta");
+            door(44, 1, 15, "spruce_door", "north", "left", true);
+            door(49, 1, 15, "spruce_door", "north", "left", chance(0.6));
+            door(x1, 1, 17, "spruce_door", "west", "left", true);
+            door(x1, 1, 18, "spruce_door", "west", "right", chance(0.4));
+            // kuchnia z piecem kaflowym
+            fill(41, 1, 9, 42, 2, 9, "bricks");
+            set(41, 1, 10, "furnace[facing=south,lit=false]");
+            set(42, 3, 9, "brick_wall");
+            f.stove(46, 1, 9, "south");
+            set(46, 1, 11, "water_cauldron[level=3]");
+            f.dining(43, 1, 12, true, "spruce");
+            crate(41, 1, 14, "east", "lodowki");
+            crate(45, 1, 9, "south", "parter");
+            prop(46, 1, 13, SKRZYNKA_WARZYW, "west");
+            f.hangingLamp(44, 4, 11);
+            // pokój gospodarza
+            bed(50, 1, 9, "south");
+            prop(48, 1, 9, SZAFA, "south");
+            prop(50, 1, 13, KANAPA, "west");
+            crate(48, 1, 13, "east", "parter");
+            f.radiator(48, 1, 11, "east");
+            // sień i schody na piętro
+            flight(42, 1, 19, 5, "east", 2, 0, "spruce");
+            prop(48, 1, 19, KOMODA, "north");
+            // piwnica pod domem
+            for (int x = x1 + 1; x <= x2 - 1; x++) {
+                for (int z = z1 + 1; z <= z2 - 1; z++) {
+                    fill(x, -2, z, x, -1, z, "air");
+                    set(x, -3, z, stones.pick(x, z, 0.5, "cobblestone", "packed_mud"));
+                }
+            }
+            for (int y = -2; y <= 0; y++) {
+                set(50, y, 19, ladder("west"));
+            }
+            for (int z = 9; z <= 13; z++) {
+                set(41, -2, z, "barrel[facing=up,open=false]");
+            }
+            crate(45, -2, 9, "south", "piwnica");
+            crate(50, -2, 11, "west", "piwnica");
+            crate(43, -2, 20, "north", "piwnica");
+            prop(47, -2, 9, KARTONY, "south");
+            f.hangingLamp(46, -1, 15);
+            // piętro: dwie sypialnie i balkon od podwórka
+            fill(x1 + 1, 6, 15, x2 - 1, 8, 15, "white_terracotta");
+            fill(48, 6, 15, 49, 7, 15, "air");
+            door(43, 6, 15, "spruce_door", "south", "left", true);
+            bed(41, 6, 9, "south");
+            bed(43, 6, 9, "south");
+            prop(46, 6, 9, SZAFA, "south");
+            crate(50, 6, 9, "west", "pietro");
+            prop(50, 6, 12, KOMODA, "west");
+            bed(50, 6, 20, "north");
+            crate(48, 6, 20, "north", "pietro");
+            for (int z = 12; z <= 16; z++) {
+                set(38, 5, z, "spruce_planks");
+                set(39, 5, z, "spruce_planks");
+                set(37, 6, z, "spruce_fence");
+            }
+            set(38, 6, 11, "spruce_fence");
+            set(39, 6, 11, "spruce_fence");
+            set(38, 6, 17, "spruce_fence");
+            set(39, 6, 17, "spruce_fence");
+            fill(38, 1, 12, 38, 4, 12, "dark_oak_log[axis=y]");
+            fill(38, 1, 16, 38, 4, 16, "dark_oak_log[axis=y]");
+            door(x1, 6, 13, "spruce_door", "west", "left", true);
+            f.chair(39, 6, 14, "east", "spruce");
+            traces(41, 9, 50, 20, 1, 1, 2);
+            traces(41, 9, 50, 20, 6, 0, 2);
+        }
+
+        // ------------------------------------------------------------------ kurnik i chlewik
+
+        private void henhouse() {
+            for (int x = 42; x <= 51; x++) {
+                for (int z = 27; z <= 35; z++) {
+                    boolean edge = x == 42 || x == 51 || z == 27 || z == 35;
+                    set(x, 0, z, "spruce_planks");
+                    if (edge) {
+                        fill(x, 1, z, x, 3, z, boards);
+                    } else {
+                        fill(x, 1, z, x, 3, z, "air");
+                    }
+                    set(x, 4, z, slab("spruce", "bottom"));
+                }
+            }
+            door(42, 1, 31, "spruce_door", "west", "left", true);
+            for (int z = 28; z <= 34; z += 2) {
+                set(50, 1, z, "composter[level=" + (2 + rnd.nextInt(5)) + "]");
+            }
+            fill(44, 1, 34, 47, 1, 34, "hay_block[axis=x]");
+            crate(43, 1, 28, "east", "zaplecze");
+            f.animal(46, 1, 30, "chicken");
+            // wybieg
+            for (int x = 36; x <= 41; x++) {
+                set(x, 1, 27, "spruce_fence");
+                set(x, 1, 35, "spruce_fence");
+            }
+            for (int z = 28; z <= 34; z++) {
+                set(36, 1, z, z == 31 ? "spruce_fence_gate[facing=west,in_wall=false,open=true,powered=false]" : "spruce_fence");
+            }
+            for (int x = 37; x <= 41; x++) {
+                for (int z = 28; z <= 34; z++) {
+                    set(x, 0, z, ground.pick(x * 4, z * 4, 0.5, "coarse_dirt", "dirt"));
+                }
+            }
+            f.animal(38, 1, 29, "chicken");
+            f.animal(40, 1, 33, "chicken");
+            sign(42, 3, 30, "west", "KURY", "NIE WYPUSZCZAĆ", "(LISY)", "");
+        }
+
+        private void pigsty() {
+            for (int x = 42; x <= 51; x++) {
+                for (int z = 38; z <= 48; z++) {
+                    boolean edge = x == 42 || x == 51 || z == 38 || z == 48;
+                    set(x, 0, z, edge ? "cobblestone" : "mud");
+                    if (edge) {
+                        fill(x, 1, z, x, 3, z, brick);
+                    } else {
+                        fill(x, 1, z, x, 3, z, "air");
+                    }
+                    set(x, 4, z, chance(0.9) ? slab("mud_brick", "bottom") : "air");
+                }
+            }
+            door(42, 1, 43, "spruce_door", "west", "left", true);
+            // korytarz z 42-44 i trzy kojce od wschodu
+            for (int z = 39; z <= 47; z++) {
+                set(43, 0, z, "cobblestone");
+                set(44, 0, z, "cobblestone");
+            }
+            for (int z : new int[]{41, 44}) {
+                fill(45, 1, z, 50, 1, z, "spruce_fence");
+            }
+            for (int z = 39; z <= 47; z++) {
+                if (z == 41 || z == 44) {
+                    continue;
+                }
+                boolean gate = z == 40 || z == 43 || z == 46;
+                set(45, 1, z, gate ? "spruce_fence_gate[facing=west,in_wall=false,open=true,powered=false]" : "spruce_fence");
+            }
+            for (int z : new int[]{39, 42, 47}) {
+                set(50, 1, z, "cauldron");
+            }
+            f.animal(48, 1, 40, "pig");
+            f.animal(48, 1, 43, "pig");
+            f.animal(47, 1, 46, "pig");
+            crate(43, 1, 47, "north", "klepisko");
+            prop(43, 1, 39, WORKI, "east");
+        }
+
+        // ------------------------------------------------------------------ grządki
+
+        private void garden() {
+            for (int x = 19; x <= 36; x++) {
+                for (int z = 32; z <= 44; z++) {
+                    if (z == 38) {
+                        set(x, 0, z, "water");
+                        continue;
+                    }
+                    if (x == 19 || x == 36 || z == 32 || z == 44) {
+                        set(x, 0, z, "dirt_path");
+                        continue;
+                    }
+                    set(x, 0, z, "farmland[moisture=7]");
+                    if (chance(0.82)) {
+                        String crop = x < 25 ? "wheat" : x < 31 ? "carrots" : "potatoes";
+                        set(x, 1, z, crop + "[age=" + rnd.nextInt(8) + "]");
+                    }
+                }
+            }
+            // kładki nad rowem
+            set(22, 0, 38, "spruce_planks");
+            set(33, 0, 38, "spruce_planks");
+            // strach na wróble
+            fill(28, 1, 35, 28, 2, 35, "spruce_fence");
+            set(28, 3, 35, "carved_pumpkin[facing=north]");
+            set(27, 2, 35, "spruce_fence");
+            set(29, 2, 35, "spruce_fence");
+            set(20, 1, 45, "composter[level=6]");
+            crate(36, 1, 45, "north", "plac");
+        }
+
+        // ------------------------------------------------------------------ szopa i silosy
+
+        private void shed() {
+            for (int x = 18; x <= 30; x++) {
+                for (int z = 48; z <= 56; z++) {
+                    set(x, 0, z, "packed_mud");
+                    boolean back = z == 56;
+                    boolean side = x == 18 || x == 30;
+                    int roof = 4 + (z - 48) / 4;
+                    if (back || side) {
+                        fill(x, 1, z, x, roof - 1, z, boards);
+                    }
+                    set(x, roof, z, slab("spruce", "bottom"));
+                }
+            }
+            // węgiel i drewno
+            for (int x = 19; x <= 23; x++) {
+                for (int z = 53; z <= 55; z++) {
+                    int h = 1 + (int) Math.round(stones.at(x * 5, z * 5) * 2);
+                    fill(x, 1, z, x, h, z, chance(0.7) ? "coal_block" : "black_concrete_powder");
+                }
+            }
+            for (int x = 25; x <= 29; x++) {
+                fill(x, 1, 55, x, 3, 55, "oak_log[axis=z]");
+            }
+            set(26, 1, 51, "stripped_oak_log[axis=y]");
+            crate(28, 1, 50, "north", "magazyn");
+            crate(20, 1, 50, "north", "magazyn");
+        }
+
+        private void silo(int cx, int cz, boolean ladder) {
+            for (int x = cx - 3; x <= cx + 3; x++) {
+                for (int z = cz - 3; z <= cz + 3; z++) {
+                    double r = Math.hypot(x - cx, z - cz);
+                    if (r > 2.9) {
+                        continue;
+                    }
+                    set(x, 0, z, "smooth_stone");
+                    for (int y = 1; y <= 14; y++) {
+                        boolean wall = r > 1.9;
+                        if (wall || y == 14) {
+                            set(x, y, z, y % 4 == 0 ? "gray_concrete" : "light_gray_concrete");
+                        } else {
+                            set(x, y, z, y <= 4 ? "hay_block[axis=y]" : "air");
+                        }
+                    }
+                }
+            }
+            if (ladder) {
+                for (int y = 1; y <= 14; y++) {
+                    set(cx, y, cz - 3, ladder("north"));
+                }
+                crate(cx, 15, cz, "north", "dach");
+            }
+        }
+
+        private void silos() {
+            silo(36, 53, true);
+            silo(43, 53, false);
+            for (int x = 39; x <= 40; x++) {
+                set(x, 12, 53, "iron_bars");
+            }
+            fill(32, 1, 49, 32, 1, 50, "barrel[facing=up,open=false]");
+            crate(47, 1, 51, "west", "plac");
+        }
+
+        // ------------------------------------------------------------------ podwórze
+
+        private void yard() {
+            // studnia z daszkiem
+            for (int x = 27; x <= 29; x++) {
+                for (int z = 21; z <= 23; z++) {
+                    set(x, 1, z, x == 28 && z == 22 ? "water_cauldron[level=3]" : "cobblestone_wall");
+                }
+            }
+            for (int[] c : new int[][]{{27, 21}, {29, 23}}) {
+                fill(c[0], 2, c[1], c[0], 3, c[1], "spruce_fence");
+            }
+            for (int x = 27; x <= 29; x++) {
+                for (int z = 21; z <= 23; z++) {
+                    set(x, 4, z, slab("spruce", "bottom"));
+                }
+            }
+            set(28, 3, 22, "chain[axis=y,waterlogged=false]");
+            // Żuk na podwórzu, psia buda, ławka pod domem
+            vehicle(34, 1, 12, false, "wrak_zuk");
+            fill(37, 1, 24, 38, 1, 25, "spruce_planks");
+            set(37, 2, 24, slab("spruce", "bottom"));
+            set(38, 2, 25, slab("spruce", "bottom"));
+            set(37, 2, 25, slab("spruce", "bottom"));
+            set(38, 2, 24, slab("spruce", "bottom"));
+            f.animal(36, 1, 26, "wolf");
+            f.animal(45, 1, 11, "cat");
+            f.bench(39, 1, 9, 3, false, "east", "spruce");
+            crate(17, 1, 9, "east", "plac");
+            crate(39, 1, 28, "north", "plac");
+            set(17, 1, 28, "barrel[facing=up,open=false]");
+            set(18, 1, 28, "barrel[facing=up,open=false]");
+            set(40, 3, 18, "lantern[hanging=false,waterlogged=false]");
+            set(39, 3, 18, "air");
+            for (int x = 2; x < WIDTH - 1; x++) {
+                for (int z = 6; z < DEPTH - 1; z++) {
+                    String s = get(x, 0, z);
+                    if (!s.contains("grass_block")) {
+                        continue;
+                    }
+                    if (air(x, 1, z) && air(x, 2, z) && !isCrate(x, 1, z) && chance(0.22)) {
+                        set(x, 1, z, chance(0.7) ? "short_grass" : chance(0.8) ? "fern" : "dandelion");
+                    }
+                }
+            }
+        }
+
+        private void stories() {
+            sign(41, 3, 12, "east", "PLAN NA", "TEN ROK:", "300 Q PSZENICY", "(JAKOŚ BĘDZIE)");
+            sign(14, 3, 30, "west", "SIANO", "NA ZIMĘ", "NIE RUSZAĆ", "");
+            sign(31, 2, 4, "north", "SKUP", "MLEKA", "NIECZYNNY", "");
+            set(31, 2, 5, "bricks");
+            sign(6, 3, 38, "east", "NARZĘDZIA", "ODKŁADAĆ", "NA MIEJSCE", "ZENEK!!!");
+        }
+
+        // ------------------------------------------------------------------ mieszkańcy AxonNPC2
+
+        private void npcs() {
+            marker(44, 1, 10, "south", "npc-gospodarz");
+            marker(7, 1, 40, "west", "npc-parobek");
+        }
+
+        // ------------------------------------------------------------------ łączenie krat, szyb i płotów
+
+        private static boolean fenceLike(String other) {
+            String o = bare(other);
+            return o.endsWith("_fence") || o.endsWith("_fence_gate") || solid(other);
+        }
+
+        private void connectFences() {
+            int[][] d = {{0, -1}, {0, 1}, {1, 0}, {-1, 0}};
+            for (Map.Entry<Blueprint.Pos, String> e : new ArrayList<>(bp.blocks().entrySet())) {
+                String s = e.getValue();
+                if (s.contains("[") || !bare(s).endsWith("_fence")) {
+                    continue;
+                }
+                Blueprint.Pos p = e.getKey();
+                boolean[] c = new boolean[4];
+                for (int i = 0; i < 4; i++) {
+                    c[i] = fenceLike(bp.get(p.x() + d[i][0], p.y(), p.z() + d[i][1]));
+                }
+                bp.set(p.x(), p.y(), p.z(), "minecraft:" + bare(s) + "[east=" + c[2] + ",north=" + c[0] + ",south=" + c[1]
+                        + ",waterlogged=false,west=" + c[3] + "]");
+            }
+        }
+
+        // ------------------------------------------------------------------ łączenie krat i szyb
+
         private static String bare(String state) {
             String s = state.replace("minecraft:", "");
             int i = s.indexOf('[');
@@ -289,7 +820,6 @@ public final class FarmStructure implements StructureDefinition {
             return o.endsWith("glass_pane") || o.equals("iron_bars") || solid(other);
         }
 
-        /** Łączy kraty i szyby z sąsiadami (plugin wkleja bloki bez aktualizacji kształtu). */
         private void connect() {
             int[][] d = {{0, -1}, {0, 1}, {1, 0}, {-1, 0}};
             for (Map.Entry<Blueprint.Pos, String> e : new ArrayList<>(bp.blocks().entrySet())) {
