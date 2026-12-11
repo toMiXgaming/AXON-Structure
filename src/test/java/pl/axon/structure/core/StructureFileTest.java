@@ -112,4 +112,30 @@ class StructureFileTest {
         assertEquals(bp.get(0, 0, 0), again.get(0, 0, 0));
         assertEquals("minecraft:stone", again.get(3, 0, 0));
     }
+
+    @Test
+    void stanowiskaPrzechodzaPrzezZapisIOdczyt() throws IOException {
+        Blueprint bp = read(file("") + """
+                stanowiska:
+                2 1 3 west recykler
+                """);
+        assertEquals(List.of(new Blueprint.StationSpec(new Blueprint.Pos(2, 1, 3), "west", "recykler")), bp.stations());
+
+        StringWriter out = new StringWriter();
+        StructureFile.write(bp, out);
+        assertTrue(out.toString().contains("stanowiska:\n2 1 3 west recykler\n"));
+        assertEquals(bp.stations(), read(out.toString()).stations());
+    }
+
+    @Test
+    void bezStanowiskNieMaSekcji() throws IOException {
+        StringWriter out = new StringWriter();
+        StructureFile.write(read(file("")), out);
+        assertFalse(out.toString().contains("stanowiska:"));
+    }
+
+    @Test
+    void zlyKierunekStanowiskaPrzerywaWczytywanie() {
+        assertThrows(IOException.class, () -> read(file("") + "stanowiska:\n2 1 3 gora recykler\n"));
+    }
 }

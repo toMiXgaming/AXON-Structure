@@ -36,6 +36,13 @@ public final class Blueprint {
     public record SignSpec(Pos pos, String[] lines) {
     }
 
+    /**
+     * Stanowisko AxonItems (np. {@code recykler}) w pozycji {@code pos}, przodem w stronę {@code facing}.
+     * Blok bazowy (np. stół kowalski) jest zwykłym blokiem w warstwach; stanowisko rejestruje AxonItems.
+     */
+    public record StationSpec(Pos pos, String facing, String type) {
+    }
+
     /** Model z paczki zasobów: środek modelu w układzie struktury, skala wyświetlacza i obrót w stopniach. */
     public record PropSpec(double x, double y, double z, String model, float scale, float yaw) {
     }
@@ -50,6 +57,7 @@ public final class Blueprint {
     private Traits traits = Traits.defaults();
     private final Map<Pos, String> blocks = new HashMap<>();
     private final List<SpawnPoint> spawnPoints = new ArrayList<>();
+    private final List<StationSpec> stations = new ArrayList<>();
     private final List<SignSpec> signs = new ArrayList<>();
     private final List<PropSpec> props = new ArrayList<>();
 
@@ -215,6 +223,17 @@ public final class Blueprint {
 
     public List<SignSpec> signs() {
         return signs;
+    }
+
+    /** Stanowisko AxonItems. Drugie stanowisko w tej samej kratce zastępuje pierwsze. */
+    public void station(int x, int y, int z, String facing, String type) {
+        Pos pos = new Pos(x, y, z);
+        stations.removeIf(s -> s.pos().equals(pos));
+        stations.add(new StationSpec(pos, facing, type));
+    }
+
+    public List<StationSpec> stations() {
+        return stations;
     }
 
     static String normalize(String state) {

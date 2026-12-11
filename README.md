@@ -100,7 +100,7 @@ Plugin stawia modele z paczki serwera (Axonguns-resourcespack) jako niewidzialne
 
 ## Format pliku `.axs`
 
-Tekstowy: nagłówek (`id`, `nazwa`, `opis`, `rozmiar`, opcjonalnie `grunt`), paleta bloków, warstwy (`y z: indeks*ile ...`), a na końcu sekcje `skrzynie:` i `ramki:` (`x y z kierunek pula`), `napisy:` oraz opcjonalnie `modele:`. Szczegóły w `StructureFile.java`, a ściąga do robienia nowych plików, z podglądem PNG i sprawdzaniem bez serwera, w [docs/axs-format.md](docs/axs-format.md).
+Tekstowy: nagłówek (`id`, `nazwa`, `opis`, `rozmiar`, opcjonalnie `grunt`), paleta bloków, warstwy (`y z: indeks*ile ...`), a na końcu sekcje `skrzynie:` i `ramki:` (`x y z kierunek pula`), `napisy:` oraz opcjonalnie `modele:` i `stanowiska:` (`x y z kierunek typ`). Szczegóły w `StructureFile.java`, a ściąga do robienia nowych plików, z podglądem PNG i sprawdzaniem bez serwera, w [docs/axs-format.md](docs/axs-format.md).
 
 `grunt: N` oznacza, że warstwa `N` leży na poziomie terenu, a warstwy `0 .. N-1` to podziemie wklejane pod powierzchnię (bez tego pola grunt to warstwa 0, jak dotąd). Wysokość podawana w `/struktury wklej` i wyliczana przy auto-generowaniu to zawsze poziom gruntu.
 
@@ -184,6 +184,13 @@ Zapisuje je do plików:
 ```bash
 ./gradlew generujStruktury   # -> build/struktury/*.axs
 ```
+
+
+### Recyklery (`stanowiska:`)
+
+Sekcja `stanowiska:` stawia w strukturze publiczne stanowisko AxonItems, np. `38 2 34 south recykler`. Blok bazowy (stół kowalski pod Recyklerem) leży w warstwach, a AXON-Structure przy wklejaniu, generowaniu i rejestracji przez API woła `registerPublicStation` z AxonItems. AxonItems zapisuje stanowisko w bazie i stawia model przodem w stronę `kierunek`, obrócony razem ze strukturą. Przywracanie modeli po `/killall` rejestruje je ponownie, bez duplikatów. Bez AxonItems sekcja jest pomijana (zostaje sam stół kowalski).
+
+Recyklery dokłada generator (`src/generator/.../Recyclers.java`) w 7 strukturach: Oilen, Galeria, Zajezdnia, Oaza, Czarny rynek, Kombinat i JW 2137. Starsza wersja AXON-Structure nie wczyta pliku z tą sekcją, więc pliki i plugin trzeba wgrać razem.
 
 ## Okna oazy na pełnym ekranie (GUI)
 

@@ -35,6 +35,8 @@ import java.util.Map;
  * 1 4 4|OXUM'S|GAS||
  * modele:
  * 62.5 5 76 axon:wrak_mi8 8 0   (x y z środka modelu, model z paczki, skala, obrót w stopniach)
+ * stanowiska:
+ * 38 2 34 south recykler      (x y z kierunek-frontu typ: stanowisko AxonItems na bloku bazowym z warstw)
  * </pre>
  */
 public final class StructureFile {
@@ -130,6 +132,13 @@ public final class StructureFile {
                         + " " + prop.yaw() + "\n");
             }
         }
+        if (!bp.stations().isEmpty()) {
+            out.write("stanowiska:\n");
+            for (Blueprint.StationSpec station : bp.stations()) {
+                out.write(station.pos().x() + " " + station.pos().y() + " " + station.pos().z() + " "
+                        + station.facing() + " " + station.type() + "\n");
+            }
+        }
     }
 
     public static Blueprint read(Reader in) throws IOException {
@@ -201,6 +210,18 @@ public final class StructureFile {
                         }
                         bp.prop(new Blueprint.PropSpec(Double.parseDouble(p[0]), Double.parseDouble(p[1]),
                                 Double.parseDouble(p[2]), p[3], Float.parseFloat(p[4]), Float.parseFloat(p[5])));
+                    }
+                    case "stanowiska" -> {
+                        String[] p = line.trim().split("\\s+");
+                        if (p.length != 5) {
+                            throw new IOException("oczekiwano 'x y z kierunek typ'");
+                        }
+                        String facing = p[3].toLowerCase(java.util.Locale.ROOT);
+                        if (!java.util.Set.of("north", "east", "south", "west").contains(facing)) {
+                            throw new IOException("zły kierunek stanowiska '" + p[3] + "'");
+                        }
+                        bp.station(Integer.parseInt(p[0]), Integer.parseInt(p[1]), Integer.parseInt(p[2]), facing,
+                                p[4].toLowerCase(java.util.Locale.ROOT));
                     }
                     default -> throw new IOException("nieznana sekcja '" + section + "'");
                 }

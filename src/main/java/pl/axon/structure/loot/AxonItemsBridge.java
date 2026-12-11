@@ -30,6 +30,9 @@ public final class AxonItemsBridge {
     private static Method rollLoot;
     private static Method wipeDay;
     private static Method wipeClockEnabled;
+    private static Method registerStation;
+    private static Method registerStationLegacy;
+    private static boolean warnedStations;
     private static boolean warnedMissing;
     private static final Set<String> warnedIds = new HashSet<>();
 
@@ -142,6 +145,31 @@ public final class AxonItemsBridge {
         return wipeDay();
     }
 
+    /**
+     * Rejestruje publiczne stanowisko AxonItems (np. Recykler) w świecie: blok bazowy, wpis w bazie i model
+     * przodem w stronę {@code facing}. Wątek serwera. Bez AxonItems (albo w starszej wersji bez stanowisk) nic nie
+     * robi i zwraca {@code false}; starszy AxonItems bez kierunku stawia model przodem na południe.
+     */
+    public static boolean registerStation(String world, int x, int y, int z, String type, String facing) {
+        if (!resolve() || (registerStation == null && registerStationLegacy == null)) {
+            if (!warnedStations) {
+                warnedStations = true;
+                log("AxonItems nie umie stawiać stanowisk publicznych: recyklery w strukturach są pomijane.");
+            }
+            return false;
+        }
+        try {
+            Object result = registerStation != null
+                    ? registerStation.invoke(api, world, x, y, z, type, facing)
+                    : registerStationLegacy.invoke(api, world, x, y, z, type);
+            return Boolean.TRUE.equals(result);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            api = null;
+            log("Błąd przy stawianiu stanowiska " + type + " w AxonItems: " + e);
+            return false;
+        }
+    }
+
     public static boolean available() {
         return resolve();
     }
@@ -181,6 +209,18 @@ public final class AxonItemsBridge {
                 wipeClockEnabled = type.getMethod("wipeClockEnabled");
             } catch (NoSuchMethodException old) {
                 wipeClockEnabled = null; // starszy AxonItems: zegar uznajemy za włączony
+            }
+            try {
+                registerStation = type.getMethod("registerPublicStation", String.class, int.class, int.class,
+                        int.class, String.class, String.class);
+            } catch (NoSuchMethodException old) {
+                registerStation = null; // starszy AxonItems: bez kierunku modelu
+            }
+            try {
+                registerStationLegacy = type.getMethod("registerPublicStation", String.class, int.class, int.class,
+                        int.class, String.class);
+            } catch (NoSuchMethodException old) {
+                registerStationLegacy = null;
             }
             api = service;
             warnedMissing = false;

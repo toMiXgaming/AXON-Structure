@@ -11,7 +11,7 @@ def wczytaj(path):
         try:
             if line.endswith(':') and ' ' not in line:
                 sec = line[:-1]
-                assert sec in ('paleta', 'warstwy', 'skrzynie', 'ramki', 'napisy', 'modele'), 'nieznana sekcja ' + sec
+                assert sec in ('paleta', 'warstwy', 'skrzynie', 'ramki', 'napisy', 'modele', 'stanowiska'), 'nieznana sekcja ' + sec
                 if sec == 'paleta':
                     w, h, d = map(int, meta['rozmiar'].split())
                     assert 'id' in meta, "brak 'id'"
@@ -53,6 +53,15 @@ def wczytaj(path):
                 assert len(p) == 6, "oczekiwano 'x y z model skala obrot'"
                 list(map(float, p[:3] + p[4:]))
                 props.append(p)
+            elif sec == 'stanowiska':
+                p = line.split()
+                assert len(p) == 5, "oczekiwano 'x y z kierunek typ'"
+                x, y, z = map(int, p[:3])
+                assert 0 <= x < w and 0 <= y < h and 0 <= z < d, 'stanowisko poza rozmiarem'
+                assert p[3].lower() in ('north', 'south', 'east', 'west'), 'zły kierunek stanowiska'
+                blok = pal[rows.get((y, z), [0] * w)[x]]
+                if p[4] == 'recykler' and 'smithing_table' not in blok:
+                    print('uwaga: linia %d: pod recyklerem w %d %d %d nie ma stołu kowalskiego (%s)' % (n, x, y, z, blok))
         except Exception as e:
             sys.exit('%s: linia %d: %s' % (path, n, e))
     naglowek(path, meta)
