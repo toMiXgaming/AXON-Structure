@@ -41,6 +41,10 @@ public final class StructureExporter {
             // po barierach-sierotach: PRL dodaje wpisy modele: (a z nimi removeOrphanBarriers by się wyłączyło)
             int prl = PrlDecor.apply(definition.id(), bp, new Random(seed * 41 + definition.id().hashCode()));
             Retrofit.apply(definition.id(), bp);
+            int barrels = removeVanillaBarrels(bp);
+            if (barrels > 0) {
+                System.out.println("  " + definition.id() + ": usunięto " + barrels + " beczek Minecrafta");
+            }
             if (prl > 0) {
                 System.out.println("  " + definition.id() + ": wyposażenie PRL " + prl);
             }
@@ -50,5 +54,52 @@ public final class StructureExporter {
             }
             System.out.println("Zapisano " + file + " (" + Files.size(file) / 1024 + " KB)");
         }
+    }
+
+    /**
+     * Usuwa ze struktury wszystkie zwykłe beczki Minecrafta ({@code minecraft:barrel}), także te
+     * dokładane przez meble i postarzanie. Drobiazg stojący na beczce (świeczka, dywan, doniczka,
+     * płytka naciskowa, stojąca latarnia) znika razem z nią, żeby nie wisiał w powietrzu.
+     * Skrzynie z lootem nie są tu blokami, tylko punktami {@code crate(...)}, więc tego nie dotyczy.
+     * Zostają beczki stojące na znacznikach {@code punkt-*} (lady i stanowiska z GUI).
+     *
+     * @return liczba usuniętych beczek
+     */
+    static int removeVanillaBarrels(Blueprint bp) {
+        // Beczka będąca blokiem-znacznikiem punktu (np. lada pasera, punkt-czarny-rynek-lada) jest
+        // częścią mechaniki: klik w nią otwiera GUI, więc zostaje.
+        java.util.Set<Blueprint.Pos> markers = new java.util.HashSet<>();
+        for (Blueprint.SpawnPoint point : bp.spawnPoints()) {
+            if (point.pool().toLowerCase(java.util.Locale.ROOT).startsWith("punkt-")) {
+                markers.add(point.pos());
+            }
+        }
+        List<Blueprint.Pos> barrels = new java.util.ArrayList<>();
+        for (java.util.Map.Entry<Blueprint.Pos, String> e : bp.blocks().entrySet()) {
+            if (isVanillaBarrel(e.getValue()) && !markers.contains(e.getKey())) {
+                barrels.add(e.getKey());
+            }
+        }
+        for (Blueprint.Pos p : barrels) {
+            bp.set(p.x(), p.y(), p.z(), Blueprint.AIR);
+        }
+        for (Blueprint.Pos p : barrels) {
+            String above = bp.get(p.x(), p.y() + 1, p.z());
+            if (needsSupport(above)) {
+                bp.set(p.x(), p.y() + 1, p.z(), Blueprint.AIR);
+            }
+        }
+        return barrels.size();
+    }
+
+    static boolean isVanillaBarrel(String state) {
+        String n = state.startsWith("minecraft:") ? state.substring("minecraft:".length()) : state;
+        return n.equals("barrel") || n.startsWith("barrel[");
+    }
+
+    private static boolean needsSupport(String state) {
+        String n = state.replace("minecraft:", "");
+        return n.contains("candle") || n.contains("carpet") || n.contains("pressure_plate") || n.startsWith("flower_pot")
+                || n.startsWith("potted_") || (n.contains("lantern") && n.contains("hanging=false"));
     }
 }
