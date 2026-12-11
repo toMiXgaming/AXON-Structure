@@ -1022,8 +1022,7 @@ pule:
   dach:
     brazowa: 45
     narzedziowa: 35
-    zrzut: 5
-    brak: 20
+    brak: 25
   # Agro-Pol (tier I). Na strychu i silosie pula narzędziowa sztolnia.
   # parter domu
   parter:
@@ -1364,7 +1363,7 @@ pule:
 
 # ------------------------------------------------------------
 #  KLASY SKRZYŃ
-#  blok: skrzynia | beczka | ramka (ramka = przedmiot w ramce)
+#  blok: skrzynia | beczka | ramka (ramka = przedmiot w ramce). Beczka nie jest stawiana w strukturach (działa jak „brak”).
 #  dekoracja: blok stawiany na wieku (np. czerwona świeczka na beczce paliwa), "" = brak
 #  model: model przedmiotu z paczki zasobów rysowany zamiast bloku (np. "axon:zrzut"), "" = zwykły blok
 #  min-przedmiotow: gdy nic nie wylosuje się z szans, dobierz tyle losowych pozycji

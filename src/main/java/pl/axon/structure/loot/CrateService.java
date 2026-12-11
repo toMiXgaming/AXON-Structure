@@ -457,6 +457,12 @@ public final class CrateService {
         if (crate == null || crate.kind() == CrateClass.Kind.FRAME) {
             return false;
         }
+        // Zwykłych beczek Minecrafta nie stawiamy w strukturach (także z klas „blok: beczka” w starym
+        // configu na serwerze). Taka wylosowana klasa działa jak „brak”, a beczka stojąca tu wcześniej
+        // została już usunięta wyżej przez removeCrate.
+        if (crate.kind() == CrateClass.Kind.BARREL) {
+            return false;
+        }
         if (crate.kind() == CrateClass.Kind.MODEL) {
             if (containers == null) {
                 return false;
