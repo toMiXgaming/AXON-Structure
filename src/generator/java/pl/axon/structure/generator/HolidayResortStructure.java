@@ -931,7 +931,7 @@ public final class HolidayResortStructure implements StructureDefinition {
                 }
             }
             for (int x = 113; x <= 117; x++) {
-                set(x, 1, 50, stairs("smooth_stone", "south"));
+                set(x, 1, 50, stairs("stone", "south"));
                 set(x, 0, 49, "stone_bricks");
             }
             // muszla: ćwierć kuli otwarta na parkiet
