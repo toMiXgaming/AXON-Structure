@@ -17,6 +17,7 @@ import pl.axon.structure.core.Box;
 import pl.axon.structure.core.Placement;
 import pl.axon.structure.core.Rotation;
 import pl.axon.structure.core.StructureInstance;
+import pl.axon.structure.loot.AxonItemsBridge;
 import pl.axon.structure.loot.CrateService;
 import pl.axon.structure.protect.ProtectionService;
 
@@ -287,6 +288,7 @@ public final class PasteService {
             }
         }
         props.spawn(modelList);
+        registerStations(world, bp, placement, null);
         int[] center = placement.center(bp);
         String id = UUID.randomUUID().toString().substring(0, 8);
         StructureInstance instance = new StructureInstance(id, bp.id(), placement, center[0], center[2],
@@ -366,7 +368,31 @@ public final class PasteService {
         props.remove(world, box, placement.originY(), placement.originY() + bp.height(),
                 location -> ready.contains(chunkKey(location.getBlockX() >> 4, location.getBlockZ() >> 4)));
         props.spawn(list);
+        // Modele stanowisk AxonItems też giną od /killall; ponowna rejestracja jest idempotentna i stawia je od nowa.
+        registerStations(world, bp, placement, ready);
         return list.size();
+    }
+
+    /**
+     * Stanowiska AxonItems ze struktury (sekcja {@code stanowiska:}, np. recyklery) rejestrowane jako publiczne.
+     * Kierunek frontu obraca się razem ze strukturą. {@code chunks} ogranicza do wczytanych chunków (null = wszystkie).
+     *
+     * @return liczba zarejestrowanych stanowisk
+     */
+    private int registerStations(World world, Blueprint bp, Placement placement, Set<Long> chunks) {
+        int done = 0;
+        for (Blueprint.StationSpec station : bp.stations()) {
+            Blueprint.Pos p = station.pos();
+            int[] w = placement.toWorld(p.x(), p.y(), p.z());
+            if (chunks != null && !chunks.contains(chunkKey(w[0] >> 4, w[2] >> 4))) {
+                continue;
+            }
+            if (AxonItemsBridge.registerStation(world.getName(), w[0], w[1], w[2], station.type(),
+                    placement.rotateFacing(station.facing()))) {
+                done++;
+            }
+        }
+        return done;
     }
 
     private static long chunkKey(int cx, int cz) {
@@ -380,6 +406,7 @@ public final class PasteService {
             writeSign(world, placement, spec);
         }
         props.spawn(record.props);
+        registerStations(world, bp, placement, null);
         int[] center = placement.center(bp);
         String id = UUID.randomUUID().toString().substring(0, 8);
         StructureInstance instance = new StructureInstance(id, bp.id(), placement, center[0], center[2],

@@ -48,6 +48,11 @@ public final class StructureExporter {
             if (prl > 0) {
                 System.out.println("  " + definition.id() + ": wyposażenie PRL " + prl);
             }
+            // na końcu: współrzędne recyklerów to współrzędne gotowego pliku
+            int recyclers = Recyclers.apply(definition.id(), bp);
+            if (recyclers > 0) {
+                System.out.println("  " + definition.id() + ": recykler " + recyclers);
+            }
             Path file = out.resolve(definition.id() + StructureFile.EXTENSION);
             try (Writer writer = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
                 StructureFile.write(bp, writer);
