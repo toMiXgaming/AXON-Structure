@@ -190,49 +190,6 @@ zrzuty:
   # Spadająca skrzynia i spadochron świecą na czerwono (obrys widać przez ściany).
   swiecenie: true
 
-straznicy:
-  # Strażnicy NPC w strukturach (żołnierze w jednostce, szabrownicy w szpitalu). Stawia ich plugin AxonNPC
-  # (rozmowy przez AI, humory, zasadzki, pościgi – ustawienia w plugins/AxonNPC/config.yml); bez niego stare
-  # Citizens i Sentinel (darmowe: ci.citizensnpcs.co). Broń: "ag:<id>" – broń AxonGuns o tym id
-  # (stary zapis "qa:<id>" też działa); gdy takiej broni nie ma, strażnik dostaje kuszę.
-  # Bez AxonNPC i bez Citizens z Sentinelem miejsca strażników zostają puste.
-  # Komenda: /struktury straznicy (ilu stoi), /struktury straznicy postaw (od razu, bez czekania na graczy).
-  wlaczeni: true
-  # Strażnicy pojawiają się, gdy gracz podejdzie bliżej niż tyle bloków do środka struktury,
-  # i znikają, gdy nikogo nie ma w 1,5 × tej odległości (nie obciążają serwera, gdy nikt nie gra w okolicy).
-  promien-aktywacji: 64
-  # Po ilu minutach zabity strażnik wraca na swoje miejsce.
-  odradzanie-minut: 10
-  # celnosc: rozrzut strzałów – 0 = trafia zawsze. Mniej więcej (cel stojący, strzał w głowę):
-  #   0.25 – trafia prawie zawsze do ~28 bloków, 0.4 – 9/10 na 20 bloków, ale tylko ~6/10 na 28,
-  #   0.5 – ~2/3 na 20 bloków, 1 – co czwarty na 20 bloków, 2 – prawie na ślepo.
-  # Głowa strażnika co tick płynnie podąża za celem, więc lufa zawsze jest już wycelowana przed strzałem.
-  zestawy:
-    powsinoga:
-      nazwa: "&6Powsinoga"
-      bron: stick
-      zbroja: []
-      zycie: 12
-      obrazenia: 2
-      zasieg: 6
-      celnosc: 0
-      cele: [players]
-      chodzi: true
-      promien-chodzenia: 6
-      loot: kieszen-powsinogi
-    zlomiarz:
-      nazwa: "&7Złomiarz"
-      bron: stick
-      zbroja: []
-      zycie: 14
-      obrazenia: 2
-      zasieg: 4
-      celnosc: 0
-      cele: [players]
-      chodzi: true
-      promien-chodzenia: 6
-      loot: kieszen-zlomiarza
-
 oaza:
   # Oaza Świt (struktura "oaza"): strefa bez PvP, stawiana tylko komendą (/struktury generuj oaza), nigdy sama.
   # W jej obrysie gracze nie zranią się nawzajem, a strażnicy (zestaw ochroniarz) strzelają tylko do potworów.

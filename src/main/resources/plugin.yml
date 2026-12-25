@@ -6,14 +6,14 @@ load: STARTUP
 api-version: '1.21'
 description: Struktury w stylu Rusta wklejane jedną komendą.
 author: toMiXgaming
-softdepend: [WorldGuard, AxonNPC, AxonAPI, AxonGuns, Citizens, Sentinel, Vault, packetevents, AxonItems, AxonArmor]
+softdepend: [WorldGuard, AxonAPI, AxonGuns, Vault, packetevents, AxonItems, AxonArmor]
 commands:
   meble:
     description: Katalog dekoracji AxonCore
     permission: axonstructure.meble
   struktury:
     description: Wklejanie struktur w stylu Rusta.
-    usage: /struktury [lista|wklej|generuj|cofnij|odswiez|meble|najblizsza|usun|klasy|tiery|pojemniki|pojemnik|zrzut|straznicy|oaza|zycie|wrak|przeladuj]
+    usage: /struktury [lista|wklej|generuj|cofnij|odswiez|meble|najblizsza|usun|klasy|tiery|pojemniki|pojemnik|zrzut|oaza|zycie|wrak|przeladuj]
     aliases: [axs]
     permission: axonstructure.use
   oaza:

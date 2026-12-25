@@ -185,7 +185,6 @@ public final class CrateService {
                     instance.farmNames = List.of();
                     instance.nameRequest = 0;
                     instance.residentsPresent = null;
-                    instance.missingGuards.clear();
                     instance.renewalDue = 0;
                 }
                 changed = true;
