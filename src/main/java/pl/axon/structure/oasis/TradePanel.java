@@ -33,6 +33,7 @@ final class TradePanel {
     private final Player player;
     private boolean inventoryTab;
     private boolean toChest;
+    private boolean handled;
 
     private TradePanel(OasisService oasis, TradeService.Trade trade, Player player) {
         this.oasis = oasis;
@@ -50,7 +51,11 @@ final class TradePanel {
         try {
             Method m = api.getClass().getMethod("openPanel", Player.class, Function.class);
             Function<Player, Map<String, Object>> builder = panel::build;
-            return Boolean.TRUE.equals(m.invoke(api, player, builder));
+            if (!Boolean.TRUE.equals(m.invoke(api, player, builder))) {
+                return false;
+            }
+            panel.watch(api);
+            return true;
         } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
             return false;
         }
@@ -68,6 +73,33 @@ final class TradePanel {
         } catch (ReflectiveOperationException | LinkageError e) {
             return null;
         }
+    }
+
+    /**
+     * Zapas dla AxonItems bez klucza {@code onClose}: co pół sekundy sprawdzamy, czy okno jest jeszcze otwarte,
+     * i gdy zniknęło, robimy to samo co po zamknięciu.
+     */
+    private void watch(Object api) {
+        Method isOpen;
+        try {
+            isOpen = api.getClass().getMethod("isPanelOpen", Player.class);
+        } catch (ReflectiveOperationException | LinkageError e) {
+            return;
+        }
+        Bukkit.getScheduler().runTaskTimer(oasis.plugin(), task -> {
+            if (handled || trade.finished || !player.isOnline()) {
+                task.cancel();
+                return;
+            }
+            try {
+                if (!Boolean.TRUE.equals(isOpen.invoke(api, player))) {
+                    task.cancel();
+                    closed(player);
+                }
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                task.cancel();
+            }
+        }, 20L, 10L);
     }
 
     // ------------------------------------------------------------------ opis okna
@@ -185,9 +217,10 @@ final class TradePanel {
 
     /** Okno się zamknęło: Shift albo obrażenia przerywają wymianę, „Tryb skrzyni” otwiera ją w skrzyni. */
     private void closed(Player who) {
-        if (trade.finished) {
+        if (handled || trade.finished) {
             return;
         }
+        handled = true;
         if (toChest) {
             Bukkit.getScheduler().runTask(oasis.plugin(), () -> {
                 if (!trade.finished && player.isOnline()) {
