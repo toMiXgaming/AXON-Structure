@@ -571,10 +571,25 @@ public final class PasteService {
             try {
                 return Bukkit.createBlockData(s);
             } catch (IllegalArgumentException e) {
+                String fixed = pl.axon.structure.core.BlockStateRepair.repair(s, PasteService::parses);
+                if (fixed != null) {
+                    plugin.getLogger().warning("Błędny stan bloku w strukturze: " + s + ", stawiam " + fixed
+                            + ". Popraw plik .axs.");
+                    return Bukkit.createBlockData(fixed);
+                }
                 plugin.getLogger().warning("Nieprawidłowy stan bloku w strukturze: " + s);
                 return Bukkit.createBlockData(Material.STONE);
             }
         });
+    }
+
+    private static boolean parses(String state) {
+        try {
+            Bukkit.createBlockData(state);
+            return true;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
     }
 
     // ------------------------------------------------------------------ łączenie szyb, płotów i murków
