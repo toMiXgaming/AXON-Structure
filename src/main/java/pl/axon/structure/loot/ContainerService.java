@@ -100,8 +100,6 @@ public final class ContainerService implements Listener {
     private LootStats stats;
     private final Map<String, Map<Long, List<ContainerSpot>>> byChunk = new HashMap<>();
     private final Map<UUID, ContainerSpot> byEntity = new HashMap<>();
-    private record WarnedContainer(Object key, UUID speaker) {}
-    private final Map<UUID, WarnedContainer> warnedContainers = new HashMap<>();
 
     // Finish a player's transaction before another viewer can change this same chest.
     private final Map<Object, Runnable> pendingLoot = new HashMap<>();
@@ -118,7 +116,6 @@ public final class ContainerService implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void warnAtContainer(org.bukkit.event.inventory.InventoryOpenEvent event) {
         if (!(event.getPlayer() instanceof Player player)) return;
-        warnedContainers.remove(player.getUniqueId());
         Inventory top = event.getInventory();
         if (!(top.getHolder() instanceof ContainerSpot || top.getHolder() instanceof org.bukkit.block.Container
                 || top.getHolder() instanceof org.bukkit.block.DoubleChest)) return;
@@ -127,12 +124,7 @@ public final class ContainerService implements Listener {
         if (owner == null) return;
         if (crates.usesNpcRotation(owner.id())) {
             publish(owner, player, locationOf(top, spot, player), Phase.OPEN, null, 0);
-            return;
         }
-        if (!owner.farmCycle() || !owner.scrapSite()) return;
-        UUID speaker = pl.axon.structure.npc.GuardService.scrapChest(owner.id(), player, null, true);
-        Object key = top.getHolder() instanceof ContainerSpot model ? model : top.getLocation();
-        if (speaker != null && key != null) warnedContainers.put(player.getUniqueId(), new WarnedContainer(key, speaker));
     }
 
     private final Map<UUID, Long> lastOpen = new HashMap<>();
@@ -185,7 +177,6 @@ public final class ContainerService implements Listener {
     }
 
     public void stop() {
-        warnedContainers.clear();
         if (task != null) {
             task.cancel();
             task = null;
@@ -1144,8 +1135,6 @@ public final class ContainerService implements Listener {
         var view = event.getView();
         var carried = cursorSettlement(view, player, containerKey, event.getCursor());
         if (type == null && carried == null) return;
-        WarnedContainer warning = warnedContainers.get(player.getUniqueId());
-        UUID witness = warning != null && containerKey.equals(warning.key()) ? warning.speaker() : null;
         int before = type == null ? 0 : countSimilar(inventory, type);
         boolean npcOwned = crates.usesNpcRotation(owner.id());
         Location at = npcOwned ? locationOf(inventory, spot, player) : null;
@@ -1174,7 +1163,6 @@ public final class ContainerService implements Listener {
                 }
             }
             if (removed == 0) return;
-            if (!npcOwned && witness != null) pl.axon.structure.npc.GuardService.scrapChest(owner.id(), player, witness, false);
             owner.disturbed(System.currentTimeMillis());
             if (spot != null && spot.inventory == inventory) snapshot(spot);
             saveSoon();
@@ -1298,7 +1286,6 @@ public final class ContainerService implements Listener {
         Inventory inventory = event.getInventory();
         finishPending(inventory.getHolder() instanceof ContainerSpot spot ? spot : inventory.getLocation());
         UUID player = event.getPlayer().getUniqueId();
-        warnedContainers.remove(player);
         var remaining = cursorLoot.remove(player);
         if (remaining != null) remaining.takes().forEach(take -> take.report(Phase.AFTER_TAKE, take.amount()));
         if (!(event.getInventory().getHolder() instanceof ContainerSpot spot) || spots.get(spot.key) != spot

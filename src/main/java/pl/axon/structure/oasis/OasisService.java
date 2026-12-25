@@ -27,7 +27,6 @@ import org.bukkit.event.player.PlayerFishEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
-import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -43,7 +42,6 @@ import pl.axon.structure.gui.GuiScreen;
 import pl.axon.structure.gui.ShaderGui;
 import pl.axon.structure.loot.AirdropService;
 import pl.axon.structure.loot.LootConfig;
-import pl.axon.structure.npc.GuardService;
 import pl.axon.structure.world.InstanceStore;
 
 import java.io.File;
@@ -91,7 +89,6 @@ public final class OasisService implements Listener {
     private final JavaPlugin plugin;
     private final StructureLibrary library;
     private final InstanceStore store;
-    private final GuardService guards;
     private final AirdropService airdrops;
     private final Vault vault = new Vault();
     private final File dataFile;
@@ -125,12 +122,11 @@ public final class OasisService implements Listener {
     private final Map<UUID, Long> lastWarn = new HashMap<>();
     private BukkitTask task;
 
-    public OasisService(JavaPlugin plugin, StructureLibrary library, InstanceStore store, GuardService guards,
+    public OasisService(JavaPlugin plugin, StructureLibrary library, InstanceStore store,
                         AirdropService airdrops) {
         this.plugin = plugin;
         this.library = library;
         this.store = store;
-        this.guards = guards;
         this.airdrops = airdrops;
         this.dataFile = new File(plugin.getDataFolder(), "oaza.yml");
         this.data = YamlConfiguration.loadConfiguration(dataFile);
@@ -415,17 +411,10 @@ public final class OasisService implements Listener {
             return;
         }
         Player attacker = attacker(event.getDamager());
-        if (attacker == null || guards.kitOf(attacker) != null) {
-            return; // strażnik oazy strzelający do potworów
-        }
-        Entity victim = event.getEntity();
-        GuardService.Kit kit = guards.kitOf(victim);
-        if (kit != null) {
-            if (!kit.attacksPlayers()) {
-                event.setCancelled(true); // strażnicy i handlarz oazy są nietykalni
-            }
+        if (attacker == null) {
             return;
         }
+        Entity victim = event.getEntity();
         if (protectedPair(attacker, victim)) {
             event.setCancelled(true);
             long now = System.currentTimeMillis();
@@ -440,7 +429,6 @@ public final class OasisService implements Listener {
     /** Czy gracz {@code attacker} nie może tu działać na gracza {@code victim} (któryś z nich stoi w oazie). */
     private boolean protectedPair(Player attacker, Entity victim) {
         return victim instanceof Player && !victim.equals(attacker)
-                && guards.kitOf(attacker) == null && guards.kitOf(victim) == null // strażnicy NPC mają własne zasady
                 && (safeAt(victim.getLocation()) != null || safeAt(attacker.getLocation()) != null);
     }
 
@@ -601,24 +589,6 @@ public final class OasisService implements Listener {
                 }
                 station.open(player);
             }
-        }
-    }
-
-    @EventHandler(priority = EventPriority.HIGH)
-    public void onInteractEntity(PlayerInteractEntityEvent event) {
-        if (!enabled || event.getHand() != EquipmentSlot.HAND) {
-            return;
-        }
-        if (gui != null && gui.isOpen(event.getPlayer())) {
-            return;
-        }
-        GuardService.Kit kit = guards.kitOf(event.getRightClicked());
-        if (kit != null && kit.id().equals(GuardService.TRADER_KIT)) {
-            event.setCancelled(true);
-            shop.open(event.getPlayer());
-        } else if (kit != null && kit.id().equals(GuardService.FENCE_KIT)) {
-            event.setCancelled(true);
-            blackMarket.open(event.getPlayer());
         }
     }
 

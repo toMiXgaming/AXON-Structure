@@ -17,7 +17,6 @@ public final class StructureInstance {
     public long nameRequest;
     public Boolean residentsPresent;
     public long renewalDue;
-    public final java.util.Set<String> missingGuards = new java.util.HashSet<>();
     public final java.util.Map<String, org.bukkit.configuration.ConfigurationSection> farmContainers =
             new java.util.HashMap<>();
 

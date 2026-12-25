@@ -15,7 +15,6 @@ import pl.axon.structure.loot.ContainerService;
 import pl.axon.structure.loot.CrateService;
 import pl.axon.structure.loot.LootConfig;
 import pl.axon.structure.loot.LootStats;
-import pl.axon.structure.npc.GuardService;
 import pl.axon.structure.oasis.OasisService;
 import pl.axon.structure.command.OazaCommand;
 import pl.axon.structure.life.AmbientService;
@@ -48,7 +47,6 @@ public final class AxonStructurePlugin extends JavaPlugin {
     private CrateService crates;
     private ContainerService containers;
     private AirdropService airdrops;
-    private GuardService guards;
     private LootStats lootStats;
     private OasisService oasis;
     private ShaderGui gui;
@@ -71,14 +69,12 @@ public final class AxonStructurePlugin extends JavaPlugin {
         containers = new ContainerService(this, crates, library, store);
         crates.containers(containers);
         airdrops = new AirdropService(this, library, store, crates);
-        guards = new GuardService(this, library, store, crates);
         lootStats = new LootStats(this);
         lootStats.load();
         containers.stats(lootStats);
-        guards.stats(lootStats);
         // co 5 minut, tylko gdy coś się zmieniło
         getServer().getScheduler().runTaskTimer(this, lootStats::save, 20L * 300, 20L * 300);
-        oasis = new OasisService(this, library, store, guards, airdrops);
+        oasis = new OasisService(this, library, store, airdrops);
         gui = new ShaderGui(this);
         oasis.gui(gui);
         protection = new ProtectionService(this, library, store);
@@ -93,12 +89,11 @@ public final class AxonStructurePlugin extends JavaPlugin {
 
         reload();
         store.load();
-        // Przy load: STARTUP świat i pluginy POSTWORLD (WorldGuard, Citizens, AxonGuns, PacketEvents…)
+        // Przy load: STARTUP świat i pluginy POSTWORLD (WorldGuard, AxonGuns, PacketEvents…)
         // jeszcze nie działają. Usługi startują na pierwszym ticku, gdy wszystko już jest włączone.
         getServer().getScheduler().runTask(this, this::startServices);
         getServer().getServicesManager().register(AxonStructureApi.class, new AxonStructureApiImpl(this), this,
                 ServicePriority.Normal);
-        getServer().getPluginManager().registerEvents(guards, this);
         getServer().getPluginManager().registerEvents(veins, this);
         getServer().getPluginManager().registerEvents(animals, this);
         getServer().getPluginManager().registerEvents(oasis, this);
@@ -129,7 +124,6 @@ public final class AxonStructurePlugin extends JavaPlugin {
 
     /** Start usług, które dotykają światów albo soft-zależności. Wywoływane z pierwszego ticka serwera. */
     private void startServices() {
-        guards.loadSkin();
         protection.hookWorldGuard();
         protection.syncAll();
         crates.start();
@@ -139,7 +133,6 @@ public final class AxonStructurePlugin extends JavaPlugin {
             getLogger().info("Pojemniki-modele w strukturach: " + restored);
         }
         airdrops.start();
-        guards.start();
         oasis.start();
         gui.start();
         veins.start();
@@ -157,7 +150,6 @@ public final class AxonStructurePlugin extends JavaPlugin {
         safely("oaza", oasis == null ? null : oasis::stop);
         // po oazie: wymiany już oddały towar, zostaje zsadzić graczy sprzed ekranów
         safely("gui", gui == null ? null : gui::stop);
-        safely("strażnicy", guards == null ? null : guards::stop);
         safely("zrzuty", airdrops == null ? null : airdrops::stop);
         safely("skrzynie", crates == null ? null : crates::stop);
         safely("pojemniki", containers == null ? null : containers::stop);
@@ -178,14 +170,14 @@ public final class AxonStructurePlugin extends JavaPlugin {
 
     /**
      * Dopisuje do config.yml na serwerze ustawienia, których w nim nie ma, a są w domyślnym configu z nowszej
-     * wersji pluginu (np. nowe zestawy strażników albo sekcje oazy). Istniejących wartości nie zmienia.
+     * wersji pluginu (np. nowe sekcje oazy). Istniejących wartości nie zmienia.
      */
     private void addMissingDefaults(FileConfiguration config) {
         org.bukkit.configuration.Configuration defaults = config.getDefaults();
         if (defaults == null) {
             return;
         }
-        // Tylko całe brakujące sekcje główne i całe nowe zestawy strażników. Nie scalamy głębiej: admin mógł
+        // Tylko całe brakujące sekcje główne. Nie scalamy głębiej: admin mógł
         // celowo usunąć wpis z mapy (np. rudę z kopalnia.rudy albo odgłos), a copyDefaults dopisałby go z powrotem.
         java.util.List<String> added = new java.util.ArrayList<>();
         for (String key : defaults.getKeys(false)) {
@@ -198,29 +190,6 @@ public final class AxonStructurePlugin extends JavaPlugin {
         if (config.isSet("potwory") && !config.isSet("potwory.domyslnie") && defaults.isSet("potwory.domyslnie")) {
             config.set("potwory.domyslnie", defaults.get("potwory.domyslnie"));
             added.add("potwory.domyslnie");
-        }
-        ConfigurationSection defaultKits = defaults.getConfigurationSection("straznicy.zestawy");
-        ConfigurationSection kits = config.getConfigurationSection("straznicy.zestawy");
-        if (defaultKits != null && kits != null) {
-            java.util.List<String> known = config.getStringList("straznicy.znane-zestawy");
-            boolean knownChanged = false;
-            for (String kit : defaultKits.getKeys(false)) {
-                if (!known.contains(kit)) {
-                    // zestaw nowy w tej wersji pluginu: dopisujemy raz; usunięty później przez admina nie wróci
-                    if (!kits.isSet(kit)) {
-                        kits.set(kit, defaultKits.get(kit));
-                        added.add("straznicy.zestawy." + kit);
-                    }
-                    known.add(kit);
-                    knownChanged = true;
-                }
-            }
-            if (knownChanged) {
-                config.set("straznicy.znane-zestawy", known);
-            }
-            if (knownChanged && added.isEmpty()) {
-                saveConfig();
-            }
         }
         if (added.isEmpty()) {
             return;
@@ -278,15 +247,10 @@ public final class AxonStructurePlugin extends JavaPlugin {
         reloadConfig();
         FileConfiguration config = getConfig();
         boolean removed = removeLegacyCardConfig(config);
-        for (String id : java.util.List.of("zolnierz", "bandyta", "herszt", "szabrownik", "cpun", "ochroniarz",
-                "handlarz", "paser", "spiacy", "ocalaly", "osadnik")) {
-            for (String section : java.util.List.of("straznicy.zestawy")) {
-                String path = section + "." + id;
-                if (getConfig().contains(path, true)) {
-                    getConfig().set(path, null);
-                    removed = true;
-                }
-            }
+        // Strażników NPC stawia teraz wyłącznie AxonNPC2: stara sekcja straznicy nic już nie robi.
+        if (config.contains("straznicy", true)) {
+            config.set("straznicy", null);
+            removed = true;
         }
         if (removed) saveConfig();
         addMissingDefaults(config);
@@ -351,42 +315,6 @@ public final class AxonStructurePlugin extends JavaPlugin {
                 config.getBoolean("zrzuty.dym-sygnalowy", true),
                 Math.max(0, config.getInt("zrzuty.flara-co-sekund", 5)),
                 config.getBoolean("zrzuty.swiecenie", true)));
-
-        Map<String, GuardService.Kit> kits = new LinkedHashMap<>();
-        ConfigurationSection kitSection = config.getConfigurationSection("straznicy.zestawy");
-        if (kitSection != null) {
-            for (String key : kitSection.getKeys(false)) {
-                ConfigurationSection k = kitSection.getConfigurationSection(key);
-                if (k == null) {
-                    continue;
-                }
-                String id = key.toLowerCase(Locale.ROOT);
-                kits.put(id, new GuardService.Kit(id,
-                        k.getString("nazwa", key),
-                        k.getString("skin-tekstura", ""),
-                        k.getString("skin-podpis", ""),
-                        k.getString("skin-gracza", ""),
-                        k.getString("bron", "crossbow"),
-                        k.getStringList("zbroja"),
-                        k.getDouble("zycie", 20),
-                        k.getDouble("obrazenia", -1),
-                        k.getDouble("zasieg", 20),
-                        k.getDouble("celnosc", 0),
-                        k.getString("loot", ""),
-                        k.isList("cele") ? k.getStringList("cele") : java.util.List.of("players"),
-                        // handlarze stoją za ladą; reszta domyślnie chodzi po okolicy
-                        k.getBoolean("chodzi", !id.equals(GuardService.TRADER_KIT) && !id.equals(GuardService.FENCE_KIT)
-                                && !k.getBoolean("spi", false)),
-                        Math.max(1, Math.min(32, k.getInt("promien-chodzenia", 8))),
-                        k.getBoolean("uprawia", false),
-                        k.getBoolean("spi", false)));
-            }
-        }
-        guards.configure(new GuardService.Settings(
-                config.getBoolean("straznicy.wlaczeni", true),
-                Math.max(16, config.getInt("straznicy.promien-aktywacji", 64)),
-                Math.max(1, config.getInt("straznicy.odradzanie-minut", 10)),
-                kits));
 
         oasis.configure(config.getConfigurationSection("oaza"), zone(config.getString("zrzuty.strefa-czasowa", "Europe/Warsaw")));
         oasis.configureBlackMarket(config.getConfigurationSection("czarny-rynek"));
@@ -506,10 +434,6 @@ public final class AxonStructurePlugin extends JavaPlugin {
             getLogger().warning("Zła strefa czasowa '" + id + "', używam strefy serwera.");
             return java.time.ZoneId.systemDefault();
         }
-    }
-
-    public GuardService guards() {
-        return guards;
     }
 
     public ShaderGui gui() {

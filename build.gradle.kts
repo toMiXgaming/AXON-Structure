@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "pl.axon"
-version = "0.2.3"
+version = "0.2.4"
 
 repositories {
     // Repo Papera ma też kopię Maven Central, więc idzie pierwsze (Central potrafi odpowiadać 429).

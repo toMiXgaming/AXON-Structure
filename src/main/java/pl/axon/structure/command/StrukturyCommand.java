@@ -26,7 +26,7 @@ import java.util.Map;
 public final class StrukturyCommand implements CommandExecutor, TabCompleter {
 
     private static final List<String> SUBCOMMANDS =
-            List.of("lista", "wklej", "generuj", "cofnij", "odswiez", "meble", "najblizsza", "usun", "klasy", "tiery", "pojemniki", "pojemnik", "zrzut", "straznicy", "oaza", "zycie", "wrak", "przeladuj", "pomoc");
+            List.of("lista", "wklej", "generuj", "cofnij", "odswiez", "meble", "najblizsza", "usun", "klasy", "tiery", "pojemniki", "pojemnik", "zrzut", "oaza", "zycie", "wrak", "przeladuj", "pomoc");
     /** Odległość (w blokach) między graczem a frontem struktury przy {@code wklej}. */
     private static final int FRONT_DISTANCE = 3;
 
@@ -52,7 +52,6 @@ public final class StrukturyCommand implements CommandExecutor, TabCompleter {
             case "tiery" -> tiers(sender);
             case "pojemniki" -> plugin.containers().status().forEach(sender::sendMessage);
             case "pojemnik" -> placeContainer(sender, label, args);
-            case "straznicy" -> guards(sender, args);
             case "oaza" -> plugin.oasis().status().forEach(sender::sendMessage);
             case "zycie" -> life(sender);
             case "zrzut" -> {
@@ -94,7 +93,6 @@ public final class StrukturyCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage("§e/" + label + " pojemniki §7– beczki przy drogach i pojemniki-modele w strukturach");
         sender.sendMessage("§e/" + label + " pojemnik <klasa> §7– stawia pojemnik-model przed tobą (test, znika po restarcie)");
         sender.sendMessage("§e/" + label + " zrzut [teraz] §7– o której następny zrzut (teraz: zrzuca skrzynię od razu)");
-        sender.sendMessage("§e/" + label + " straznicy [postaw] §7– strażnicy NPC (postaw: od razu we wczytanych strukturach)");
         sender.sendMessage("§e/" + label + " oaza §7– stan oazy: stanowiska, sklep, czy działa Vault");
         sender.sendMessage("§e/" + label + " zycie §7– żyły rudy w kopalni, zwierzęta, odgłosy i czy loot jest pusty");
         sender.sendMessage("§e/" + label + " wrak [model|wyczysc] §7– stawia wrak pojazdu PRL przed tobą "
@@ -317,31 +315,10 @@ public final class StrukturyCommand implements CommandExecutor, TabCompleter {
             }
         }
         plugin.crates().clear(instance);
-        plugin.guards().forget(instance.id());
         plugin.protection().onRemoved(instance);
         plugin.store().remove(instance.id());
         sender.sendMessage("§aZapomniano §e" + instance.structureId() + "§a (id " + instance.id()
                 + "). Bloki zostały, ale nie są już chronione, a skrzynie się nie odnawiają.");
-    }
-
-    private void guards(CommandSender sender, String[] args) {
-        if (!plugin.guards().available()) {
-            sender.sendMessage("§cStrażnicy wymagają pluginu AxonNPC (albo starych Citizens i Sentinel). "
-                    + "Bez nich miejsca strażników zostają puste.");
-            return;
-        }
-        if (args.length >= 2 && args[1].equalsIgnoreCase("postaw")) {
-            int placed = plugin.guards().spawnAllLoaded();
-            sender.sendMessage("§aStrażnicy: postawiono " + placed + ".");
-            plugin.getLogger().info("Strażnicy: postawiono " + placed);
-            return;
-        }
-        if (!plugin.guards().missingKits().isEmpty()) {
-            sender.sendMessage("§cW config.yml brakuje zestawów strażników: §f" + String.join(", ", plugin.guards().missingKits())
-                    + "§c. Te miejsca zostają puste – dopisz je w straznicy.zestawy albo usuń config.yml, żeby powstał nowy.");
-        }
-        sender.sendMessage("§eStrażnicy (§f" + plugin.guards().backend() + "§e): §f" + plugin.guards().activeCount() + " §estoi, miejsc w postawionych strukturach: §f"
-                + plugin.guards().guardPoints() + "§e. Pojawiają się, gdy gracz podejdzie do struktury.");
     }
 
     private void life(CommandSender sender) {

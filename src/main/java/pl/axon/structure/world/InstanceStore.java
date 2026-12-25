@@ -61,7 +61,6 @@ public final class InstanceStore {
             instance.farmNames = List.copyOf(s.getStringList("cykl.imiona"));
             instance.previousFarmNames = List.copyOf(s.getStringList("cykl.poprzednie-imiona"));
             instance.renewalDue = s.getLong("cykl.odnowienie");
-            instance.missingGuards.addAll(s.getStringList("cykl.zabici"));
             ConfigurationSection chests = s.getConfigurationSection("cykl.pojemniki");
             if (chests != null) {
                 for (String key : chests.getKeys(false)) {
@@ -118,7 +117,6 @@ public final class InstanceStore {
                 yaml.set(path + "cykl.imiona", instance.farmNames);
                 yaml.set(path + "cykl.poprzednie-imiona", instance.previousFarmNames);
                 yaml.set(path + "cykl.odnowienie", instance.renewalDue);
-                yaml.set(path + "cykl.zabici", List.copyOf(instance.missingGuards));
             }
             instance.farmContainers.forEach((key, data) ->
                     yaml.createSection(path + "cykl.pojemniki." + key, data.getValues(false)));
