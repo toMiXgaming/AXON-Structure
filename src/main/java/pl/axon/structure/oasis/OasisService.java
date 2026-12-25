@@ -222,6 +222,11 @@ public final class OasisService implements Listener {
         return gui != null && gui.open(player, screen);
     }
 
+    /** Gracz wybrał okna jako skrzynie ({@code /oaza gui}). */
+    boolean chestMode(Player player) {
+        return gui != null && gui.chestMode(player);
+    }
+
     void closeScreen(Player player, Predicate<GuiScreen> which) {
         if (gui != null) {
             gui.closeIf(player, which);
