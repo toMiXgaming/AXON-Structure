@@ -125,8 +125,9 @@ final class TradeService {
 
         void open() {
             for (Player p : List.of(left, right)) {
-                // ekran GUI, a gdy się nie da (brak paczki, wybór gracza...) zwykłe okno skrzyni
-                if (!oasis.openScreen(p, new TradeScreen(oasis, this, p))) {
+                // okno v2 z AxonItems, potem stary ekran, a gdy się nie da (brak paczki, wybór gracza...) skrzynia
+                boolean panel = !oasis.chestMode(p) && TradePanel.open(oasis, this, p);
+                if (!panel && !oasis.openScreen(p, new TradeScreen(oasis, this, p))) {
                     p.openInventory(inv);
                 }
                 p.playSound(p.getLocation(), Sound.BLOCK_CHEST_OPEN, 0.6f, 1.2f);
