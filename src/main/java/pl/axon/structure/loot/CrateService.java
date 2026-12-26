@@ -111,6 +111,11 @@ public final class CrateService {
         npcRotationOwners = Set.copyOf(instanceIds);
     }
 
+    /** Czas skrócony przy wielu graczach ({@code odnawianie-przy-graczach}). AxonNPC2 liczy nim czas do Rzutu. */
+    public long scaledRespawn(long millis) {
+        return RespawnScaling.scale(millis);
+    }
+
     boolean usesNpcRotation(String instanceId) {
         return npcRotationOwners.contains(instanceId);
     }
