@@ -40,6 +40,8 @@ final class ShopService {
             return;
         }
         title = section.getString("nazwa", "&6Sklep");
+        // skup-procent (główny klucz configu): skup = tyle procent wartości (kupna albo pola "wartosc")
+        int percent = section.getRoot() == null ? 0 : Math.max(0, Math.min(100, section.getRoot().getInt("skup-procent", 0)));
         for (Map<?, ?> map : section.getMapList("oferty")) {
             String spec = String.valueOf(map.get("przedmiot"));
             int amount = Math.max(1, number(map.get("ilosc"), 1).intValue());
@@ -49,12 +51,22 @@ final class ShopService {
                 logger.warning(label + ": nie ma przedmiotu '" + spec + "'.");
                 continue;
             }
-            offers.add(new Offer(spec, item, amount, number(map.get("kupno"), 0).doubleValue(),
-                    number(map.get("skup"), 0).doubleValue()));
+            double buy = number(map.get("kupno"), 0).doubleValue();
+            double sell = number(map.get("skup"), 0).doubleValue();
+            double value = number(map.get("wartosc"), buy).doubleValue();
+            if (percent > 0 && value > 0) {
+                sell = sellPrice(value, percent);
+            }
+            offers.add(new Offer(spec, item, amount, buy, sell));
             if (offers.size() >= 45) {
                 break;
             }
         }
+    }
+
+    /** Cena skupu: {@code percent} procent wartości, w dół do pełnych monet (minimum 1). */
+    static double sellPrice(double value, int percent) {
+        return Math.max(1, Math.floor(value * percent / 100.0));
     }
 
     String title() {

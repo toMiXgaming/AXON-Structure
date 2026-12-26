@@ -3,8 +3,10 @@ package pl.axon.structure.config;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import org.bukkit.configuration.Configuration;
 import org.bukkit.configuration.ConfigurationSection;
 
 /**
@@ -23,11 +25,15 @@ import org.bukkit.configuration.ConfigurationSection;
  * <p>Wersja 2 (wipe na 30 dni): bez progów dni. Każde {@code od-dnia} w configu znika (loot, dodatki tierów,
  * zlecenia), a szansa takiego wpisu spada (dawny próg 3 → 60%, 5–7 → 50%, 10+ → 40% szansy).
  * Do tego mniej stali w skrzyniach drewnianych, lepszych i rzadkich.</p>
+ *
+ * <p>Wersja 3 (ekonomia i pancerze): sklepy bez diamentów, żelaznej zbroi, tarczy, pereł i złotych jabłek,
+ * z pancerzami AxonArmor i skupem przedmiotów AxonCore (nowe wpisy z domyślnego configu), nowy towar pasera,
+ * 1 HQM za 3 diamenty, a w lootcie zamiast żelaznych i diamentowych zbroi pancerze AxonArmor.</p>
  */
 public final class BalanceMigration {
 
     public static final String KEY = "balans-wersja";
-    public static final int CURRENT = 2;
+    public static final int CURRENT = 3;
 
     /** Wersja 2 (wipe na 30 dni): szansa wpisu bez progu dnia, zależnie od dawnego progu. */
     static int scaledChance(int chance, int day) {
@@ -45,6 +51,21 @@ public final class BalanceMigration {
     static final Set<String> REMOVED_MARKET_V1 = Set.of("tnt", "totem_of_undying", "diamond_chestplate",
             "diamond_helmet", "enchanted_golden_apple", "netherite_scrap", "experience_bottle");
 
+    /** Towary, które w wersji 3 znikają ze sklepu w oazie. */
+    static final Set<String> REMOVED_SHOP_V3 = Set.of("golden_apple", "diamond", "leather_chestplate",
+            "iron_chestplate", "iron_helmet", "shield", "ender_pearl", "experience_bottle");
+
+    /** Towary, które w wersji 3 znikają ze sklepu w galerii (zastępują je pancerze AxonArmor). */
+    static final Set<String> REMOVED_GALLERY_V3 = Set.of("leather_helmet", "leather_chestplate", "leather_boots",
+            "shield");
+
+    /** Zbroja z Minecrafta w lootcie → pancerz AxonArmor (wersja 3). */
+    static final Map<String, String> LOOT_ARMOR_V3 = Map.of(
+            "iron_chestplate", "axon:legion_kamizelka",
+            "iron_helmet", "axon:ranger_helm",
+            "diamond_chestplate", "axon:legion_kamizelka",
+            "diamond_helmet", "axon:legion_helm");
+
     private BalanceMigration() {
     }
 
@@ -54,6 +75,7 @@ public final class BalanceMigration {
         if (have >= CURRENT) return false;
         if (have < 1) v1(config);
         if (have < 2) v2(config);
+        if (have < 3) v3(config);
         config.set(KEY, CURRENT);
         return true;
     }
@@ -128,6 +150,89 @@ public final class BalanceMigration {
         }
     }
 
+    private static void v3(ConfigurationSection config) {
+        Configuration defaults = config.getRoot() == null ? null : config.getRoot().getDefaults();
+        updateShop(config, defaults, "oaza.sklep.oferty", REMOVED_SHOP_V3);
+        updateShop(config, defaults, "stanowiska.sklepy.galeria.oferty", REMOVED_GALLERY_V3);
+
+        String market = "czarny-rynek.lista";
+        if (defaults != null && config.isSet(market) && defaults.isList(market)) {
+            config.set(market, defaults.getList(market));
+        }
+
+        String jobs = "oaza.zlecenia.lista";
+        if (config.isSet(jobs)) {
+            List<Map<?, ?>> rows = new ArrayList<>();
+            for (Map<?, ?> row : config.getMapList(jobs)) {
+                if ("diamond".equals(plain(item(row)))
+                        && "axon:hqm".equalsIgnoreCase(String.valueOf(row.get("nagroda-przedmiot")))) {
+                    Map<String, Object> copy = copy(row);
+                    copy.put("nagroda-ilosc", 1);
+                    rows.add(copy);
+                } else {
+                    rows.add(row);
+                }
+            }
+            config.set(jobs, rows);
+        }
+        replaceLootArmor(config);
+    }
+
+    /** Usuwa wycofane towary i dopisuje nowe towary {@code axon:} z domyślnego configu. */
+    private static void updateShop(ConfigurationSection config, Configuration defaults, String path,
+            Set<String> removed) {
+        if (!config.isSet(path)) return;
+        List<Map<?, ?>> rows = new ArrayList<>(config.getMapList(path));
+        rows.removeIf(row -> removed.contains(plain(item(row))));
+        if (defaults != null) {
+            for (Map<?, ?> row : defaults.getMapList(path)) {
+                String id = item(row);
+                if (!id.startsWith("axon:")) continue;
+                if (rows.stream().noneMatch(have -> id.equalsIgnoreCase(item(have)))) rows.add(row);
+            }
+        }
+        config.set(path, rows);
+    }
+
+    /** W tabelach lootu (wpisy z {@code szansa}) zbroja z Minecrafta staje się pancerzem, tarcza znika. */
+    static void replaceLootArmor(ConfigurationSection section) {
+        for (String key : section.getKeys(false)) {
+            if (section.isConfigurationSection(key)) {
+                replaceLootArmor(section.getConfigurationSection(key));
+                continue;
+            }
+            if (!section.isList(key)) continue;
+            List<?> raw = section.getList(key);
+            if (raw == null || raw.isEmpty() || !(raw.get(0) instanceof Map)) continue;
+            boolean changed = false;
+            List<Map<?, ?>> rows = new ArrayList<>();
+            for (Map<?, ?> row : section.getMapList(key)) {
+                String id = plain(item(row));
+                if (row.get("szansa") == null) {
+                    rows.add(row);
+                } else if ("shield".equals(id)) {
+                    changed = true;
+                } else if (LOOT_ARMOR_V3.containsKey(id)) {
+                    Map<String, Object> copy = copy(row);
+                    copy.put("przedmiot", LOOT_ARMOR_V3.get(id));
+                    if (id.endsWith("chestplate")) {
+                        try {
+                            int chance = Integer.parseInt(String.valueOf(copy.get("szansa")).trim());
+                            copy.put("szansa", Math.max(1, chance / 2));
+                        } catch (NumberFormatException ignored) {
+                            // zostawiamy szansę bez zmian
+                        }
+                    }
+                    rows.add(copy);
+                    changed = true;
+                } else {
+                    rows.add(row);
+                }
+            }
+            if (changed) section.set(key, rows);
+        }
+    }
+
     /** Zdejmuje {@code od-dnia} ze wszystkich list wpisów w całym configu i obniża ich szansę. */
     static void remapDays(ConfigurationSection section) {
         for (String key : section.getKeys(false)) {
@@ -162,6 +267,11 @@ public final class BalanceMigration {
             }
             if (changed) section.set(key, rows);
         }
+    }
+
+    private static String plain(String item) {
+        String lower = item.toLowerCase(Locale.ROOT);
+        return lower.startsWith("minecraft:") ? lower.substring("minecraft:".length()) : lower;
     }
 
     private static String item(Map<?, ?> row) {
