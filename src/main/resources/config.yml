@@ -205,7 +205,8 @@ oaza:
     nazwa: "&6Sklep u Zdzicha"
     # przedmiot: nazwa z Minecrafta albo ag:<id broni AxonGuns>; ilosc: ile w jednej paczce;
     # kupno: cena dla gracza (0 = nie sprzedaje), skup: ile handlarz płaci (0 = nie skupuje). Do 45 towarów.
-    # Przy skup-procent > 0 (główny klucz configu) skup liczy się sam: procent z kupna albo z pola wartosc.
+    # Przy skup-procent > 0 (główny klucz configu) rzeczy axon: i ag: oraz wpisy z polem wartosc skupuje się
+    # za procent wartości; zwykłe rzeczy z Minecrafta po cenie z pola skup.
     oferty:
       - {przedmiot: bread, ilosc: 8, kupno: 40, skup: 10}
       - {przedmiot: cooked_beef, ilosc: 8, kupno: 80, skup: 20}
@@ -312,7 +313,7 @@ czarny-rynek:
   ile: 4
   odswiezanie-godzin: 3
   lista:
-    - {przedmiot: "ag:ak47", ilosc: 1, cena: 12000, sztuk: 1}
+    - {przedmiot: "ag:ak47", ilosc: 1, cena: 30000, sztuk: 1}
     - {przedmiot: "ag:remington", ilosc: 1, cena: 5000, sztuk: 2}
     - {przedmiot: "axon:body_smg", ilosc: 1, cena: 4000, sztuk: 1}
     - {przedmiot: "axon:hqm", ilosc: 1, cena: 3000, sztuk: 2}
@@ -1482,8 +1483,9 @@ potwory:
       maks: 6
 
 # Wersja poprawek balansu, które plugin raz nanosi na config.yml serwera (config/BalanceMigration). Nie zmieniaj ręcznie.
-balans-wersja: 3
+balans-wersja: 4
 
-# Skup w sklepach (oaza i sklepy w strukturach): handlarz płaci tyle procent wartości towaru.
-# Wartość to cena kupna, a przy towarach tylko do skupu pole "wartosc". 0 = skup z pola "skup" jak dawniej.
+# Skup naszych przedmiotów (axon:, ag:, wpisy z polem "wartosc") w sklepach oazy i struktur: handlarz płaci
+# tyle procent wartości (pola "wartosc", a bez niego ceny kupna). Zwykłe rzeczy z Minecrafta skupuje po cenie
+# z pola "skup". 0 = wszystko z pola "skup" jak dawniej.
 skup-procent: 50
