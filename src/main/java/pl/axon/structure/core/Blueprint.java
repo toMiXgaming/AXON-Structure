@@ -232,6 +232,12 @@ public final class Blueprint {
         stations.add(new StationSpec(pos, facing, type));
     }
 
+    /** Usuwa stanowisko z kratki. @return czy coś usunięto */
+    public boolean removeStation(int x, int y, int z) {
+        Pos pos = new Pos(x, y, z);
+        return stations.removeIf(s -> s.pos().equals(pos));
+    }
+
     public List<StationSpec> stations() {
         return stations;
     }

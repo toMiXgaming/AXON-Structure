@@ -26,7 +26,7 @@ import java.util.Map;
 public final class StrukturyCommand implements CommandExecutor, TabCompleter {
 
     private static final List<String> SUBCOMMANDS =
-            List.of("lista", "wklej", "generuj", "cofnij", "odswiez", "meble", "najblizsza", "usun", "klasy", "tiery", "pojemniki", "pojemnik", "zrzut", "oaza", "zycie", "wrak", "przeladuj", "pomoc");
+            List.of("lista", "wklej", "generuj", "cofnij", "odswiez", "meble", "najblizsza", "usun", "klasy", "tiery", "pojemniki", "pojemnik", "zrzut", "oaza", "zycie", "wrak", "recykler", "przeladuj", "pomoc");
     /** Odległość (w blokach) między graczem a frontem struktury przy {@code wklej}. */
     private static final int FRONT_DISTANCE = 3;
 
@@ -66,6 +66,7 @@ public final class StrukturyCommand implements CommandExecutor, TabCompleter {
                 }
             }
             case "wrak" -> wreck(sender, label, args);
+            case "recykler" -> recycler(sender, label, args);
             case "przeladuj" -> {
                 plugin.reload();
                 sender.sendMessage("§aPrzeładowano: " + plugin.library().all().size() + " struktur, "
@@ -97,6 +98,8 @@ public final class StrukturyCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage("§e/" + label + " zycie §7– żyły rudy w kopalni, zwierzęta, odgłosy i czy loot jest pusty");
         sender.sendMessage("§e/" + label + " wrak [model|wyczysc] §7– stawia wrak pojazdu PRL przed tobą "
                 + "(bez argumentu losuje; §fwyczysc§7 usuwa wszystkie wraki w świecie)");
+        sender.sendMessage("§e/" + label + " recykler [usun] §7– patrz na blok w strukturze: recykler stanie w tym miejscu "
+                + "w każdej kopii tej struktury (zapis w pliku struktury); §fusun§7 zdejmuje go z pliku");
         sender.sendMessage("§e/" + label + " przeladuj §7– wczytuje config i pliki struktur od nowa");
         sender.sendMessage("§7Z konsoli: §ewklej <nazwa> <świat> <x> <y> <z> [obrót 0-3]§7, "
                 + "§egeneruj <nazwa> <świat> <x> <z> [obrót 0-3]");
@@ -342,6 +345,67 @@ public final class StrukturyCommand implements CommandExecutor, TabCompleter {
     }
 
     private static final int FORGET_DISTANCE = 64;
+
+    /**
+     * {@code recykler [usun]}: dopisuje recykler (stanowisko AxonItems) do pliku struktury w bloku, na który patrzy
+     * admin, i stawia go od razu we wszystkich kopiach tej struktury. Front recyklera patrzy na admina.
+     */
+    private void recycler(CommandSender sender, String label, String[] args) {
+        StructureInstance instance = nearestTo(sender);
+        if (instance == null) {
+            return;
+        }
+        Player player = (Player) sender;
+        org.bukkit.block.Block target = player.getTargetBlockExact(6);
+        if (target == null) {
+            sender.sendMessage("§cPopatrz na blok (do 6 kratek), w którym ma stać recykler.");
+            return;
+        }
+        Blueprint bp = plugin.library().get(instance.structureId());
+        if (bp == null) {
+            sender.sendMessage("§cNie ma pliku struktury §e" + instance.structureId() + "§c.");
+            return;
+        }
+        Placement placement = instance.placement();
+        int back = (4 - placement.steps()) % 4;
+        int[] local = Rotation.rotate(target.getX() - placement.originX(), target.getZ() - placement.originZ(), back);
+        int ly = target.getY() - placement.originY();
+        if (local[0] < 0 || local[1] < 0 || ly < 0 || local[0] >= bp.width() || ly >= bp.height() || local[1] >= bp.depth()) {
+            sender.sendMessage("§cTen blok nie należy do struktury §e" + bp.id() + "§c.");
+            return;
+        }
+        boolean remove = args.length >= 2 && args[1].equalsIgnoreCase("usun");
+        if (remove) {
+            if (!bp.removeStation(local[0], ly, local[1])) {
+                sender.sendMessage("§cW tym bloku nie ma stanowiska z pliku struktury.");
+                return;
+            }
+            if (plugin.library().save(bp)) {
+                sender.sendMessage("§aRecykler usunięty z pliku §e" + bp.id() + "§a. Stojące już recyklery rozbierz ręcznie.");
+            }
+            return;
+        }
+        String worldFacing = player.getFacing().getOppositeFace().name().toLowerCase(Locale.ROOT);
+        bp.station(local[0], ly, local[1], Rotation.rotateFacing(worldFacing, back), "recykler");
+        if (!plugin.library().save(bp)) {
+            sender.sendMessage("§cNie udało się zapisać pliku struktury (szczegóły w konsoli).");
+            return;
+        }
+        int placed = 0;
+        int copies = 0;
+        for (StructureInstance other : plugin.store().all()) {
+            if (!other.structureId().equalsIgnoreCase(bp.id())) continue;
+            copies++;
+            Placement op = other.placement();
+            int[] w = op.toWorld(local[0], ly, local[1]);
+            if (pl.axon.structure.loot.AxonItemsBridge.registerStation(op.world(), w[0], w[1], w[2], "recykler",
+                    op.rotateFacing(Rotation.rotateFacing(worldFacing, back)))) {
+                placed++;
+            }
+        }
+        sender.sendMessage("§aRecykler dopisany do struktury §e" + bp.id() + "§a. Stoi teraz w §f" + placed + "/" + copies
+                + "§a kopiach, a nowe kopie dostaną go same.");
+    }
 
     private StructureInstance nearestTo(CommandSender sender) {
         if (!(sender instanceof Player player)) {
