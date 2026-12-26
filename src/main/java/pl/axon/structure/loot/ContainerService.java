@@ -216,6 +216,7 @@ public final class ContainerService implements Listener {
         data.set("hp", spot.hp);
         data.set("rozbito", spot.brokenAt);
         data.set("blokada", spot.lockedUntil);
+        data.set("hqm", spot.hqm);
         if (spot.inventory != null) {
             data.set("sloty", java.util.Arrays.asList(spot.inventory.getContents()));
         }
@@ -239,6 +240,7 @@ public final class ContainerService implements Listener {
         spot.hp = data.getDouble("hp");
         spot.brokenAt = data.getLong("rozbito");
         spot.lockedUntil = data.getLong("blokada");
+        spot.hqm = data.getInt("hqm");
         if (data.isList("sloty")) {
             spot.inventory = newInventory(spot);
             var items = data.getList("sloty");
@@ -438,6 +440,7 @@ public final class ContainerService implements Listener {
         spot.hp = crate.container().hp();
         spot.hpShownUntil = 0;
         spot.emptiedAt = 0;
+        spot.hqm = 0;
         spot.lockedUntil = CrateLockMath.unlockAt(System.currentTimeMillis(), crate.container().lockMinutes());
         spot.state = crate.container().breakable() ? ContainerSpot.State.INTACT : ContainerSpot.State.CLOSED;
         snapshot(spot);
@@ -446,6 +449,23 @@ public final class ContainerService implements Listener {
     private long respawnOf(CrateClass crate) {
         long own = crate == null ? -1 : crate.container().respawnMillis();
         return RespawnScaling.scale(own > 0 ? own : settings.respawnMillis());
+    }
+
+    private void fill(ContainerSpot spot) {
+        spot.crate.fill(spot.inventory, random, tierOf(spot), spot.hqm);
+        spot.hqm = 0;
+    }
+
+    /**
+     * HQM na Rzut struktury ({@code tiery.poziomy.N.hqm-na-rzut}): po sztuce do losowych, jeszcze nieprzeszukanych
+     * pojemników tej struktury. Wcześniej przydzielone, a nieznalezione, znika.
+     */
+    void assignHqm(String owner, int amount) {
+        List<ContainerSpot> own = spots.values().stream().filter(spot -> owner.equals(spot.owner)).toList();
+        for (ContainerSpot spot : HqmShare.share(own, spot -> spot.visible() && spot.inventory == null,
+                (spot, pieces) -> spot.hqm = pieces, amount, random)) {
+            snapshot(spot);
+        }
     }
 
     /** Losuje pojemnik w pustym miejscu. {@code force} pomija sprawdzanie graczy obok. */
@@ -934,7 +954,7 @@ public final class ContainerService implements Listener {
         removeHpBar(spot);
         spot.inventory = newInventory(spot);
         if (!crates.emptyLoot()) {
-            spot.crate.fill(spot.inventory, random, tierOf(spot)); // loot losuje się w chwili rozbicia
+            fill(spot); // loot losuje się w chwili rozbicia
             record(player, spot);
         }
         snapshot(spot);
@@ -1058,7 +1078,7 @@ public final class ContainerService implements Listener {
                 if (spot.inventory == null) {
                     spot.inventory = newInventory(spot);
                     if (!crates.emptyLoot()) {
-                        spot.crate.fill(spot.inventory, random, tierOf(spot)); // przy pierwszym otwarciu, nie da się podejrzeć z daleka
+                        fill(spot); // przy pierwszym otwarciu, nie da się podejrzeć z daleka
                         record(player, spot);
                     }
                 }

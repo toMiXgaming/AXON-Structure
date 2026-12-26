@@ -485,6 +485,11 @@ public final class StrukturyCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage(tier.label() + " §7(" + tier.level() + "): ilość ×§f"
                     + String.format(Locale.ROOT, "%.2f", tier.amount()) + "§7, dodatków §f" + tier.extras().size()
                     + "§7, struktury: §f" + (structures.isEmpty() ? "–" : String.join(", ", structures)));
+            if (tier.hqmPerStructure()) {
+                sender.sendMessage("  §7HQM na Rzut struktury: §f" + tier.hqm().entrySet().stream()
+                        .map(e -> String.format(Locale.ROOT, "%.0f%% na %d", e.getValue(), e.getKey()))
+                        .collect(java.util.stream.Collectors.joining(", ")));
+            }
             if (!upgrades.isEmpty()) {
                 sender.sendMessage("  §7ulepszenia: §f" + upgrades.substring(0, upgrades.length() - 2));
             }

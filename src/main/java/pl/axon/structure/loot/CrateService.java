@@ -283,6 +283,10 @@ public final class CrateService {
                 placed++;
             }
         }
+        TierConfig.Tier tier = tierOf(instance);
+        if (containers != null && tier.hqmPerStructure()) {
+            containers.assignHqm(instance.id(), settings.emptyLoot() ? 0 : tier.rollHqm(random));
+        }
         instance.lastRefresh(System.currentTimeMillis());
         return placed;
     }

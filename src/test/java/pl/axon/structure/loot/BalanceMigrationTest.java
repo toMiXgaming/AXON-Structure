@@ -55,9 +55,9 @@ class BalanceMigrationTest {
         assertTrue(weapons.contains("axon:repair_kit"));
         assertTrue(weapons.contains("tabela:amunicja_broni"));
 
-        // wersja 1 daje dzień 5, wersja 2 zdejmuje próg i obniża szansę 3 → 2
-        assertNull(c.getMapList("tiery.poziomy.3.dodatki").get(0).get("od-dnia"));
-        assertEquals("2", String.valueOf(c.getMapList("tiery.poziomy.3.dodatki").get(0).get("szansa")));
+        // wersja 5 zabiera HQM z dodatków: liczy się na cały Rzut struktury
+        assertTrue(c.getMapList("tiery.poziomy.3.dodatki").isEmpty());
+        assertEquals(60, c.getInt("tiery.poziomy.3.hqm-na-rzut.3"));
 
         List<String> market = c.getMapList("czarny-rynek.lista").stream().map(BalanceMigrationTest::item).toList();
         assertFalse(market.contains("tnt"));
@@ -99,6 +99,33 @@ class BalanceMigrationTest {
         assertEquals("2", String.valueOf(loot.get(1).get("szansa")));
         assertNull(c.getMapList("oaza.zlecenia.lista").get(0).get("od-dnia"));
         assertFalse(BalanceMigration.apply(c));
+    }
+
+    @Test
+    void wersja5UstawiaHqmNaRzutIZostawiaWlasneUstawienia() throws InvalidConfigurationException {
+        YamlConfiguration c = new YamlConfiguration();
+        c.loadFromString("""
+                balans-wersja: 4
+                tiery:
+                  poziomy:
+                    '1':
+                      hqm-na-rzut: {2: 100}
+                    '2':
+                      dodatki:
+                        - {przedmiot: "axon:gears", ilosc: "1", szansa: 6}
+                    '3':
+                      dodatki:
+                        - {przedmiot: "axon:hqm", ilosc: "1", szansa: 2}
+                        - {przedmiot: "axon:body_rifle", ilosc: "1", szansa: 1}
+                """);
+        assertTrue(BalanceMigration.apply(c));
+        assertEquals(100, c.getInt("tiery.poziomy.1.hqm-na-rzut.2"));
+        assertFalse(c.isSet("tiery.poziomy.1.hqm-na-rzut.1"), "własne ustawienie admina zostaje");
+        assertEquals(40, c.getInt("tiery.poziomy.2.hqm-na-rzut.2"));
+        assertEquals(20, c.getInt("tiery.poziomy.3.hqm-na-rzut.4"));
+        assertEquals(1, c.getMapList("tiery.poziomy.2.dodatki").size());
+        assertEquals(List.of("axon:body_rifle"),
+                c.getMapList("tiery.poziomy.3.dodatki").stream().map(BalanceMigrationTest::item).toList());
     }
 
     @Test

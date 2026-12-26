@@ -30,9 +30,11 @@ public final class TierConfig {
      * @param amount   mnożnik liczby sztuk w stosach; ułamek dolosowuje sztukę, pojedyncze przedmioty bez zmian
      * @param upgrades klasa z puli → (lepsza klasa → szansa w procentach); losowane raz, najwyżej jedno ulepszenie
      * @param extras   dodatkowe pozycje lootu losowane w każdym pojemniku tej struktury (każda z własną szansą)
+     * @param hqm      HQM na cały Rzut struktury: ile sztuk → szansa w procentach (reszta do 100 to brak). Gdy
+     *                 niepuste, HQM z tabel i dodatków znika z pojemników, więc struktura ma go dokładnie tyle
      */
     public record Tier(int level, String name, double amount, Map<String, LinkedHashMap<String, Double>> upgrades,
-                       List<CrateClass.LootEntry> extras) {
+                       List<CrateClass.LootEntry> extras, Map<Integer, Double> hqm) {
 
         /** Bez tieru: loot jak w klasie. */
         public static final Tier NONE = new Tier(0, "", 1.0, Map.of(), List.of());
@@ -41,6 +43,29 @@ public final class TierConfig {
             amount = Math.max(0.0, amount);
             upgrades = Collections.unmodifiableMap(new LinkedHashMap<>(upgrades));
             extras = List.copyOf(extras);
+            hqm = Collections.unmodifiableMap(new TreeMap<>(hqm));
+        }
+
+        public Tier(int level, String name, double amount, Map<String, LinkedHashMap<String, Double>> upgrades,
+                    List<CrateClass.LootEntry> extras) {
+            this(level, name, amount, upgrades, extras, Map.of());
+        }
+
+        /** Czy HQM tej struktury liczy się na cały Rzut ({@code hqm-na-rzut}), a nie z pojemników. */
+        public boolean hqmPerStructure() {
+            return !hqm.isEmpty();
+        }
+
+        /** Ile HQM dostaje struktura w tym Rzucie (0, gdy nic nie wypadło albo tier nie ma {@code hqm-na-rzut}). */
+        public int rollHqm(Random random) {
+            double roll = random.nextDouble() * 100.0;
+            for (Map.Entry<Integer, Double> option : hqm.entrySet()) {
+                roll -= option.getValue();
+                if (roll < 0) {
+                    return option.getKey();
+                }
+            }
+            return 0;
         }
 
         /** Klasa po ulepszeniu albo ta sama, gdy nic nie wypadło (wynik może być null tylko, gdy wejście jest null). */
@@ -81,7 +106,12 @@ public final class TierConfig {
 
         /** Ten sam tier bez dodatków (loot zabitych strażników: tylko więcej sztuk). */
         public Tier withoutExtras() {
-            return extras.isEmpty() ? this : new Tier(level, name, amount, upgrades, List.of());
+            return extras.isEmpty() && hqm.isEmpty() ? this : new Tier(level, name, amount, upgrades, List.of());
+        }
+
+        /** Ten sam tier bez HQM na Rzut (pojemniki przy drogach: HQM z tabel zostaje, jak był). */
+        public Tier withoutHqmPerStructure() {
+            return hqm.isEmpty() ? this : new Tier(level, name, amount, upgrades, extras);
         }
 
         /** Nazwa do komunikatów: z configu albo „Tier N”. */
@@ -120,9 +150,9 @@ public final class TierConfig {
         return level(structures.getOrDefault(structureId.toLowerCase(Locale.ROOT), defaultLevel));
     }
 
-    /** Tier pojemników przy drogach z AxonMapGenerator. */
+    /** Tier pojemników przy drogach z AxonMapGenerator (bez HQM na Rzut, bo droga to nie struktura). */
     public Tier roadside() {
-        return level(roadsideLevel);
+        return level(roadsideLevel).withoutHqmPerStructure();
     }
 
     /** Poziom o numerze; nieznany albo 0 = {@link Tier#NONE}. */
@@ -253,7 +283,37 @@ public final class TierConfig {
         }
         List<CrateClass.LootEntry> extras = new ArrayList<>(
                 LootConfig.parseEntries(where + ".dodatki", section.getMapList("dodatki"), logger));
-        return new Tier(level, name, amount, upgrades, extras);
+        return new Tier(level, name, amount, upgrades, extras, parseHqm(where, section, logger));
+    }
+
+    private static Map<Integer, Double> parseHqm(String where, ConfigurationSection section, Logger logger) {
+        Map<Integer, Double> chances = new TreeMap<>();
+        ConfigurationSection hqm = section.getConfigurationSection("hqm-na-rzut");
+        if (hqm == null) {
+            return chances;
+        }
+        double total = 0;
+        for (String key : hqm.getKeys(false)) {
+            int pieces;
+            try {
+                pieces = Integer.parseInt(key.trim());
+            } catch (NumberFormatException e) {
+                logger.warning(where + ".hqm-na-rzut: '" + key + "' to nie liczba sztuk, pomijam");
+                continue;
+            }
+            double chance = hqm.getDouble(key);
+            if (pieces <= 0 || chance <= 0) {
+                continue;
+            }
+            chances.put(pieces, chance);
+            total += chance;
+        }
+        if (total > 100) {
+            logger.warning(where + ".hqm-na-rzut: szanse sumują się do " + total + "% – skaluję do 100%");
+            double factor = 100.0 / total;
+            chances.replaceAll((pieces, chance) -> chance * factor);
+        }
+        return chances;
     }
 
     /** Czy klasę {@code from} da się zamienić w {@code to} w tym samym miejscu. */

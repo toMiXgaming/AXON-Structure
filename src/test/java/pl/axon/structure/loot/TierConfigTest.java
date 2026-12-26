@@ -156,6 +156,18 @@ class TierConfigTest {
     }
 
     @Test
+    void hqmNaRzutLosujeZPodanymiSzansami() {
+        TierConfig.Tier tier = new TierConfig.Tier(1, "", 1.0, Map.of(), List.of(), Map.of(1, 40.0));
+        Random random = new Random(7);
+        int[] seen = new int[2];
+        for (int i = 0; i < 100_000; i++) {
+            seen[tier.rollHqm(random)]++;
+        }
+        assertEquals(0.4, seen[1] / 100_000.0, 0.01);
+        assertEquals(0, TierConfig.Tier.NONE.rollHqm(random));
+    }
+
+    @Test
     void domyslnyConfigZJaraMaPoprawneTiery() throws Exception {
         YamlConfiguration config = new YamlConfiguration();
         try (var in = getClass().getResourceAsStream("/config.yml")) {
@@ -187,7 +199,11 @@ class TierConfigTest {
         TierConfig.Tier top = tiers.level(3);
         assertTrue(top.upgrades().get("rzadka-skrzynia").containsKey("skrzynia-wojskowa"));
         assertTrue(top.extras().stream().anyMatch(e -> "body_rifle".equals(e.axonId()) && e.fromDay() == 0));
-        assertTrue(top.extras().stream().anyMatch(e -> "hqm".equals(e.axonId()) && e.fromDay() == 0));
+        assertTrue(top.extras().stream().noneMatch(e -> "hqm".equals(e.axonId())));
+        assertEquals(Map.of(1, 40.0), tiers.level(1).hqm());
+        assertEquals(Map.of(1, 60.0, 2, 40.0), tiers.level(2).hqm());
+        assertEquals(Map.of(2, 20.0, 3, 60.0, 4, 20.0), top.hqm());
+        assertFalse(tiers.roadside().hqmPerStructure(), "droga to nie struktura");
         for (TierConfig.Tier tier : tiers.levels().values()) {
             tier.upgrades().forEach((from, to) -> to.keySet().forEach(target ->
                     assertTrue(loot.classes().containsKey(target), from + " -> " + target)));
