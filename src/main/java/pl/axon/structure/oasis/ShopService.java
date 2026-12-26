@@ -8,6 +8,7 @@ import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.logging.Logger;
 
@@ -40,7 +41,7 @@ final class ShopService {
             return;
         }
         title = section.getString("nazwa", "&6Sklep");
-        // skup-procent (główny klucz configu): skup = tyle procent wartości (kupna albo pola "wartosc")
+        // skup-procent (główny klucz configu): dla naszych rzeczy i wpisów z "wartosc", zob. sellFor
         int percent = section.getRoot() == null ? 0 : Math.max(0, Math.min(100, section.getRoot().getInt("skup-procent", 0)));
         for (Map<?, ?> map : section.getMapList("oferty")) {
             String spec = String.valueOf(map.get("przedmiot"));
@@ -52,12 +53,7 @@ final class ShopService {
                 continue;
             }
             double buy = number(map.get("kupno"), 0).doubleValue();
-            double sell = number(map.get("skup"), 0).doubleValue();
-            double value = number(map.get("wartosc"), buy).doubleValue();
-            if (percent > 0 && value > 0) {
-                sell = sellPrice(value, percent);
-            }
-            offers.add(new Offer(spec, item, amount, buy, sell));
+            offers.add(new Offer(spec, item, amount, buy, sellFor(map, percent)));
             if (offers.size() >= 45) {
                 break;
             }
@@ -67,6 +63,21 @@ final class ShopService {
     /** Cena skupu: {@code percent} procent wartości, w dół do pełnych monet (minimum 1). */
     static double sellPrice(double value, int percent) {
         return Math.max(1, Math.floor(value * percent / 100.0));
+    }
+
+    /**
+     * Cena skupu oferty. {@code skup-procent} dotyczy naszych przedmiotów (axon:, ag:) i wpisów z polem
+     * {@code wartosc}; zwykłe rzeczy z Minecrafta mają własną cenę z pola {@code skup}.
+     */
+    static double sellFor(Map<?, ?> map, int percent) {
+        String spec = String.valueOf(map.get("przedmiot")).trim().toLowerCase(Locale.ROOT);
+        double sell = number(map.get("skup"), 0).doubleValue();
+        boolean own = spec.startsWith("axon:") || pl.axon.structure.util.AxonGunsItems.isGunSpec(spec);
+        if (percent <= 0 || !(own || map.containsKey("wartosc"))) {
+            return sell;
+        }
+        double value = number(map.get("wartosc"), number(map.get("kupno"), 0)).doubleValue();
+        return value > 0 ? sellPrice(value, percent) : sell;
     }
 
     String title() {
