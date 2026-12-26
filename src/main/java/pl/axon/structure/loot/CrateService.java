@@ -159,7 +159,7 @@ public final class CrateService {
             if (usesNpcRotation(instance.id())) continue;
             boolean farm = instance.farmCycle();
             if (farm ? instance.renewalDue == 0 || now < instance.renewalDue
-                    : now - instance.lastRefresh() < settings.intervalMillis()) {
+                    : now - instance.lastRefresh() < RespawnScaling.scale(settings.intervalMillis())) {
                 continue;
             }
             World world = Bukkit.getWorld(instance.world());

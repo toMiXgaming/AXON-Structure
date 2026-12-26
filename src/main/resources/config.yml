@@ -499,6 +499,16 @@ statystyki:
 #  axon:legion_kamizelka; lista: /axonarmor list); bez nich te pozycje są pomijane. W sklepach (oasis) też działa axon:<id>.
 #  Gdy loot.puste: true, pojemniki stoją i dają się rozbić, ale są puste.
 # ------------------------------------------------------------
+# Krótsze odnawianie lootu przy dużej liczbie graczy online (skrzynie, beczki i losowanie skrzyń w strukturach).
+# Liczy się najwyższy osiągnięty próg: przy 50+ graczach czas jest krótszy o 45%, nie o 35% + 45%.
+odnawianie-przy-graczach:
+  wlaczone: true
+  progi:
+    - {od-graczy: 35, krocej-o-procent: 35}
+    - {od-graczy: 50, krocej-o-procent: 45}
+    - {od-graczy: 65, krocej-o-procent: 55}
+    - {od-graczy: 80, krocej-o-procent: 60}
+
 pojemniki:
   # Po ilu minutach pojemnik wraca (beczka: od rozbicia, skrzynia: od opróżnienia). Klasa może mieć własne odnowienie-minut.
   odnowienie-minut: 10

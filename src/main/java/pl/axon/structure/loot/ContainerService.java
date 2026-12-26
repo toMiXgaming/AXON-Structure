@@ -445,7 +445,7 @@ public final class ContainerService implements Listener {
 
     private long respawnOf(CrateClass crate) {
         long own = crate == null ? -1 : crate.container().respawnMillis();
-        return own > 0 ? own : settings.respawnMillis();
+        return RespawnScaling.scale(own > 0 ? own : settings.respawnMillis());
     }
 
     /** Losuje pojemnik w pustym miejscu. {@code force} pomija sprawdzanie graczy obok. */
@@ -457,7 +457,7 @@ public final class ContainerService implements Listener {
         if (crate == null) {
             spot.state = ContainerSpot.State.WAITING;
             spot.crate = null;
-            spot.respawnAt = usesStructureRotation(spot) ? Long.MAX_VALUE : now + settings.respawnMillis();
+            spot.respawnAt = usesStructureRotation(spot) ? Long.MAX_VALUE : now + RespawnScaling.scale(settings.respawnMillis());
             snapshot(spot); // wypadło „brak”: spróbujemy przy następnym odnowieniu
             return;
         }
@@ -496,7 +496,7 @@ public final class ContainerService implements Listener {
                 case WAITING -> {
                     boolean sharedRotation = usesStructureRotation(spot);
                     if (!sharedRotation && spot.respawnAt == Long.MAX_VALUE) {
-                        spot.respawnAt = now + settings.respawnMillis();
+                        spot.respawnAt = now + RespawnScaling.scale(settings.respawnMillis());
                     }
                     if (now >= spot.respawnAt && (!sharedRotation || spot.respawnAt == 0)) {
                         respawn(spot, now, spot.respawnAt == 0, spot.respawnAt != 0);

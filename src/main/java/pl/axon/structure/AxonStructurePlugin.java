@@ -293,6 +293,7 @@ public final class AxonStructurePlugin extends JavaPlugin {
                 config.getBoolean("odswiezanie.zastepuj-pelne", false),
                 config.getBoolean("loot.puste", false)));
 
+        pl.axon.structure.loot.RespawnScaling.configure(config, () -> org.bukkit.Bukkit.getOnlinePlayers().size());
         containers.configure(new ContainerService.Settings(
                 Math.max(1, config.getLong("pojemniki.odnowienie-minut", 10)) * 60_000L,
                 Math.max(1, config.getLong("pojemniki.rozbita-znika-po-minutach", 5)) * 60_000L,
