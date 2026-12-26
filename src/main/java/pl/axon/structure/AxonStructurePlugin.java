@@ -63,6 +63,11 @@ public final class AxonStructurePlugin extends JavaPlugin {
     public void onEnable() {
         new Furniture(this);
         saveDefaultConfig();
+        if (pl.axon.structure.config.BalanceMigration.apply(getConfig())) {
+            saveConfig();
+            getLogger().info("config.yml: poprawki balansu do wersji " + pl.axon.structure.config.BalanceMigration.CURRENT
+                    + " (skrzynka medyczna, skrzynia broni, HQM od dnia 5, towar pasera).");
+        }
         library = new StructureLibrary(new File(getDataFolder(), "struktury"), getLogger());
         store = new InstanceStore(new File(getDataFolder(), "dane.yml"), getLogger());
         crates = new CrateService(this, library, store);
