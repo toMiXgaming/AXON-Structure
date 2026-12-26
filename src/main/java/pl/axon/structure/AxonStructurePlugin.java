@@ -247,6 +247,55 @@ public final class AxonStructurePlugin extends JavaPlugin {
         return changed;
     }
 
+    /**
+     * Dopisuje recyklery do plików struktur z {@code recyklery.struktury} i stawia je w już postawionych kopiach.
+     * Stawianie idzie tick później, gdy AxonItems na pewno jest już włączony.
+     */
+    private void placeAutoRecyclers(FileConfiguration config) {
+        Map<String, Integer> targets = pl.axon.structure.world.AutoRecyclers.targets(config);
+        List<String> changed = new java.util.ArrayList<>();
+        for (Map.Entry<String, Integer> target : targets.entrySet()) {
+            pl.axon.structure.core.Blueprint bp = library.get(target.getKey());
+            if (bp == null) continue;
+            var added = pl.axon.structure.world.AutoRecyclers.ensure(bp, target.getValue());
+            if (added.isEmpty()) {
+                long have = bp.stations().stream()
+                        .filter(st -> pl.axon.structure.world.AutoRecyclers.TYPE.equalsIgnoreCase(st.type())).count();
+                if (have < target.getValue()) {
+                    getLogger().warning("Recykler: brak dobrego miejsca w strukturze " + bp.id()
+                            + " (jest " + have + "/" + target.getValue() + "). Postaw go komendą /struktury recykler.");
+                }
+                continue;
+            }
+            if (library.save(bp)) {
+                changed.add(bp.id());
+                for (var spot : added) {
+                    getLogger().info("Recykler w strukturze " + bp.id() + ": " + spot.x() + " " + spot.y() + " "
+                            + spot.z() + " (front " + spot.facing() + ")");
+                }
+            }
+        }
+        if (changed.isEmpty()) return;
+        getServer().getScheduler().runTask(this, () -> {
+            int placed = 0;
+            for (pl.axon.structure.core.StructureInstance instance : store.all()) {
+                if (!changed.contains(instance.structureId())) continue;
+                pl.axon.structure.core.Blueprint bp = library.get(instance.structureId());
+                if (bp == null) continue;
+                var p = instance.placement();
+                for (var station : bp.stations()) {
+                    if (!pl.axon.structure.world.AutoRecyclers.TYPE.equalsIgnoreCase(station.type())) continue;
+                    int[] w = p.toWorld(station.pos().x(), station.pos().y(), station.pos().z());
+                    if (pl.axon.structure.loot.AxonItemsBridge.registerStation(p.world(), w[0], w[1], w[2],
+                            station.type(), p.rotateFacing(station.facing()))) {
+                        placed++;
+                    }
+                }
+            }
+            getLogger().info("Recyklery: dopisane do " + changed + ", postawione w " + placed + " miejscach na mapie.");
+        });
+    }
+
     /** Wczytuje config.yml i pliki struktur od nowa. */
     public void reload() {
         reloadConfig();
@@ -260,6 +309,7 @@ public final class AxonStructurePlugin extends JavaPlugin {
         if (removed) saveConfig();
         addMissingDefaults(config);
         library.reload();
+        placeAutoRecyclers(config);
 
         // przed ochroną: regiony WorldGuard kopalni zależą od tego, czy żyły rudy są włączone
         configureVeins(config);

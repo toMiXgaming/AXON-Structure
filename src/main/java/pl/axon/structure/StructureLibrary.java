@@ -46,20 +46,52 @@ public final class StructureLibrary {
         templates = Collections.unmodifiableMap(snapshot);
     }
 
-    /** Zapisuje strukturę z powrotem do pliku, z którego ją wczytano. @return czy się udało */
+    /**
+     * Zapisuje sekcję {@code stanowiska:} struktury w jej pliku. Reszta pliku zostaje słowo w słowo
+     * (bloki, skrzynie, nagłówek), podmieniamy tylko tę jedną sekcję.
+     *
+     * @return czy się udało
+     */
     public boolean save(Blueprint bp) {
         File file = files.get(bp.id().toLowerCase(Locale.ROOT));
-        if (file == null) {
-            file = new File(folder, bp.id() + StructureFile.EXTENSION);
+        if (file == null || !file.isFile()) {
+            logger.warning("Nie znam pliku struktury " + bp.id() + ", stanowiska nie zostały zapisane.");
+            return false;
         }
-        try (java.io.Writer writer = Files.newBufferedWriter(file.toPath(), StandardCharsets.UTF_8)) {
-            StructureFile.write(bp, writer);
-            files.put(bp.id().toLowerCase(Locale.ROOT), file);
+        try {
+            java.util.List<String> lines = Files.readAllLines(file.toPath(), StandardCharsets.UTF_8);
+            java.nio.file.Path backup = file.toPath().resolveSibling(file.getName() + ".bak");
+            if (!Files.exists(backup)) {
+                Files.copy(file.toPath(), backup);
+            }
+            Files.write(file.toPath(), withStations(lines, bp.stations()), StandardCharsets.UTF_8);
             return true;
         } catch (IOException e) {
             logger.severe("Nie udało się zapisać " + file.getName() + ": " + e);
             return false;
         }
+    }
+
+    /** Plik z podmienioną sekcją {@code stanowiska:} (bez sekcji, gdy lista jest pusta). */
+    static java.util.List<String> withStations(java.util.List<String> lines, java.util.List<Blueprint.StationSpec> stations) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        boolean skipping = false;
+        for (String line : lines) {
+            boolean header = line.endsWith(":") && !line.contains(" ") && !line.startsWith("#");
+            if (header) {
+                skipping = line.equals("stanowiska:");
+                if (skipping) continue;
+            }
+            if (!skipping) out.add(line);
+        }
+        if (!stations.isEmpty()) {
+            out.add("stanowiska:");
+            for (Blueprint.StationSpec station : stations) {
+                out.add(station.pos().x() + " " + station.pos().y() + " " + station.pos().z() + " "
+                        + station.facing() + " " + station.type());
+            }
+        }
+        return out;
     }
 
     private void loadFiles() {

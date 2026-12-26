@@ -298,6 +298,25 @@ czarny-rynek:
     - {przedmiot: "axon:silencer", ilosc: 1, cena: 4000, sztuk: 1}
     - {przedmiot: "axon:scope", ilosc: 1, cena: 4000, sztuk: 1}
 
+# Recyklery w strukturach (jak w Ruście: tylko w monumentach, gracz ich nie zbuduje).
+# Przy starcie plugin sam znajduje miejsce (parter, pod dachem, przy ścianie, z dala od skrzyń), zapisuje je
+# w pliku struktury i stawia recykler w każdej kopii. Struktura z wystarczającą liczbą recyklerów zostaje bez zmian.
+# Ręcznie: /struktury recykler (patrzysz na blok) i /struktury recykler usun.
+recyklery:
+  automatycznie: true
+  # id struktury -> ile recyklerów
+  struktury:
+    zajezdnia: 1
+    kombinat: 1
+    szpital: 1
+    kopalnia: 1
+    elektrownia: 1
+    czarny-rynek: 1
+    galeria: 2
+    jednostka: 2
+    zaklad-karny: 2
+    oaza: 1
+
 stanowiska:
   # Sklepy, automaty i radia w zwykłych strukturach (poza oazą, więc PvP działa, a obrażenia zamykają ekran).
   # Otwierają się w tym samym pełnoekranowym GUI co oaza (sekcja gui:), a bez niego jako skrzynia.
