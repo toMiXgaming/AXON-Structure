@@ -66,7 +66,7 @@ public final class AxonStructurePlugin extends JavaPlugin {
         if (pl.axon.structure.config.BalanceMigration.apply(getConfig())) {
             saveConfig();
             getLogger().info("config.yml: poprawki balansu do wersji " + pl.axon.structure.config.BalanceMigration.CURRENT
-                    + " (skrzynka medyczna, skrzynia broni, HQM od dnia 5, towar pasera).");
+                    + " (loot, sklepy, paser, zlecenia).");
         }
         library = new StructureLibrary(new File(getDataFolder(), "struktury"), getLogger());
         store = new InstanceStore(new File(getDataFolder(), "dane.yml"), getLogger());
@@ -139,6 +139,10 @@ public final class AxonStructurePlugin extends JavaPlugin {
         }
         airdrops.start();
         oasis.start();
+        // Towary axon: (AxonItems, AxonArmor) i ag: (AxonGuns) powstają dopiero teraz: przy reload() z onEnable
+        // (load: STARTUP) tamte pluginy jeszcze nie działały, więc sklepy trzeba wczytać ponownie.
+        oasis.configureStations(getConfig().getConfigurationSection("stanowiska"));
+        oasis.reloadShop(getConfig().getConfigurationSection("oaza"));
         gui.start();
         veins.start();
         animals.start();

@@ -205,26 +205,51 @@ oaza:
     nazwa: "&6Sklep u Zdzicha"
     # przedmiot: nazwa z Minecrafta albo ag:<id broni AxonGuns>; ilosc: ile w jednej paczce;
     # kupno: cena dla gracza (0 = nie sprzedaje), skup: ile handlarz płaci (0 = nie skupuje). Do 45 towarów.
+    # Przy skup-procent > 0 (główny klucz configu) skup liczy się sam: procent z kupna albo z pola wartosc.
     oferty:
       - {przedmiot: bread, ilosc: 8, kupno: 40, skup: 10}
       - {przedmiot: cooked_beef, ilosc: 8, kupno: 80, skup: 20}
-      - {przedmiot: golden_apple, ilosc: 1, kupno: 400, skup: 100}
       - {przedmiot: torch, ilosc: 16, kupno: 30, skup: 0}
       - {przedmiot: oak_planks, ilosc: 32, kupno: 60, skup: 10}
       - {przedmiot: iron_ingot, ilosc: 8, kupno: 240, skup: 60}
       - {przedmiot: gold_ingot, ilosc: 4, kupno: 300, skup: 80}
-      - {przedmiot: diamond, ilosc: 1, kupno: 600, skup: 150}
-      - {przedmiot: leather_chestplate, ilosc: 1, kupno: 120, skup: 20}
-      - {przedmiot: iron_chestplate, ilosc: 1, kupno: 900, skup: 150}
-      - {przedmiot: iron_helmet, ilosc: 1, kupno: 550, skup: 90}
-      - {przedmiot: shield, ilosc: 1, kupno: 200, skup: 30}
       - {przedmiot: bow, ilosc: 1, kupno: 150, skup: 25}
       - {przedmiot: arrow, ilosc: 32, kupno: 80, skup: 10}
       - {przedmiot: crossbow, ilosc: 1, kupno: 250, skup: 40}
-      - {przedmiot: ender_pearl, ilosc: 2, kupno: 300, skup: 60}
-      - {przedmiot: experience_bottle, ilosc: 8, kupno: 200, skup: 0}
       # Bronie z AxonGuns (id jak w plugins/AxonGuns/bronie):
       # - {przedmiot: "ag:ak47", ilosc: 1, kupno: 3000, skup: 700}
+      # Pancerze (AxonArmor) poziom 1 i 2. Wyższe poziomy tylko z warsztatu i lootu.
+      - {przedmiot: "axon:tulacz_helm", ilosc: 1, kupno: 60, wartosc: 10}
+      - {przedmiot: "axon:tulacz_kamizelka", ilosc: 1, kupno: 100, wartosc: 20}
+      - {przedmiot: "axon:tulacz_ochraniacze", ilosc: 1, kupno: 80, wartosc: 14}
+      - {przedmiot: "axon:tulacz_buty", ilosc: 1, kupno: 60, wartosc: 10}
+      - {przedmiot: "axon:zlomiarz_helm", ilosc: 1, kupno: 200, wartosc: 16}
+      - {przedmiot: "axon:zlomiarz_kamizelka", ilosc: 1, kupno: 350, wartosc: 30}
+      - {przedmiot: "axon:zlomiarz_ochraniacze", ilosc: 1, kupno: 260, wartosc: 20}
+      - {przedmiot: "axon:zlomiarz_buty", ilosc: 1, kupno: 160, wartosc: 12}
+      # Skup przedmiotów AxonCore: kupno 0 (nie sprzedaje), skup = skup-procent z pola wartosc.
+      - {przedmiot: "axon:scrap", ilosc: 10, kupno: 0, wartosc: 20}
+      - {przedmiot: "axon:metal_fragments", ilosc: 10, kupno: 0, wartosc: 10}
+      - {przedmiot: "axon:steel", ilosc: 1, kupno: 0, wartosc: 20}
+      - {przedmiot: "axon:hqm", ilosc: 1, kupno: 0, wartosc: 300}
+      - {przedmiot: "axon:pipe", ilosc: 1, kupno: 0, wartosc: 30}
+      - {przedmiot: "axon:spring", ilosc: 1, kupno: 0, wartosc: 30}
+      - {przedmiot: "axon:screw", ilosc: 4, kupno: 0, wartosc: 20}
+      - {przedmiot: "axon:rivet", ilosc: 4, kupno: 0, wartosc: 20}
+      - {przedmiot: "axon:gears", ilosc: 1, kupno: 0, wartosc: 25}
+      - {przedmiot: "axon:stock", ilosc: 1, kupno: 0, wartosc: 15}
+      - {przedmiot: "axon:cloth", ilosc: 8, kupno: 0, wartosc: 30}
+      - {przedmiot: "axon:gunpowder", ilosc: 8, kupno: 0, wartosc: 40}
+      - {przedmiot: "axon:tech_notes", ilosc: 1, kupno: 0, wartosc: 60}
+      - {przedmiot: "axon:body_pistol", ilosc: 1, kupno: 0, wartosc: 300}
+      - {przedmiot: "axon:body_smg", ilosc: 1, kupno: 0, wartosc: 800}
+      - {przedmiot: "axon:body_semi", ilosc: 1, kupno: 0, wartosc: 900}
+      - {przedmiot: "axon:body_rifle", ilosc: 1, kupno: 0, wartosc: 2000}
+      - {przedmiot: "axon:body_sniper", ilosc: 1, kupno: 0, wartosc: 2000}
+      - {przedmiot: "axon:scope", ilosc: 1, kupno: 0, wartosc: 1200}
+      - {przedmiot: "axon:silencer", ilosc: 1, kupno: 0, wartosc: 1200}
+      - {przedmiot: "axon:first_aid_kit", ilosc: 1, kupno: 0, wartosc: 60}
+      - {przedmiot: "axon:military_medkit", ilosc: 1, kupno: 0, wartosc: 300}
   depozyt:
     # ile rzędów po 9 miejsc ma prywatny schowek (1-6); opłata za każde otwarcie (0 = darmowy)
     rzedy: 3
@@ -251,7 +276,7 @@ oaza:
       # HQM za trudne dostawy: raz na dobę na gracza i tylko, gdy wylosują się na tablicę
       - {przedmiot: "axon:steel", ilosc: 20, nagroda-przedmiot: "axon:hqm", nagroda-ilosc: 1}
       - {przedmiot: "axon:gears", ilosc: 12, nagroda-przedmiot: "axon:hqm", nagroda-ilosc: 1}
-      - {przedmiot: diamond, ilosc: 3, nagroda-przedmiot: "axon:hqm", nagroda-ilosc: 2}
+      - {przedmiot: diamond, ilosc: 3, nagroda-przedmiot: "axon:hqm", nagroda-ilosc: 1}
       # korpus karabinu (T3) poza zrzutami i tierem III: pełny stack stali (ok. 2 h wytopu) od dnia 10
       - {przedmiot: "axon:steel", ilosc: 64, nagroda-przedmiot: "axon:body_rifle", nagroda-ilosc: 1}
   automaty:
@@ -287,16 +312,20 @@ czarny-rynek:
   ile: 4
   odswiezanie-godzin: 3
   lista:
-    - {przedmiot: "ag:ak47", ilosc: 1, cena: 4500, sztuk: 2}
-    - {przedmiot: "ag:m4a1s", ilosc: 1, cena: 5500, sztuk: 2}
-    - {przedmiot: "ag:remington", ilosc: 1, cena: 3000, sztuk: 3}
-    - {przedmiot: golden_apple, ilosc: 4, cena: 1200, sztuk: 5}
-    - {przedmiot: ender_pearl, ilosc: 8, cena: 900, sztuk: 5}
-    - {przedmiot: "axon:hqm", ilosc: 2, cena: 3000, sztuk: 3}
-    - {przedmiot: "axon:body_smg", ilosc: 1, cena: 2500, sztuk: 2}
-    - {przedmiot: "axon:military_medkit", ilosc: 1, cena: 1500, sztuk: 3}
-    - {przedmiot: "axon:silencer", ilosc: 1, cena: 4000, sztuk: 1}
-    - {przedmiot: "axon:scope", ilosc: 1, cena: 4000, sztuk: 1}
+    - {przedmiot: "ag:ak47", ilosc: 1, cena: 12000, sztuk: 1}
+    - {przedmiot: "ag:remington", ilosc: 1, cena: 5000, sztuk: 2}
+    - {przedmiot: "axon:body_smg", ilosc: 1, cena: 4000, sztuk: 1}
+    - {przedmiot: "axon:hqm", ilosc: 1, cena: 3000, sztuk: 2}
+    - {przedmiot: "axon:military_medkit", ilosc: 1, cena: 2000, sztuk: 2}
+    - {przedmiot: "axon:pipe", ilosc: 3, cena: 1200, sztuk: 3}
+    - {przedmiot: "axon:spring", ilosc: 3, cena: 1200, sztuk: 3}
+    - {przedmiot: "axon:tech_notes", ilosc: 2, cena: 1500, sztuk: 2}
+    - {przedmiot: golden_apple, ilosc: 2, cena: 1500, sztuk: 2}
+    - {przedmiot: ender_pearl, ilosc: 2, cena: 1500, sztuk: 2}
+    - {przedmiot: "axon:silencer", ilosc: 1, cena: 6000, sztuk: 1}
+    - {przedmiot: "axon:scope", ilosc: 1, cena: 6000, sztuk: 1}
+    - {przedmiot: "axon:cien_kamizelka", ilosc: 1, cena: 3000, sztuk: 2}
+    - {przedmiot: "axon:legion_kamizelka", ilosc: 1, cena: 8000, sztuk: 1}
 
 # Recyklery w strukturach (jak w Ruście: tylko w monumentach, gracz ich nie zbuduje).
 # Przy starcie plugin sam znajduje miejsce (parter, pod dachem, przy ścianie, z dala od skrzyń), zapisuje je
@@ -372,13 +401,13 @@ stanowiska:
     galeria:
       nazwa: "&dGaleria &7– sport i turystyka"
       oferty:
-        - {przedmiot: leather_helmet, ilosc: 1, kupno: 90, skup: 15}
-        - {przedmiot: leather_chestplate, ilosc: 1, kupno: 140, skup: 20}
-        - {przedmiot: leather_boots, ilosc: 1, kupno: 80, skup: 12}
+        - {przedmiot: "axon:lowca_helm", ilosc: 1, kupno: 220, wartosc: 16}
+        - {przedmiot: "axon:lowca_kamizelka", ilosc: 1, kupno: 380, wartosc: 40}
+        - {przedmiot: "axon:lowca_ochraniacze", ilosc: 1, kupno: 280, wartosc: 30}
+        - {przedmiot: "axon:lowca_buty", ilosc: 1, kupno: 180, wartosc: 16}
         - {przedmiot: bow, ilosc: 1, kupno: 170, skup: 25}
         - {przedmiot: arrow, ilosc: 16, kupno: 50, skup: 6}
         - {przedmiot: fishing_rod, ilosc: 1, kupno: 70, skup: 10}
-        - {przedmiot: shield, ilosc: 1, kupno: 220, skup: 30}
         - {przedmiot: spyglass, ilosc: 1, kupno: 180, skup: 0}
         - {przedmiot: bundle, ilosc: 1, kupno: 120, skup: 0}
     # zajezdnia: kolejarz skupuje złom i części (tylko skup)
@@ -1383,8 +1412,8 @@ klasy:
       - {przedmiot: gold_ingot, ilosc: "2-6", szansa: 60}
       - {przedmiot: diamond, ilosc: "1-3", szansa: 35}
       - {przedmiot: golden_apple, ilosc: "1-2", szansa: 40}
-      - {przedmiot: iron_chestplate, ilosc: "1", szansa: 30}
-      - {przedmiot: iron_helmet, ilosc: "1", szansa: 30}
+      - {przedmiot: "axon:ranger_helm", ilosc: "1", szansa: 30}
+      - {przedmiot: "axon:legion_kamizelka", ilosc: "1", szansa: 15}
       - {przedmiot: crossbow, ilosc: "1", szansa: 25}
       - {przedmiot: gunpowder, ilosc: "4-10", szansa: 50}
       - {przedmiot: cooked_beef, ilosc: "6-12", szansa: 70, nazwa: "&fRacja żywnościowa"}
@@ -1453,4 +1482,8 @@ potwory:
       maks: 6
 
 # Wersja poprawek balansu, które plugin raz nanosi na config.yml serwera (config/BalanceMigration). Nie zmieniaj ręcznie.
-balans-wersja: 2
+balans-wersja: 3
+
+# Skup w sklepach (oaza i sklepy w strukturach): handlarz płaci tyle procent wartości towaru.
+# Wartość to cena kupna, a przy towarach tylko do skupu pole "wartosc". 0 = skup z pola "skup" jak dawniej.
+skup-procent: 50

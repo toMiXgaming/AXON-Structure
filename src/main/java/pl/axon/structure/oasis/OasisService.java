@@ -148,6 +148,11 @@ public final class OasisService implements Listener {
         pointsAt = 0;
     }
 
+    /** Ponownie wczytuje towary sklepu w oazie (po starcie pozostałych pluginów). */
+    public void reloadShop(ConfigurationSection oaza) {
+        shop.configure(oaza == null ? null : oaza.getConfigurationSection("sklep"), plugin.getLogger());
+    }
+
     /** Paser w kryjówkach czarnego rynku (sekcja {@code czarny-rynek}). */
     public void configureBlackMarket(ConfigurationSection section) {
         blackMarket.configure(section, plugin.getLogger());

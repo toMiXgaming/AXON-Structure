@@ -64,7 +64,7 @@ class BalanceMigrationTest {
         assertTrue(market.contains("ag:ak47"));
         assertTrue(market.contains("axon:hqm"));
 
-        assertEquals(2, c.getInt(BalanceMigration.KEY));
+        assertEquals(BalanceMigration.CURRENT, c.getInt(BalanceMigration.KEY));
         assertFalse(BalanceMigration.apply(c));
     }
 
@@ -98,6 +98,63 @@ class BalanceMigrationTest {
         assertNull(loot.get(1).get("od-dnia"));
         assertEquals("2", String.valueOf(loot.get(1).get("szansa")));
         assertNull(c.getMapList("oaza.zlecenia.lista").get(0).get("od-dnia"));
+        assertFalse(BalanceMigration.apply(c));
+    }
+
+    @Test
+    void wersja3ZmieniaSklepyPaseraILoot() throws InvalidConfigurationException {
+        YamlConfiguration c = new YamlConfiguration();
+        c.setDefaults(YamlConfiguration.loadConfiguration(new java.io.File("src/main/resources/config.yml")));
+        c.loadFromString("""
+                balans-wersja: 2
+                oaza:
+                  sklep:
+                    oferty:
+                      - {przedmiot: bread, ilosc: 8, kupno: 40, skup: 10}
+                      - {przedmiot: iron_chestplate, ilosc: 1, kupno: 900, skup: 150}
+                      - {przedmiot: diamond, ilosc: 1, kupno: 600, skup: 150}
+                  zlecenia:
+                    lista:
+                      - {przedmiot: diamond, ilosc: 3, nagroda-przedmiot: "axon:hqm", nagroda-ilosc: 2}
+                stanowiska:
+                  sklepy:
+                    galeria:
+                      oferty:
+                        - {przedmiot: shield, ilosc: 1, kupno: 220, skup: 30}
+                        - {przedmiot: bow, ilosc: 1, kupno: 170, skup: 25}
+                czarny-rynek:
+                  lista:
+                    - {przedmiot: "ag:m4a1s", ilosc: 1, cena: 5500, sztuk: 2}
+                pojemniki:
+                  klasy:
+                    zrzut:
+                      loot:
+                        - {przedmiot: iron_chestplate, ilosc: "1", szansa: 30}
+                        - {przedmiot: shield, ilosc: "1", szansa: 15}
+                """);
+        assertTrue(BalanceMigration.apply(c));
+
+        List<String> shop = c.getMapList("oaza.sklep.oferty").stream().map(BalanceMigrationTest::item).toList();
+        assertTrue(shop.contains("bread"));
+        assertFalse(shop.contains("iron_chestplate"));
+        assertFalse(shop.contains("diamond"));
+        assertTrue(shop.contains("axon:scrap"));
+        assertTrue(shop.contains("axon:tulacz_helm"));
+        assertTrue(shop.size() <= 45);
+
+        List<String> gallery = c.getMapList("stanowiska.sklepy.galeria.oferty").stream()
+                .map(BalanceMigrationTest::item).toList();
+        assertFalse(gallery.contains("shield"));
+        assertTrue(gallery.contains("axon:lowca_kamizelka"));
+
+        assertFalse(c.getMapList("czarny-rynek.lista").stream().map(BalanceMigrationTest::item)
+                .anyMatch("ag:m4a1s"::equals));
+        assertEquals("1", String.valueOf(c.getMapList("oaza.zlecenia.lista").get(0).get("nagroda-ilosc")));
+
+        List<Map<?, ?>> drop = c.getMapList("pojemniki.klasy.zrzut.loot");
+        assertEquals(1, drop.size());
+        assertEquals("axon:legion_kamizelka", item(drop.get(0)));
+        assertEquals("15", String.valueOf(drop.get(0).get("szansa")));
         assertFalse(BalanceMigration.apply(c));
     }
 }
