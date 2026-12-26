@@ -290,15 +290,13 @@ czarny-rynek:
     - {przedmiot: "ag:ak47", ilosc: 1, cena: 4500, sztuk: 2}
     - {przedmiot: "ag:m4a1s", ilosc: 1, cena: 5500, sztuk: 2}
     - {przedmiot: "ag:remington", ilosc: 1, cena: 3000, sztuk: 3}
-    - {przedmiot: diamond_chestplate, ilosc: 1, cena: 4000, sztuk: 2}
-    - {przedmiot: diamond_helmet, ilosc: 1, cena: 2500, sztuk: 2}
-    - {przedmiot: totem_of_undying, ilosc: 1, cena: 6000, sztuk: 1}
-    - {przedmiot: enchanted_golden_apple, ilosc: 1, cena: 5000, sztuk: 1}
     - {przedmiot: golden_apple, ilosc: 4, cena: 1200, sztuk: 5}
     - {przedmiot: ender_pearl, ilosc: 8, cena: 900, sztuk: 5}
-    - {przedmiot: tnt, ilosc: 8, cena: 1500, sztuk: 3}
-    - {przedmiot: netherite_scrap, ilosc: 2, cena: 3500, sztuk: 2}
-    - {przedmiot: experience_bottle, ilosc: 32, cena: 1000, sztuk: 4}
+    - {przedmiot: "axon:hqm", ilosc: 2, cena: 3000, sztuk: 3}
+    - {przedmiot: "axon:body_smg", ilosc: 1, cena: 2500, sztuk: 2}
+    - {przedmiot: "axon:military_medkit", ilosc: 1, cena: 1500, sztuk: 3}
+    - {przedmiot: "axon:silencer", ilosc: 1, cena: 4000, sztuk: 1}
+    - {przedmiot: "axon:scope", ilosc: 1, cena: 4000, sztuk: 1}
 
 stanowiska:
   # Sklepy, automaty i radia w zwykłych strukturach (poza oazą, więc PvP działa, a obrażenia zamykają ekran).
@@ -478,7 +476,7 @@ tiery:
         beczka: {beczka-rdza: 25}
       dodatki:
         - {przedmiot: "axon:gears", ilosc: "1-2", szansa: 10}
-        - {przedmiot: "axon:hqm", ilosc: "1", szansa: 3, od-dnia: 7}
+        - {przedmiot: "axon:hqm", ilosc: "1", szansa: 3, od-dnia: 5}
         - {przedmiot: "axon:body_rifle", ilosc: "1", szansa: 1, od-dnia: 10}
 
 # Statystyki lootu w statystyki.yml: ile pojemników-modeli (per tier i przy drogach) i strażników ograbił każdy
@@ -716,7 +714,8 @@ pojemniki:
         - {przedmiot: "axon:body_pistol", ilosc: "1", szansa: 12, od-dnia: 3}
         - {przedmiot: "axon:pump_mechanism", ilosc: "1", szansa: 10, od-dnia: 3}
         - {przedmiot: "axon:body_smg", ilosc: "1", szansa: 6, od-dnia: 3}
-        - {przedmiot: shield, ilosc: "1", szansa: 15}
+        - {przedmiot: "axon:repair_kit", ilosc: "1", szansa: 15}
+        - {przedmiot: "tabela:amunicja_broni", szansa: 40}
         - {przedmiot: spyglass, ilosc: "1", szansa: 8, nazwa: "&fLornetka"}
 
     narzedziowa:
@@ -759,13 +758,8 @@ pojemniki:
       model: "axon:szafka_medyczna"
       min-przedmiotow: 1
       loot:
-        - {przedmiot: paper, ilosc: "1-4", szansa: 60, nazwa: "&fBandaż"}
-        - {przedmiot: "axon:cloth", ilosc: "1-3", szansa: 30}
-        - {przedmiot: honey_bottle, ilosc: "1-2", szansa: 40, nazwa: "&fSyrop"}
-        - {przedmiot: milk_bucket, ilosc: "1", szansa: 25}
-        - {przedmiot: glistering_melon_slice, ilosc: "1-2", szansa: 25, nazwa: "&fStrzykawka medyczna"}
-        - {przedmiot: suspicious_stew, ilosc: "1", szansa: 15}
-        - {przedmiot: golden_apple, ilosc: "1", szansa: 12, nazwa: "&fApteczka"}
+        # Bandaże, szyny, opaski i apteczki z tabeli AxonItems (loot.yml: skrzynia_medyczna).
+        - {przedmiot: "tabela:skrzynia_medyczna", szansa: 100}
 
     # --- strefy PvP (do pul w nowych strukturach) ---
     skrzynia-wojskowa:
@@ -1428,3 +1422,6 @@ potwory:
     galeria:
       szansa: 0.25
       maks: 6
+
+# Wersja poprawek balansu, które plugin raz nanosi na config.yml serwera (config/BalanceMigration). Nie zmieniaj ręcznie.
+balans-wersja: 1
