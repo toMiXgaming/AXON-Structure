@@ -186,8 +186,8 @@ class TierConfigTest {
         assertSame(TierConfig.Tier.NONE, tiers.forStructure("oaza"));
         TierConfig.Tier top = tiers.level(3);
         assertTrue(top.upgrades().get("rzadka-skrzynia").containsKey("skrzynia-wojskowa"));
-        assertTrue(top.extras().stream().anyMatch(e -> "body_rifle".equals(e.axonId()) && e.fromDay() == 10));
-        assertTrue(top.extras().stream().anyMatch(e -> "hqm".equals(e.axonId()) && e.fromDay() == 5));
+        assertTrue(top.extras().stream().anyMatch(e -> "body_rifle".equals(e.axonId()) && e.fromDay() == 0));
+        assertTrue(top.extras().stream().anyMatch(e -> "hqm".equals(e.axonId()) && e.fromDay() == 0));
         for (TierConfig.Tier tier : tiers.levels().values()) {
             tier.upgrades().forEach((from, to) -> to.keySet().forEach(target ->
                     assertTrue(loot.classes().containsKey(target), from + " -> " + target)));

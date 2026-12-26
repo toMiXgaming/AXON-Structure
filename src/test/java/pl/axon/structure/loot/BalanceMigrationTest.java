@@ -1,6 +1,7 @@
 package pl.axon.structure.loot;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -54,14 +55,16 @@ class BalanceMigrationTest {
         assertTrue(weapons.contains("axon:repair_kit"));
         assertTrue(weapons.contains("tabela:amunicja_broni"));
 
-        assertEquals("5", String.valueOf(c.getMapList("tiery.poziomy.3.dodatki").get(0).get("od-dnia")));
+        // wersja 1 daje dzień 5, wersja 2 zdejmuje próg i obniża szansę 3 → 2
+        assertNull(c.getMapList("tiery.poziomy.3.dodatki").get(0).get("od-dnia"));
+        assertEquals("2", String.valueOf(c.getMapList("tiery.poziomy.3.dodatki").get(0).get("szansa")));
 
         List<String> market = c.getMapList("czarny-rynek.lista").stream().map(BalanceMigrationTest::item).toList();
         assertFalse(market.contains("tnt"));
         assertTrue(market.contains("ag:ak47"));
         assertTrue(market.contains("axon:hqm"));
 
-        assertEquals(1, c.getInt(BalanceMigration.KEY));
+        assertEquals(2, c.getInt(BalanceMigration.KEY));
         assertFalse(BalanceMigration.apply(c));
     }
 
@@ -71,5 +74,30 @@ class BalanceMigrationTest {
         assertFalse(BalanceMigration.apply(c));
         assertTrue(c.getMapList("pojemniki.klasy.skrzynka-medyczna.loot").stream()
                 .anyMatch(r -> "tabela:skrzynia_medyczna".equals(item(r))));
+    }
+
+    @Test
+    void wersja2ZdejmujeProgiDniITnieStal() throws InvalidConfigurationException {
+        YamlConfiguration c = new YamlConfiguration();
+        c.loadFromString("""
+                balans-wersja: 1
+                pojemniki:
+                  klasy:
+                    brazowa:
+                      loot:
+                        - {przedmiot: "axon:steel", ilosc: "2-4", szansa: 25}
+                        - {przedmiot: "axon:body_smg", ilosc: "1", szansa: 4, od-dnia: 3}
+                oaza:
+                  zlecenia:
+                    lista:
+                      - {przedmiot: "axon:steel", ilosc: 64, nagroda-przedmiot: "axon:body_rifle", od-dnia: 10}
+                """);
+        assertTrue(BalanceMigration.apply(c));
+        List<Map<?, ?>> loot = c.getMapList("pojemniki.klasy.brazowa.loot");
+        assertEquals("1-2", String.valueOf(loot.get(0).get("ilosc")));
+        assertNull(loot.get(1).get("od-dnia"));
+        assertEquals("2", String.valueOf(loot.get(1).get("szansa")));
+        assertNull(c.getMapList("oaza.zlecenia.lista").get(0).get("od-dnia"));
+        assertFalse(BalanceMigration.apply(c));
     }
 }
