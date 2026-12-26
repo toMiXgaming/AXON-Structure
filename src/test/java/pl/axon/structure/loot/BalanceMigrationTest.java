@@ -102,6 +102,23 @@ class BalanceMigrationTest {
     }
 
     @Test
+    void wersja4PodnosiCeneKarabinuUPasera() throws InvalidConfigurationException {
+        YamlConfiguration c = new YamlConfiguration();
+        c.loadFromString("""
+                balans-wersja: 3
+                czarny-rynek:
+                  lista:
+                    - {przedmiot: "ag:ak47", ilosc: 1, cena: 12000, sztuk: 1}
+                    - {przedmiot: "ag:remington", ilosc: 1, cena: 5000, sztuk: 2}
+                """);
+        assertTrue(BalanceMigration.apply(c));
+        List<Map<?, ?>> rows = c.getMapList("czarny-rynek.lista");
+        assertEquals("30000", String.valueOf(rows.get(0).get("cena")));
+        assertEquals("5000", String.valueOf(rows.get(1).get("cena")));
+        assertFalse(BalanceMigration.apply(c));
+    }
+
+    @Test
     void wersja3ZmieniaSklepyPaseraILoot() throws InvalidConfigurationException {
         YamlConfiguration c = new YamlConfiguration();
         c.setDefaults(YamlConfiguration.loadConfiguration(new java.io.File("src/main/resources/config.yml")));

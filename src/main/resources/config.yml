@@ -313,7 +313,7 @@ czarny-rynek:
   ile: 4
   odswiezanie-godzin: 3
   lista:
-    - {przedmiot: "ag:ak47", ilosc: 1, cena: 12000, sztuk: 1}
+    - {przedmiot: "ag:ak47", ilosc: 1, cena: 30000, sztuk: 1}
     - {przedmiot: "ag:remington", ilosc: 1, cena: 5000, sztuk: 2}
     - {przedmiot: "axon:body_smg", ilosc: 1, cena: 4000, sztuk: 1}
     - {przedmiot: "axon:hqm", ilosc: 1, cena: 3000, sztuk: 2}
@@ -1483,7 +1483,7 @@ potwory:
       maks: 6
 
 # Wersja poprawek balansu, które plugin raz nanosi na config.yml serwera (config/BalanceMigration). Nie zmieniaj ręcznie.
-balans-wersja: 3
+balans-wersja: 4
 
 # Skup naszych przedmiotów (axon:, ag:, wpisy z polem "wartosc") w sklepach oazy i struktur: handlarz płaci
 # tyle procent wartości (pola "wartosc", a bez niego ceny kupna). Zwykłe rzeczy z Minecrafta skupuje po cenie

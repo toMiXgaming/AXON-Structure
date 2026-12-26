@@ -29,11 +29,13 @@ import org.bukkit.configuration.ConfigurationSection;
  * <p>Wersja 3 (ekonomia i pancerze): sklepy bez diamentów, żelaznej zbroi, tarczy, pereł i złotych jabłek,
  * z pancerzami AxonArmor i skupem przedmiotów AxonCore (nowe wpisy z domyślnego configu), nowy towar pasera,
  * 1 HQM za 3 diamenty, a w lootcie zamiast żelaznych i diamentowych zbroi pancerze AxonArmor.</p>
+ *
+ * <p>Wersja 4: karabin u pasera droższy (30 000 zamiast 12 000), tak jak mocna broń u handlarzy AxonNPC2.</p>
  */
 public final class BalanceMigration {
 
     public static final String KEY = "balans-wersja";
-    public static final int CURRENT = 3;
+    public static final int CURRENT = 4;
 
     /** Wersja 2 (wipe na 30 dni): szansa wpisu bez progu dnia, zależnie od dawnego progu. */
     static int scaledChance(int chance, int day) {
@@ -76,6 +78,7 @@ public final class BalanceMigration {
         if (have < 1) v1(config);
         if (have < 2) v2(config);
         if (have < 3) v3(config);
+        if (have < 4) v4(config);
         config.set(KEY, CURRENT);
         return true;
     }
@@ -176,6 +179,23 @@ public final class BalanceMigration {
             config.set(jobs, rows);
         }
         replaceLootArmor(config);
+    }
+
+    /** Zmienia tylko domyślną cenę 12 000; własną cenę admina zostawia. */
+    private static void v4(ConfigurationSection config) {
+        String market = "czarny-rynek.lista";
+        if (!config.isList(market)) return;
+        List<Map<?, ?>> rows = new ArrayList<>();
+        for (Map<?, ?> row : config.getMapList(market)) {
+            if ("ag:ak47".equalsIgnoreCase(item(row)) && "12000".equals(String.valueOf(row.get("cena")))) {
+                Map<String, Object> copy = copy(row);
+                copy.put("cena", 30000);
+                rows.add(copy);
+            } else {
+                rows.add(row);
+            }
+        }
+        config.set(market, rows);
     }
 
     /** Usuwa wycofane towary i dopisuje nowe towary {@code axon:} z domyślnego configu. */
