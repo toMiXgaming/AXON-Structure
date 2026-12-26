@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -33,7 +34,7 @@ class JobBoardTest {
         assertEquals(3, hqm);
         for (Map<?, ?> job : jobs) {
             if ("axon:hqm".equals(job.get("nagroda-przedmiot"))) {
-                assertEquals(7, job.get("od-dnia"), "HQM ze zleceń dopiero od dnia 7");
+                assertNull(job.get("od-dnia"), "zlecenia za HQM bez progu dnia: trzeba je po prostu wykonać");
             }
         }
     }

@@ -19,11 +19,27 @@ import org.bukkit.configuration.ConfigurationSection;
  *   <li>HQM z dodatków tieru III od dnia 5 (jak w lootcie AxonItems), a nie od 7,</li>
  *   <li>paser nie sprzedaje rzeczy wyciętych z gry (TNT, totem, diamentowy pancerz...), tylko towar AxonCore.</li>
  * </ul>
+ *
+ * <p>Wersja 2 (wipe na 30 dni): bez progów dni. Każde {@code od-dnia} w configu znika (loot, dodatki tierów,
+ * zlecenia), a szansa takiego wpisu spada (dawny próg 3 → 60%, 5–7 → 50%, 10+ → 40% szansy).
+ * Do tego mniej stali w skrzyniach drewnianych, lepszych i rzadkich.</p>
  */
 public final class BalanceMigration {
 
     public static final String KEY = "balans-wersja";
-    public static final int CURRENT = 1;
+    public static final int CURRENT = 2;
+
+    /** Wersja 2 (wipe na 30 dni): szansa wpisu bez progu dnia, zależnie od dawnego progu. */
+    static int scaledChance(int chance, int day) {
+        double factor = day >= 10 ? 0.4 : day >= 5 ? 0.5 : 0.6;
+        return Math.max(1, (int) Math.round(chance * factor));
+    }
+
+    /** Wersja 2: stal w skrzyniach (klasa → ilość, szansa). */
+    static final Map<String, Object[]> STEEL_V2 = Map.of(
+            "brazowa", new Object[]{"1-2", 20},
+            "lepsza-skrzynia", new Object[]{"1-3", 30},
+            "rzadka-skrzynia", new Object[]{"2-4", 50});
 
     /** Towar pasera, który znika w wersji 1: poza ekonomią serwera. */
     static final Set<String> REMOVED_MARKET_V1 = Set.of("tnt", "totem_of_undying", "diamond_chestplate",
@@ -37,6 +53,7 @@ public final class BalanceMigration {
         int have = config.getInt(KEY, 0);
         if (have >= CURRENT) return false;
         if (have < 1) v1(config);
+        if (have < 2) v2(config);
         config.set(KEY, CURRENT);
         return true;
     }
@@ -88,6 +105,62 @@ public final class BalanceMigration {
                 rows.add(offer("axon:scope", 1, 4000, 1));
             }
             config.set(market, rows);
+        }
+    }
+
+    private static void v2(ConfigurationSection config) {
+        remapDays(config);
+        for (Map.Entry<String, Object[]> e : STEEL_V2.entrySet()) {
+            String path = "pojemniki.klasy." + e.getKey() + ".loot";
+            if (!config.isList(path)) continue;
+            List<Map<?, ?>> rows = new ArrayList<>();
+            for (Map<?, ?> row : config.getMapList(path)) {
+                if ("axon:steel".equalsIgnoreCase(item(row))) {
+                    Map<String, Object> copy = copy(row);
+                    copy.put("ilosc", e.getValue()[0]);
+                    copy.put("szansa", e.getValue()[1]);
+                    rows.add(copy);
+                } else {
+                    rows.add(row);
+                }
+            }
+            config.set(path, rows);
+        }
+    }
+
+    /** Zdejmuje {@code od-dnia} ze wszystkich list wpisów w całym configu i obniża ich szansę. */
+    static void remapDays(ConfigurationSection section) {
+        for (String key : section.getKeys(false)) {
+            if (section.isConfigurationSection(key)) {
+                remapDays(section.getConfigurationSection(key));
+                continue;
+            }
+            if (!section.isList(key)) continue;
+            List<?> raw = section.getList(key);
+            if (raw == null || raw.isEmpty() || !(raw.get(0) instanceof Map)) continue;
+            boolean changed = false;
+            List<Map<?, ?>> rows = new ArrayList<>();
+            for (Map<?, ?> row : section.getMapList(key)) {
+                Object day = row.get("od-dnia");
+                if (day != null) {
+                    Map<String, Object> copy = copy(row);
+                    copy.remove("od-dnia");
+                    try {
+                        int d = Integer.parseInt(String.valueOf(day).trim());
+                        Object chance = copy.get("szansa");
+                        if (d > 0 && chance != null) {
+                            copy.put("szansa", scaledChance(Integer.parseInt(String.valueOf(chance).trim()), d));
+                        }
+                    } catch (NumberFormatException ignored) {
+                        // zostawiamy szansę bez zmian
+                    }
+                    rows.add(copy);
+                    changed = true;
+                    continue;
+                }
+                rows.add(row);
+            }
+            if (changed) section.set(key, rows);
         }
     }
 
