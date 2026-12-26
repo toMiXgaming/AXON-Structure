@@ -22,6 +22,7 @@ public final class StructureLibrary {
     private final File folder;
     private final Logger logger;
     private final Map<String, Blueprint> structures = new LinkedHashMap<>();
+    private final Map<String, File> files = new LinkedHashMap<>();
     /** Niemutowalne kopie do odczytu z innych wątków (generator chunków). Podmieniane w całości przy reload. */
     private volatile Map<String, StructureTemplate> templates = Map.of();
 
@@ -36,12 +37,29 @@ public final class StructureLibrary {
 
     public void reload() {
         structures.clear();
+        files.clear();
         loadFiles();
         Map<String, StructureTemplate> snapshot = new LinkedHashMap<>();
         for (Blueprint bp : structures.values()) {
             snapshot.put(bp.id().toLowerCase(Locale.ROOT), StructureTemplate.snapshot(bp));
         }
         templates = Collections.unmodifiableMap(snapshot);
+    }
+
+    /** Zapisuje strukturę z powrotem do pliku, z którego ją wczytano. @return czy się udało */
+    public boolean save(Blueprint bp) {
+        File file = files.get(bp.id().toLowerCase(Locale.ROOT));
+        if (file == null) {
+            file = new File(folder, bp.id() + StructureFile.EXTENSION);
+        }
+        try (java.io.Writer writer = Files.newBufferedWriter(file.toPath(), StandardCharsets.UTF_8)) {
+            StructureFile.write(bp, writer);
+            files.put(bp.id().toLowerCase(Locale.ROOT), file);
+            return true;
+        } catch (IOException e) {
+            logger.severe("Nie udało się zapisać " + file.getName() + ": " + e);
+            return false;
+        }
     }
 
     private void loadFiles() {
@@ -57,6 +75,7 @@ public final class StructureLibrary {
             try (Reader reader = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8)) {
                 Blueprint bp = StructureFile.read(reader);
                 structures.put(bp.id().toLowerCase(Locale.ROOT), bp);
+                this.files.put(bp.id().toLowerCase(Locale.ROOT), file);
                 logger.info("Wczytano strukturę '" + bp.id() + "' z " + file.getName() + " ("
                         + bp.width() + "×" + bp.depth() + "×" + bp.height() + ", "
                         + bp.spawnPoints().size() + " punktów)");
