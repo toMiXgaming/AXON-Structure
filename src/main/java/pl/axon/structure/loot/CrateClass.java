@@ -101,7 +101,7 @@ public record CrateClass(String id, String displayName, Kind kind, String decora
         }
     }
 
-    /** Losuje przedmioty: każdy wpis ma własną szansę, a gdy nic nie wypadnie, dobiera do {@code minItems}. */
+    /** Losuje przedmioty: każdy wpis ma własną szansę, a gdy wypadnie za mało, dobiera do {@code minItems}. */
     public List<ItemStack> roll(Random random) {
         return roll(random, TierConfig.Tier.NONE);
     }
@@ -134,9 +134,31 @@ public record CrateClass(String id, String displayName, Kind kind, String decora
         }
         int guard = 0;
         while (items.size() < minItems && !loot.isEmpty() && guard++ < 32) {
-            add(items, loot.get(random.nextInt(loot.size())), random);
+            add(items, pickByChance(random), random);
         }
         return items;
+    }
+
+    /**
+     * Pozycja do dobrania do {@code minItems}, losowana proporcjonalnie do szansy. Przy równym losowaniu
+     * dobieranie robiło rzadkie przedmioty częstszymi (korpus z szansą 5% wypadał w praktyce w ok. 10%).
+     */
+    LootEntry pickByChance(Random random) {
+        double total = 0;
+        for (LootEntry entry : loot) {
+            total += Math.max(0, entry.chance());
+        }
+        if (total <= 0) {
+            return loot.get(random.nextInt(loot.size()));
+        }
+        double pick = random.nextDouble() * total;
+        for (LootEntry entry : loot) {
+            pick -= Math.max(0, entry.chance());
+            if (pick < 0) {
+                return entry;
+            }
+        }
+        return loot.get(loot.size() - 1);
     }
 
     private static void add(List<ItemStack> items, ItemStack item) {

@@ -1375,7 +1375,7 @@ pule:
 #  blok: skrzynia | beczka | ramka (ramka = przedmiot w ramce). Beczka nie jest stawiana w strukturach (działa jak „brak”).
 #  dekoracja: blok stawiany na wieku (np. czerwona świeczka na beczce paliwa), "" = brak
 #  model: model przedmiotu z paczki zasobów rysowany zamiast bloku (np. "axon:zrzut"), "" = zwykły blok
-#  min-przedmiotow: gdy nic nie wylosuje się z szans, dobierz tyle losowych pozycji
+#  min-przedmiotow: gdy z szans wypadnie mniej, dobierz do tylu (częste pozycje częściej niż rzadkie)
 #  loot: każda pozycja losowana osobno
 #    przedmiot: nazwa z Minecrafta (np. iron_ingot)
 #    ilosc: "4-14" albo "1"
