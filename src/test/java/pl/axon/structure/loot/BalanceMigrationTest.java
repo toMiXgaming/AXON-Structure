@@ -210,6 +210,8 @@ class BalanceMigrationTest {
                 oaza:
                   radio:
                     cena: 500
+                  depozyt:
+                    rzedy: 3
                   zlecenia:
                     lista:
                       - {przedmiot: string, ilosc: 32, nagroda: 180}
@@ -242,5 +244,6 @@ class BalanceMigrationTest {
         assertEquals("axon:small_medkit", item(loot.get(0)));
         assertEquals(50, c.getInt("kopalnia.odnawianie-minut"));
         assertEquals(0, c.getInt("kopalnia.rudy.emerald"));
+        assertEquals(1, c.getInt("oaza.depozyt.rzedy"));
     }
 }

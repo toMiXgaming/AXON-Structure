@@ -275,6 +275,9 @@ public final class BalanceMigration {
             config.set(slots, rows);
         }
 
+        // depozyt to sejf, którego nie da się zrajdować: jeden rząd zamiast trzech (nadmiar wraca przy otwarciu)
+        if (config.getInt("oaza.depozyt.rzedy", 0) == 3) config.set("oaza.depozyt.rzedy", 1);
+
         if (config.getInt("kopalnia.odnawianie-minut", 0) == 15) config.set("kopalnia.odnawianie-minut", 50);
         if (config.isSet("kopalnia.rudy.emerald")) config.set("kopalnia.rudy.emerald", 0);
     }

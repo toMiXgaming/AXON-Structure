@@ -246,8 +246,9 @@ oaza:
       - {przedmiot: "axon:first_aid_kit", ilosc: 1, kupno: 0, wartosc: 60}
       - {przedmiot: "axon:military_medkit", ilosc: 1, kupno: 0, wartosc: 300}
   depozyt:
-    # ile rzędów po 9 miejsc ma prywatny schowek (1-6); opłata za każde otwarcie (0 = darmowy)
-    rzedy: 3
+    # ile rzędów po 9 miejsc ma prywatny schowek (1-6); opłata za każde otwarcie (0 = darmowy).
+    # Mało miejsc celowo: to sejf w strefie bez walki, którego nie da się zrajdować.
+    rzedy: 1
     oplata: 0
   zlecenia:
     # ile zleceń wisi naraz i co ile godzin losują się nowe; każdy gracz wykonuje każde raz na okres

@@ -25,7 +25,7 @@ final class StashService {
     }
 
     void configure(ConfigurationSection section) {
-        rows = section == null ? 3 : Math.max(1, Math.min(6, section.getInt("rzedy", 3)));
+        rows = section == null ? 1 : Math.max(1, Math.min(6, section.getInt("rzedy", 1)));
         fee = section == null ? 0 : Math.max(0, section.getDouble("oplata", 0));
     }
 
