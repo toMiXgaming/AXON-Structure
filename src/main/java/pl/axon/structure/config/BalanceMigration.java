@@ -276,6 +276,11 @@ public final class BalanceMigration {
         }
         stripBanned(config);
         repriceMarket(config);
+        // dawna skrzynia zrzutu na dachach (beczka usunięta w #69)
+        if (config.getInt("pule.dach.zrzut", 0) == 5 && config.getInt("pule.dach.brak", 0) == 20) {
+            config.set("pule.dach.zrzut", null);
+            config.set("pule.dach.brak", 25);
+        }
 
         String jobs = "oaza.zlecenia.lista";
         if (config.isList(jobs)) {

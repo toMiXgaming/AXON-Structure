@@ -235,6 +235,7 @@ class BalanceMigrationTest {
                 potwory:
                   wlaczone: true
                 pule:
+                  dach: {brazowa: 45, narzedziowa: 35, zrzut: 5, brak: 20}
                   skarbiec:
                     rzadka-skrzynia: 100
                   galeria-skarbiec:
@@ -257,6 +258,8 @@ class BalanceMigrationTest {
         assertEquals(0, c.getInt("kopalnia.rudy.emerald"));
         assertEquals(1, c.getInt("oaza.depozyt.rzedy"));
         assertEquals(100, c.getInt("pule.skarbiec.skrzynia-elitarna"));
+        assertFalse(c.isSet("pule.dach.zrzut"));
+        assertEquals(25, c.getInt("pule.dach.brak"));
         assertFalse(c.isSet("pule.skarbiec.rzadka-skrzynia"));
         assertEquals(50, c.getInt("pule.galeria-skarbiec.rzadka-skrzynia"));   // zmienione ręcznie zostaje
         List<Map<?, ?>> rare = c.getMapList("pojemniki.klasy.rzadka-skrzynia.loot");
