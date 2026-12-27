@@ -207,7 +207,6 @@ oaza:
       - {przedmiot: cooked_beef, ilosc: 8, kupno: 80, skup: 20}
       - {przedmiot: torch, ilosc: 16, kupno: 30, skup: 0}
       - {przedmiot: oak_planks, ilosc: 32, kupno: 60, skup: 10}
-      - {przedmiot: iron_ingot, ilosc: 8, kupno: 240, skup: 60}
       - {przedmiot: gold_ingot, ilosc: 4, kupno: 300, skup: 80}
       - {przedmiot: bow, ilosc: 1, kupno: 150, skup: 25}
       - {przedmiot: arrow, ilosc: 32, kupno: 80, skup: 10}
@@ -246,11 +245,6 @@ oaza:
       - {przedmiot: "axon:silencer", ilosc: 1, kupno: 0, wartosc: 1200}
       - {przedmiot: "axon:first_aid_kit", ilosc: 1, kupno: 0, wartosc: 60}
       - {przedmiot: "axon:military_medkit", ilosc: 1, kupno: 0, wartosc: 300}
-  depozyt:
-    # ile rzędów po 9 miejsc ma prywatny schowek (1-6); opłata za każde otwarcie (0 = darmowy).
-    # Mało miejsc celowo: to sejf w strefie bez walki, którego nie da się zrajdować.
-    rzedy: 1
-    oplata: 0
   zlecenia:
     # ile zleceń wisi naraz i co ile godzin losują się nowe; każdy gracz wykonuje każde raz na okres
     # nagroda: kwota z Vaulta; nagroda-przedmiot + nagroda-ilosc: przedmiot (np. axon:hqm) zamiast albo obok kwoty;
@@ -258,7 +252,7 @@ oaza:
     ile: 5
     odswiezanie-godzin: 24
     lista:
-      - {przedmiot: iron_ingot, ilosc: 16, nagroda: 300}
+      - {przedmiot: "axon:metal_fragments", ilosc: 80, nagroda: 300}
       - {przedmiot: gold_ingot, ilosc: 8, nagroda: 350}
       - {przedmiot: coal, ilosc: 64, nagroda: 150}
       - {przedmiot: leather, ilosc: 24, nagroda: 200}
@@ -365,7 +359,6 @@ stanowiska:
     zajezdnia:
       nazwa: "&7Skup złomu &8– zajezdnia"
       oferty:
-        - {przedmiot: iron_ingot, ilosc: 8, kupno: 0, skup: 55}
         - {przedmiot: iron_nugget, ilosc: 32, kupno: 0, skup: 20}
         - {przedmiot: copper_ingot, ilosc: 16, kupno: 0, skup: 40}
         - {przedmiot: rail, ilosc: 16, kupno: 0, skup: 30}
@@ -563,6 +556,8 @@ pojemniki:
   przy-drogach:
     # Pula dla punktów przy drogach z AxonMapGenerator (drogi.beczki w jego configu).
     pula: droga
+    # Pojemniki przy drogach wracają rzadziej niż w strukturach, żeby trzeba było o nie walczyć.
+    odnowienie-minut: 90
 
   pule:
     droga:
@@ -820,10 +815,12 @@ kopalnia:
   # mogą kopać mimo ochrony struktury (region WorldGuard kopalni dostaje sam block-break: allow, resztę dalej chroni
   # plugin). Z rudy miedzi wypada Surowa Siarka taka jak z głazów AxonOre (AxonPlot przyjmie ją do rdzenia),
   # z innych rud zwykły drop (fortuna i jedwabny dotyk działają) i doświadczenie – także w świecie AxonOre
-  # z mining.block-natural-ores: true. Wykopane miejsce zamienia się w kamień i po odnawianie-minut odrasta w nim
-  # losowa ruda (głęboka, jeśli w pliku była głęboka). Kolejka przeżywa restart (plik kopalnia.yml).
+  # z mining.block-natural-ores: true. Wykopane miejsce zamienia się w kamień i przy Rzucie struktury (razem
+  # ze strażą i skrzyniami) odrasta w nim losowa ruda (głęboka, jeśli w pliku była głęboka). Kolejka przeżywa
+  # restart (plik kopalnia.yml).
   wlaczone: true
-  odnawianie-minut: 50
+  # 0 = razem z Rzutem struktury; liczba = osobny czas w minutach od wykopania.
+  odnawianie-minut: 0
   # Co zostaje po wykopaniu, zanim ruda odrośnie: kamien (kamień / łupek), bruk albo powietrze.
   po-wykopaniu: kamien
   # Ruda nie odrasta, gdy gracz stoi bliżej niż tyle bloków (nie pojawi się nikomu w twarz ani w nogach,
@@ -1377,7 +1374,7 @@ klasy:
     model: "axon:zrzut"
     min-przedmiotow: 4
     loot:
-      - {przedmiot: iron_ingot, ilosc: "6-16", szansa: 100}
+      - {przedmiot: "axon:metal_fragments", ilosc: "30-60", szansa: 100}
       - {przedmiot: gold_ingot, ilosc: "2-6", szansa: 60}
       - {przedmiot: diamond, ilosc: "1-3", szansa: 35}
       - {przedmiot: "axon:military_medkit", ilosc: "1", szansa: 25}
@@ -1413,7 +1410,7 @@ wraki:
   # Bagażnik z lootem (klik w wrak). Gdy false — wrak jest tylko dekoracją.
   loot: true
   # Jak beczki przy drogach: po ilu minutach od opróżnienia bagażnik dostaje nowy loot.
-  odnowienie-minut: 10
+  odnowienie-minut: 90
   # Nie odnawiaj bagażnika, gdy gracz jest bliżej niż tyle bloków (0 = wyłączone).
   blokada-gdy-gracz-blizej-niz: 24
   # Pula lootu z AxonItems/loot.yml dla wraków cywilnych.
@@ -1433,7 +1430,7 @@ wraki:
     brak: 25
 
 # Wersja poprawek balansu, które plugin raz nanosi na config.yml serwera (config/BalanceMigration). Nie zmieniaj ręcznie.
-balans-wersja: 6
+balans-wersja: 7
 
 # Skup naszych przedmiotów (axon:, ag:, wpisy z polem "wartosc") w sklepach oazy i struktur: handlarz płaci
 # tyle procent wartości (pola "wartosc", a bez niego ceny kupna). Zwykłe rzeczy z Minecrafta skupuje po cenie

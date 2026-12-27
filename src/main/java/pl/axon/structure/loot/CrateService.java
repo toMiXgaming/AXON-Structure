@@ -59,6 +59,13 @@ public final class CrateService {
     private String dropPool = "";
     private ContainerService containers;
     private Set<String> npcRotationOwners = Set.of();
+    private java.util.function.Consumer<String> rotationListener = id -> {
+    };
+
+    /** Wywoływane po każdym Rzucie struktury (np. żeby kopalnia odnowiła rudy). */
+    public void onRotation(java.util.function.Consumer<String> listener) {
+        this.rotationListener = listener;
+    }
 
     public CrateService(JavaPlugin plugin, StructureLibrary library, InstanceStore store) {
         this.plugin = plugin;
@@ -305,6 +312,7 @@ public final class CrateService {
         }
         instance.lastRefresh(System.currentTimeMillis());
         if (containers != null) announced.values().forEach(containers::announceRotation); // raz na strukturę i rodzaj
+        if (rotation) rotationListener.accept(instance.id());
         return placed;
     }
 

@@ -351,7 +351,7 @@ public final class OreVeinService implements Listener {
             int amount = min + random.nextInt(max - min + 1);
             block.getWorld().dropItemNaturally(block.getLocation().add(0.5, 0.5, 0.5), sulfur(amount));
         }
-        pending.put(cell.key(), System.currentTimeMillis() + settings.regenMillis());
+        pending.put(cell.key(), dueAfter(System.currentTimeMillis()));
         dirty = true;
         // blok znika dopiero po obsłudze zdarzenia: w jego miejsce kamień tick później
         Bukkit.getScheduler().runTask(plugin, () -> afterMined(cell));
@@ -409,6 +409,26 @@ public final class OreVeinService implements Listener {
 
     // ------------------------------------------------------------------ odnawianie
 
+    /** Czas odrośnięcia: po {@code odnawianie-minut} albo (0) dopiero przy Rzucie struktury. */
+    private long dueAfter(long now) {
+        return settings.regenMillis() <= 0 ? Long.MAX_VALUE : now + settings.regenMillis();
+    }
+
+    /** Rzut struktury: wykopane w niej rudy odrastają przy najbliższym przebiegu (gdy nikt nie stoi obok). */
+    public void regrowOnRotation(String instanceId) {
+        if (!enabled() || settings.regenMillis() > 0) {
+            return;
+        }
+        Map<String, Map<Long, Cell>> cells = index();
+        for (Map.Entry<String, Long> entry : pending.entrySet()) {
+            Cell cell = lookup(cells, entry.getKey());
+            if (cell != null && cell.instanceId().equals(instanceId)) {
+                entry.setValue(0L);
+                dirty = true;
+            }
+        }
+    }
+
     private void tick() {
         if (!enabled()) {
             return;
@@ -461,7 +481,7 @@ public final class OreVeinService implements Listener {
                 // pliku (bez żył) punkt może wypaść w pustym korytarzu i ruda by go zatkała.
                 boolean air = type.isAir();
                 if (Ore.of(type) == null && REPLACEABLE.contains(type) && (!air || settings.leftover() == Leftover.AIR)) {
-                    pending.put(cell.key(), now + settings.regenMillis());
+                    pending.put(cell.key(), dueAfter(now));
                     dirty = true;
                 }
             }

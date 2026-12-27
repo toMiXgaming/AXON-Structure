@@ -136,7 +136,6 @@ public final class OasisService implements Listener {
         leaveSubtitle = text(section, "podtytul-wyjscie", "&7Dalej już strzelają.");
         pvpMessage = text(section, "komunikat-pvp", "&cW oazie się nie strzela do ludzi.");
         shop.configure(section == null ? null : section.getConfigurationSection("sklep"), plugin.getLogger());
-        stash.configure(section == null ? null : section.getConfigurationSection("depozyt"));
         jobs.configure(section == null ? null : section.getConfigurationSection("zlecenia"), plugin.getLogger());
         slots.configure(section == null ? null : section.getConfigurationSection("automaty"));
         range.configure(section == null ? null : section.getConfigurationSection("strzelnica"), zone);
@@ -193,7 +192,6 @@ public final class OasisService implements Listener {
             plugin.getLogger().warning("Nie udało się przerwać wymian: " + e);
         }
         slots.settleAll();
-        stash.saveAll();
         // otwarte okna oazy (sklep, depozyt, automat) zamykamy, żeby nie zostały martwe po przeładowaniu
         for (Player player : Bukkit.getOnlinePlayers()) {
             if (player.getOpenInventory().getTopInventory().getHolder() instanceof Menu) {
