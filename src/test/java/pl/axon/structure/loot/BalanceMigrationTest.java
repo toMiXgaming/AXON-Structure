@@ -186,10 +186,8 @@ class BalanceMigrationTest {
         assertTrue(shop.contains("axon:tulacz_helm"));
         assertTrue(shop.size() <= 45);
 
-        List<String> gallery = c.getMapList("stanowiska.sklepy.galeria.oferty").stream()
-                .map(BalanceMigrationTest::item).toList();
-        assertFalse(gallery.contains("shield"));
-        assertTrue(gallery.contains("axon:lowca_kamizelka"));
+        // galeria nigdzie nie stoi, więc wersja 6 ją usuwa
+        assertFalse(c.isSet("stanowiska.sklepy.galeria"));
 
         assertFalse(c.getMapList("czarny-rynek.lista").stream().map(BalanceMigrationTest::item)
                 .anyMatch("ag:m4a1s"::equals));
@@ -200,5 +198,49 @@ class BalanceMigrationTest {
         assertEquals("axon:legion_kamizelka", item(drop.get(0)));
         assertEquals("15", String.valueOf(drop.get(0).get("szansa")));
         assertFalse(BalanceMigration.apply(c));
+    }
+
+    @Test
+    void wersja6UsuwaRadioJablkaPerlyIZlecenia() throws Exception {
+        YamlConfiguration c = new YamlConfiguration();
+        c.loadFromString("""
+                balans-wersja: 5
+                zrzuty:
+                  komunikat: "cos"
+                oaza:
+                  radio:
+                    cena: 500
+                  zlecenia:
+                    lista:
+                      - {przedmiot: string, ilosc: 32, nagroda: 180}
+                      - {przedmiot: "axon:gears", ilosc: 12, nagroda-przedmiot: "axon:hqm", nagroda-ilosc: 1}
+                czarny-rynek:
+                  lista:
+                    - {przedmiot: ender_pearl, ilosc: 2, cena: 1500, sztuk: 2}
+                pojemniki:
+                  klasy:
+                    rzadka:
+                      loot:
+                        - {przedmiot: golden_apple, ilosc: "1", szansa: 8, nazwa: "Apteczka"}
+                        - {przedmiot: ender_pearl, ilosc: "1", szansa: 10}
+                kopalnia:
+                  odnawianie-minut: 15
+                  rudy:
+                    emerald: 1
+                potwory:
+                  wlaczone: true
+                """);
+        assertTrue(BalanceMigration.apply(c));
+        assertFalse(c.isSet("zrzuty.komunikat"));
+        assertFalse(c.isSet("oaza.radio"));
+        assertFalse(c.isSet("potwory"));
+        assertEquals(1, c.getMapList("oaza.zlecenia.lista").size());
+        assertEquals("48", String.valueOf(c.getMapList("oaza.zlecenia.lista").get(0).get("ilosc")));
+        assertTrue(c.getMapList("czarny-rynek.lista").isEmpty());
+        List<Map<?, ?>> loot = c.getMapList("pojemniki.klasy.rzadka.loot");
+        assertEquals(1, loot.size());
+        assertEquals("axon:small_medkit", item(loot.get(0)));
+        assertEquals(50, c.getInt("kopalnia.odnawianie-minut"));
+        assertEquals(0, c.getInt("kopalnia.rudy.emerald"));
     }
 }

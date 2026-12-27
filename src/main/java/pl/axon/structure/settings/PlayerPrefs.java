@@ -7,20 +7,10 @@ import org.bukkit.persistence.PersistentDataType;
 /** Ustawienia gracza z karty „Świat” w /ustawienia, zapisane w jego danych (PDC). Wszystko domyślnie włączone. */
 public final class PlayerPrefs {
 
-    private static final NamespacedKey NO_AIRDROP = new NamespacedKey("axonstructure", "bez_zrzutow");
     private static final NamespacedKey NO_OASIS_TITLE = new NamespacedKey("axonstructure", "bez_napisu_oazy");
     private static final NamespacedKey NO_OASIS_SOUND = new NamespacedKey("axonstructure", "bez_dzwieku_oazy");
 
     private PlayerPrefs() {
-    }
-
-    /** Ogłoszenia zrzutów na czacie. */
-    public static boolean airdrops(Player p) {
-        return !p.getPersistentDataContainer().has(NO_AIRDROP, PersistentDataType.BYTE);
-    }
-
-    public static void airdrops(Player p, boolean on) {
-        flag(p, NO_AIRDROP, !on);
     }
 
     /** Napis na środku ekranu przy wejściu do Oazy i wyjściu z niej. */
@@ -42,7 +32,6 @@ public final class PlayerPrefs {
     }
 
     public static void reset(Player p) {
-        p.getPersistentDataContainer().remove(NO_AIRDROP);
         p.getPersistentDataContainer().remove(NO_OASIS_TITLE);
         p.getPersistentDataContainer().remove(NO_OASIS_SOUND);
     }

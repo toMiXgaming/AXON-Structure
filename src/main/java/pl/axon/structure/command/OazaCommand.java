@@ -38,7 +38,7 @@ public final class OazaCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage("§eSklep §7– kliknij ladę albo handlarza (LPM kup, PPM sprzedaj)");
         sender.sendMessage("§eDepozyt §7– prywatny schowek przy ladzie depozytu");
         sender.sendMessage("§eTablica zleceń §7– przynieś towar, dostaniesz zapłatę");
-        sender.sendMessage("§eAutomaty §7w barze, §eradiostacja §7– za opłatą zdradza, gdzie spadnie zrzut");
+        sender.sendMessage("§eAutomaty §7w barze – jednoręki bandyta");
         sender.sendMessage("§eStrzelnica §7– strzelaj w tarcze z linii ognia; §e/" + label + " ranking §7– najlepsi w tygodniu");
         sender.sendMessage("§e/" + label + " gui §7– okna oazy na pełnym ekranie albo jako zwykła skrzynia");
         return true;

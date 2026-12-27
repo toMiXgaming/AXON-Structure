@@ -34,11 +34,15 @@ import org.bukkit.configuration.ConfigurationSection;
  *
  * <p>Wersja 5: HQM liczony na cały Rzut struktury ({@code tiery.poziomy.N.hqm-na-rzut}): tier I 40% na 1,
  * tier II 1 (60%) albo 2, tier III 3 (60%), 2 albo 4. Dodatek HQM w tierach znika.</p>
+ *
+ * <p>Wersja 6 (audyt): bez radia i zapowiedzi zrzutów, bez złotych jabłek (w lootcie apteczki), pereł, tarcz,
+ * netherytu i lawy, bez martwych sklepów (kiosk, fastfood, galeria) i sekcji potwory, bez zleceń z potworów,
+ * zlecenie HQM za 48 zębatek, kopalnia odnawia rudę co 50 minut i nie daje szmaragdów.</p>
  */
 public final class BalanceMigration {
 
     public static final String KEY = "balans-wersja";
-    public static final int CURRENT = 5;
+    public static final int CURRENT = 6;
 
     /** Wersja 2 (wipe na 30 dni): szansa wpisu bez progu dnia, zależnie od dawnego progu. */
     static int scaledChance(int chance, int day) {
@@ -83,6 +87,7 @@ public final class BalanceMigration {
         if (have < 3) v3(config);
         if (have < 4) v4(config);
         if (have < 5) v5(config);
+        if (have < 6) v6(config);
         config.set(KEY, CURRENT);
         return true;
     }
@@ -220,6 +225,91 @@ public final class BalanceMigration {
                 }
             }
         });
+    }
+
+    /** Przedmioty wycięte z serwera w wersji 6. */
+    static final Set<String> BANNED_V6 = Set.of("golden_apple", "enchanted_golden_apple", "ender_pearl", "shield",
+            "netherite_scrap", "netherite_ingot", "lava_bucket");
+
+    /** Zlecenia z potworów (agresywne moby znikną z mapy). */
+    static final Set<String> MOB_JOBS_V6 = Set.of("string", "gunpowder", "rotten_flesh", "bone", "spider_eye",
+            "ender_pearl");
+
+    private static void v6(ConfigurationSection config) {
+        for (String key : List.of("zrzuty.komunikat", "zrzuty.komunikat-wyladowal", "zrzuty.komunikat-zniknal",
+                "oaza.radio", "stanowiska.sklepy.kiosk", "stanowiska.sklepy.fastfood", "stanowiska.sklepy.galeria",
+                "potwory")) {
+            config.set(key, null);
+        }
+        stripBanned(config);
+
+        String jobs = "oaza.zlecenia.lista";
+        if (config.isList(jobs)) {
+            List<Map<?, ?>> rows = new ArrayList<>();
+            for (Map<?, ?> row : config.getMapList(jobs)) {
+                if (MOB_JOBS_V6.contains(plain(item(row)))) continue;
+                if ("axon:gears".equalsIgnoreCase(item(row)) && "12".equals(String.valueOf(row.get("ilosc")))
+                        && "axon:hqm".equalsIgnoreCase(String.valueOf(row.get("nagroda-przedmiot")))) {
+                    Map<String, Object> copy = copy(row);
+                    copy.put("ilosc", 48);
+                    rows.add(copy);
+                } else {
+                    rows.add(row);
+                }
+            }
+            config.set(jobs, rows);
+        }
+
+        String slots = "oaza.automaty.symbole";
+        if (config.isList(slots)) {
+            List<Map<?, ?>> rows = new ArrayList<>();
+            for (Map<?, ?> row : config.getMapList(slots)) {
+                if ("emerald".equals(plain(item(row)))) {
+                    Map<String, Object> copy = copy(row);
+                    copy.put("przedmiot", "amethyst_shard");
+                    rows.add(copy);
+                } else {
+                    rows.add(row);
+                }
+            }
+            config.set(slots, rows);
+        }
+
+        if (config.getInt("kopalnia.odnawianie-minut", 0) == 15) config.set("kopalnia.odnawianie-minut", 50);
+        if (config.isSet("kopalnia.rudy.emerald")) config.set("kopalnia.rudy.emerald", 0);
+    }
+
+    /**
+     * Wycięte przedmioty znikają z każdej listy w configu: w lootcie (wpisy z {@code szansa}) złote jabłko
+     * staje się małą apteczką, reszta wpisów (także oferty sklepów i pasera) znika.
+     */
+    static void stripBanned(ConfigurationSection section) {
+        for (String key : section.getKeys(false)) {
+            if (section.isConfigurationSection(key)) {
+                stripBanned(section.getConfigurationSection(key));
+                continue;
+            }
+            if (!section.isList(key)) continue;
+            List<?> raw = section.getList(key);
+            if (raw == null || raw.isEmpty() || !(raw.get(0) instanceof Map)) continue;
+            boolean changed = false;
+            List<Map<?, ?>> rows = new ArrayList<>();
+            for (Map<?, ?> row : section.getMapList(key)) {
+                String id = plain(item(row));
+                if (!BANNED_V6.contains(id)) {
+                    rows.add(row);
+                    continue;
+                }
+                changed = true;
+                if (row.get("szansa") != null && id.endsWith("golden_apple")) {
+                    Map<String, Object> copy = copy(row);
+                    copy.put("przedmiot", "axon:small_medkit");
+                    copy.remove("nazwa");
+                    rows.add(copy);
+                }
+            }
+            if (changed) section.set(key, rows);
+        }
     }
 
     /** Usuwa wycofane towary i dopisuje nowe towary {@code axon:} z domyślnego configu. */
