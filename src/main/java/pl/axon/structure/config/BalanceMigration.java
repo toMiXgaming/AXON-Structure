@@ -36,7 +36,7 @@ import org.bukkit.configuration.ConfigurationSection;
  * tier II 1 (60%) albo 2, tier III 3 (60%), 2 albo 4. Dodatek HQM w tierach znika.</p>
  *
  * <p>Wersja 6 (audyt): bez radia i zapowiedzi zrzutów, bez złotych jabłek (w lootcie apteczki), pereł, tarcz,
- * netherytu i lawy, bez martwych sklepów (kiosk, fastfood, galeria) i sekcji potwory, bez zleceń z potworów,
+ * netherytu, lawy i mleka (puste wiadro), bez martwych sklepów (kiosk, fastfood, galeria) i sekcji potwory, bez zleceń z potworów,
  * zlecenie HQM za 48 zębatek, kopalnia odnawia rudę co 50 minut i nie daje szmaragdów, częstsze skrzynie
  * wojskowe w tierze III, a korpus karabinu tylko z nich.</p>
  */
@@ -230,7 +230,7 @@ public final class BalanceMigration {
 
     /** Przedmioty wycięte z serwera w wersji 6. */
     static final Set<String> BANNED_V6 = Set.of("golden_apple", "enchanted_golden_apple", "ender_pearl", "shield",
-            "netherite_scrap", "netherite_ingot", "lava_bucket");
+            "netherite_scrap", "netherite_ingot", "lava_bucket", "milk_bucket");
 
     /** Zlecenia z potworów (agresywne moby znikną z mapy). */
     static final Set<String> MOB_JOBS_V6 = Set.of("string", "gunpowder", "rotten_flesh", "bone", "spider_eye",

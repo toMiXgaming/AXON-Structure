@@ -359,7 +359,6 @@ stanowiska:
       nazwa: "&bAutomat z napojami"
       oferty:
         - {przedmiot: honey_bottle, ilosc: 1, kupno: 30, skup: 0}
-        - {przedmiot: milk_bucket, ilosc: 1, kupno: 45, skup: 0}
         - {przedmiot: sweet_berries, ilosc: 8, kupno: 20, skup: 0}
         - {przedmiot: glow_berries, ilosc: 8, kupno: 30, skup: 0}
     # zajezdnia: kolejarz skupuje złom i części (tylko skup)
