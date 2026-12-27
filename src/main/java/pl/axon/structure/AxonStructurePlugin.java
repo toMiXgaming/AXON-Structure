@@ -452,7 +452,7 @@ public final class AxonStructurePlugin extends JavaPlugin {
                 config.getBoolean("kopalnia.wlaczone", true),
                 Math.max(1, config.getLong("kopalnia.odnawianie-minut", 15)) * 60_000L,
                 OreVeinService.Leftover.parse(config.getString("kopalnia.po-wykopaniu", "kamien")),
-                Math.max(0, config.getInt("kopalnia.blokada-gdy-gracz-blizej-niz", 3)),
+                Math.max(0, config.getInt("kopalnia.blokada-gdy-gracz-blizej-niz", 8)),
                 config.getBoolean("kopalnia.doswiadczenie", true),
                 weights,
                 config.getBoolean("kopalnia.siarka.wlaczona", true),

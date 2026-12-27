@@ -303,6 +303,9 @@ public final class BalanceMigration {
         if (config.getInt("oaza.depozyt.rzedy", 0) == 3) config.set("oaza.depozyt.rzedy", 1);
 
         if (config.getInt("kopalnia.odnawianie-minut", 0) == 15) config.set("kopalnia.odnawianie-minut", 50);
+        if (config.getInt("kopalnia.blokada-gdy-gracz-blizej-niz", 0) == 3) {
+            config.set("kopalnia.blokada-gdy-gracz-blizej-niz", 8);
+        }
         if (config.isSet("kopalnia.rudy.emerald")) config.set("kopalnia.rudy.emerald", 0);
     }
 

@@ -820,8 +820,9 @@ kopalnia:
   odnawianie-minut: 50
   # Co zostaje po wykopaniu, zanim ruda odrośnie: kamien (kamień / łupek), bruk albo powietrze.
   po-wykopaniu: kamien
-  # Ruda nie odrasta, gdy gracz stoi bliżej niż tyle bloków (nie pojawi się nikomu w twarz ani w nogach).
-  blokada-gdy-gracz-blizej-niz: 3
+  # Ruda nie odrasta, gdy gracz stoi bliżej niż tyle bloków (nie pojawi się nikomu w twarz ani w nogach,
+  # a czekając obok żyły nie da się jej wydoić).
+  blokada-gdy-gracz-blizej-niz: 8
   # Doświadczenie z rud jak w zwykłym Minecrafcie.
   doswiadczenie: true
   # Co odrasta (wagi jak w AxonOre, liczą się proporcjonalnie). copper = ruda miedzi, z której wypada siarka.
