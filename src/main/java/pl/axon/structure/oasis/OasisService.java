@@ -20,6 +20,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.AreaEffectCloudApplyEvent;
 import org.bukkit.event.entity.PotionSplashEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
@@ -421,6 +422,27 @@ public final class OasisService implements Listener {
             if (last == null || now - last > WARN_COOLDOWN_MS) {
                 lastWarn.put(attacker.getUniqueId(), now);
                 actionBar(attacker, pvpMessage);
+            }
+        }
+    }
+
+    /**
+     * Ogień i wybuchy nie ranią graczy w oazie: mołotow, C4 i mina też od właściciela, który wyszedł z serwera
+     * (wtedy obrażenia nie mają sprawcy i {@link #onDamage} ich nie widzi).
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onHarm(EntityDamageEvent event) {
+        if (!enabled || !(event.getEntity() instanceof Player player)) {
+            return;
+        }
+        switch (event.getCause()) {
+            case FIRE, FIRE_TICK, ENTITY_EXPLOSION, BLOCK_EXPLOSION -> {
+                if (safeAt(player.getLocation()) != null) {
+                    event.setCancelled(true);
+                    player.setFireTicks(0);
+                }
+            }
+            default -> {
             }
         }
     }

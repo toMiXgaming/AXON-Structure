@@ -65,6 +65,11 @@ final class ShopService {
         return Math.max(1, Math.floor(value * percent / 100.0));
     }
 
+    /** Skup zużytych rzeczy: cena pakietu razy to, co z nich zostało; w dół do pełnych monet (minimum 1). */
+    static double wornPrice(double sell, int amount, double value) {
+        return Math.max(1, Math.floor(sell * value / Math.max(1, amount) + 1e-9));
+    }
+
     /**
      * Cena skupu oferty. {@code skup-procent} dotyczy naszych przedmiotów (axon:, ag:) i wpisów z polem
      * {@code wartosc}; zwykłe rzeczy z Minecrafta mają własną cenę z pola {@code skup}.
@@ -199,10 +204,12 @@ final class ShopService {
             player.sendMessage("§cNie masz " + offer.amount() + "× " + Items.name(offer.item()) + "§c.");
             return;
         }
-        Items.take(player, offer.item(), n * offer.amount());
-        oasis.vault().deposit(player, offer.sell() * n);
+        double value = Items.takeWorn(player, offer.item(), n * offer.amount());
+        double price = wornPrice(offer.sell(), offer.amount(), value);
+        oasis.vault().deposit(player, price);
+        boolean worn = value < n * offer.amount() - 1e-9;
         player.sendMessage("§eSprzedano §f" + n * offer.amount() + "× " + Items.name(offer.item())
-                + " §eza §f" + oasis.vault().format(offer.sell() * n) + "§e.");
+                + " §eza §f" + oasis.vault().format(price) + (worn ? " §7(taniej, bo zużyte)" : "") + "§e.");
         player.playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.7f, 1.2f);
     }
 }

@@ -28,4 +28,15 @@ class ShopSellPriceTest {
     void zeroProcentToStarySkup() {
         assertEquals(700, ShopService.sellFor(Map.of("przedmiot", "ag:ak47", "kupno", 3000, "skup", 700), 0));
     }
+
+    @Test
+    void zuzyteRzeczySkupujemyProporcjonalnie() {
+        assertEquals(100, ShopService.wornPrice(100, 1, 1.0));
+        assertEquals(50, ShopService.wornPrice(100, 1, 0.5));
+        assertEquals(150, ShopService.wornPrice(100, 1, 1.5));   // dwie sztuki: nowa i w połowie
+        assertEquals(32, ShopService.wornPrice(32, 16, 16.0));   // pakiety (np. amunicja)
+        assertEquals(1, ShopService.wornPrice(100, 1, 0.0));
+        assertEquals(0.25, Items.share(25, 100));
+        assertEquals(1.0, Items.share(120, 100));
+    }
 }
