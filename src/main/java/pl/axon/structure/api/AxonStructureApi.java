@@ -53,6 +53,14 @@ public interface AxonStructureApi {
     void claimWorld(String world);
 
     /**
+     * Czy to miejsce leży w strefie bezpiecznej (oaza). AxonItems wstrzymuje tam krwawienie i czas do śmierci
+     * i nie pozwala stawiać sideł. Wątek serwera.
+     */
+    default boolean isSafeZone(org.bukkit.Location location) {
+        return false;
+    }
+
+    /**
      * Ustawia punkty pojemników przy drogach (beczek) w świecie i zastępuje poprzednie. Pojemniki są modelami bez
      * bloku: stają przy wczytaniu chunka na wysokości terenu, losują się z puli {@code pojemniki.przy-drogach.pula}
      * i odnawiają w tym samym miejscu. Punkty nie są zapisywane, więc trzeba je podać po każdym starcie serwera.

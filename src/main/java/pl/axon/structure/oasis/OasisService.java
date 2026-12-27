@@ -20,6 +20,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.AreaEffectCloudApplyEvent;
 import org.bukkit.event.entity.PotionSplashEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
@@ -40,7 +41,6 @@ import pl.axon.structure.core.Box;
 import pl.axon.structure.core.StructureInstance;
 import pl.axon.structure.gui.GuiScreen;
 import pl.axon.structure.gui.ShaderGui;
-import pl.axon.structure.loot.AirdropService;
 import pl.axon.structure.loot.LootConfig;
 import pl.axon.structure.world.InstanceStore;
 
@@ -59,10 +59,10 @@ import java.util.function.Predicate;
 /**
  * Oaza: struktury ze {@code strefa: bezpieczna}. W ich obrysie nie ma PvP, strażnicy bronią tylko przed potworami,
  * a punkty z pliku struktury ({@code punkt-*}) to stanowiska: wymiana, sklep, depozyt, tablica zleceń, automaty,
- * radiostacja i strzelnica. Dane graczy (depozyty, zlecenia, ranking) są w {@code oaza.yml}.
+ * strzelnica. Dane graczy (depozyty, zlecenia, ranking) są w {@code oaza.yml}.
  * <p>
  * Stanowiska poza oazą (sekcja {@code stanowiska}): w każdej strukturze {@code punkt-sklep-<nazwa>} otwiera sklep
- * z {@code stanowiska.sklepy.<nazwa>}, a {@code punkt-automat} i {@code punkt-radio} działają jak w oazie. PvP tam działa.
+ * z {@code stanowiska.sklepy.<nazwa>}, a {@code punkt-automat} działa jak w oazie. PvP tam działa.
  */
 public final class OasisService implements Listener {
 
@@ -79,7 +79,7 @@ public final class OasisService implements Listener {
     }
 
     /** Punkty-lady: klika się sam blok (albo zaraz obok). */
-    private static final Set<String> COUNTERS = Set.of("punkt-handel", "punkt-sklep", "punkt-depozyt", "punkt-automat", "punkt-radio");
+    private static final Set<String> COUNTERS = Set.of("punkt-handel", "punkt-sklep", "punkt-depozyt", "punkt-automat");
     private static final String BLACK_MARKET_COUNTER = "punkt-czarny-rynek-lada";
     private static final long POINTS_TTL_MS = 10_000;
     private static final long WARN_COOLDOWN_MS = 2_000;
@@ -89,7 +89,6 @@ public final class OasisService implements Listener {
     private final JavaPlugin plugin;
     private final StructureLibrary library;
     private final InstanceStore store;
-    private final AirdropService airdrops;
     private final Vault vault = new Vault();
     private final File dataFile;
     private YamlConfiguration data;
@@ -114,7 +113,6 @@ public final class OasisService implements Listener {
     private String leaveTitle = "";
     private String leaveSubtitle = "";
     private String pvpMessage = "";
-    private double radioPrice = 500;
 
     private List<Point> points = List.of();
     private long pointsAt;
@@ -122,12 +120,10 @@ public final class OasisService implements Listener {
     private final Map<UUID, Long> lastWarn = new HashMap<>();
     private BukkitTask task;
 
-    public OasisService(JavaPlugin plugin, StructureLibrary library, InstanceStore store,
-                        AirdropService airdrops) {
+    public OasisService(JavaPlugin plugin, StructureLibrary library, InstanceStore store) {
         this.plugin = plugin;
         this.library = library;
         this.store = store;
-        this.airdrops = airdrops;
         this.dataFile = new File(plugin.getDataFolder(), "oaza.yml");
         this.data = YamlConfiguration.loadConfiguration(dataFile);
     }
@@ -139,7 +135,6 @@ public final class OasisService implements Listener {
         leaveTitle = text(section, "tytul-wyjscie", "&c&lOpuszczasz oazę");
         leaveSubtitle = text(section, "podtytul-wyjscie", "&7Dalej już strzelają.");
         pvpMessage = text(section, "komunikat-pvp", "&cW oazie się nie strzela do ludzi.");
-        radioPrice = section == null ? 500 : Math.max(0, section.getDouble("radio.cena", 500));
         shop.configure(section == null ? null : section.getConfigurationSection("sklep"), plugin.getLogger());
         stash.configure(section == null ? null : section.getConfigurationSection("depozyt"));
         jobs.configure(section == null ? null : section.getConfigurationSection("zlecenia"), plugin.getLogger());
@@ -290,7 +285,7 @@ public final class OasisService implements Listener {
 
     /** Punkty, które działają w każdej strukturze, nie tylko w oazie. */
     private static boolean stationPool(String pool) {
-        return pool.startsWith(STATION_SHOP) || pool.equals("punkt-automat") || pool.equals("punkt-radio");
+        return pool.startsWith(STATION_SHOP) || pool.equals("punkt-automat");
     }
 
     /** Punkty {@code punkt-*} postawionych oaz i lady paserów z kryjówek czarnego rynku (odświeżane co kilka sekund). */
@@ -427,6 +422,27 @@ public final class OasisService implements Listener {
             if (last == null || now - last > WARN_COOLDOWN_MS) {
                 lastWarn.put(attacker.getUniqueId(), now);
                 actionBar(attacker, pvpMessage);
+            }
+        }
+    }
+
+    /**
+     * Ogień i wybuchy nie ranią graczy w oazie: mołotow, C4 i mina też od właściciela, który wyszedł z serwera
+     * (wtedy obrażenia nie mają sprawcy i {@link #onDamage} ich nie widzi).
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onHarm(EntityDamageEvent event) {
+        if (!enabled || !(event.getEntity() instanceof Player player)) {
+            return;
+        }
+        switch (event.getCause()) {
+            case FIRE, FIRE_TICK, ENTITY_EXPLOSION, BLOCK_EXPLOSION -> {
+                if (safeAt(player.getLocation()) != null) {
+                    event.setCancelled(true);
+                    player.setFireTicks(0);
+                }
+            }
+            default -> {
             }
         }
     }
@@ -568,7 +584,6 @@ public final class OasisService implements Listener {
             case "punkt-sklep" -> shop.open(player);
             case "punkt-depozyt" -> stash.open(player);
             case "punkt-automat" -> slots.play(player);
-            case "punkt-radio" -> radio(player);
             case "punkt-zlecenia" -> jobs.open(player);
             default -> {
                 if (point.pool().startsWith(STATION_SHOP)) {
@@ -578,11 +593,10 @@ public final class OasisService implements Listener {
         }
     }
 
-    /** Stanowisko w zwykłej strukturze: sklep z {@code stanowiska.sklepy}, automat albo radio. */
+    /** Stanowisko w zwykłej strukturze: sklep z {@code stanowiska.sklepy} albo automat. */
     private void useStation(Player player, Point point) {
         switch (point.pool()) {
             case "punkt-automat" -> slots.play(player);
-            case "punkt-radio" -> radio(player);
             default -> {
                 String name = point.pool().substring(STATION_SHOP.length());
                 ShopService station = stationShops.get(name);
@@ -595,22 +609,6 @@ public final class OasisService implements Listener {
                 station.open(player);
             }
         }
-    }
-
-    private void radio(Player player) {
-        String info = airdrops.radioInfo();
-        if (info == null) {
-            player.sendMessage("§7Radio milczy: dziś nie będzie już żadnego zrzutu.");
-            return;
-        }
-        if (radioPrice > 0) {
-            if (!vault.available() || !vault.withdraw(player, radioPrice)) {
-                player.sendMessage("§cNamiar na zrzut kosztuje " + vault.format(radioPrice) + ".");
-                return;
-            }
-        }
-        player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BIT, 0.8f, 0.7f);
-        player.sendMessage("§2§l[Radio] §7*szum* §f" + info);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -657,7 +655,7 @@ public final class OasisService implements Listener {
                 + "§e, ekonomia (Vault): " + (vault.available() ? "§atak" : "§cnie"));
         lines.add("§eStanowisk wymiany: §f" + count("punkt-handel") + "§e, sklep: §f" + count("punkt-sklep")
                 + " §e(" + shop.size() + " towarów), depozyt: §f" + count("punkt-depozyt") + "§e, automaty: §f"
-                + count("punkt-automat") + "§e, radio: §f" + count("punkt-radio") + "§e, tarcze: §f" + count("punkt-tarcza"));
+                + count("punkt-automat") + "§e, tarcze: §f" + count("punkt-tarcza"));
         // lady i tarcze to prawdziwe bloki: sprawdzamy, czy stoją (wczytuje chunki, to komenda admina)
         int total = 0;
         int standing = 0;

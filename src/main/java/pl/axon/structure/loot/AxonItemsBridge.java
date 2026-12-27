@@ -28,6 +28,7 @@ public final class AxonItemsBridge {
     private static Method create;
     private static Method exists;
     private static Method rollLoot;
+    private static Method rollLootBoosted;
     private static Method wipeDay;
     private static Method wipeClockEnabled;
     private static Method registerStation;
@@ -72,11 +73,17 @@ public final class AxonItemsBridge {
      * nie działa albo nie zna tabeli.
      */
     public static List<ItemStack> rollTable(String table) {
+        return rollTable(table, 1);
+    }
+
+    /** Jak {@link #rollTable(String)} z mnożnikiem łupu; starszy AxonItems losuje bez mnożnika. */
+    public static List<ItemStack> rollTable(String table, double boost) {
         if (!resolve() || rollLoot == null) {
             return List.of();
         }
         try {
-            Object result = rollLoot.invoke(api, table);
+            Object result = boost != 1 && rollLootBoosted != null ? rollLootBoosted.invoke(api, table, boost)
+                    : rollLoot.invoke(api, table);
             if (!(result instanceof List<?> list)) {
                 return List.of();
             }
@@ -199,6 +206,11 @@ public final class AxonItemsBridge {
                 rollLoot = type.getMethod("rollLoot", String.class);
             } catch (NoSuchMethodException old) {
                 rollLoot = null; // starszy AxonItems bez tabel lootu
+            }
+            try {
+                rollLootBoosted = type.getMethod("rollLoot", String.class, double.class);
+            } catch (NoSuchMethodException old) {
+                rollLootBoosted = null; // starszy AxonItems: bez mnożnika łupu
             }
             try {
                 wipeDay = type.getMethod("wipeDay");

@@ -39,4 +39,14 @@ class MinItemsFillTest {
         CrateClass crate = crate(NIGDY);
         assertEquals(NIGDY, crate.pickByChance(new Random(1)));
     }
+
+    @Test
+    void mnoznikUlamkaDolosowujeSztuke() {
+        Random random = new Random(5);
+        double total = 0;
+        for (int i = 0; i < 100_000; i++) {
+            total += CrateClass.multiplied(10, 1.755, random);
+        }
+        assertEquals(17.55, total / 100_000.0, 0.02);
+    }
 }

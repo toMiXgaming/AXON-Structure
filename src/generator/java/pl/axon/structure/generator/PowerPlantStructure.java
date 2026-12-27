@@ -463,7 +463,7 @@ public final class PowerPlantStructure implements StructureDefinition {
             bed(59, 1, 15, "east");
             prop(51, 1, 15, BEBEN_KABLA, "east");
             crate(51, 1, 14, "east", "maszynownia");
-            crate(60, 1, 9, "west", "punkt-radio");
+            crate(60, 1, 9, "west", "magazyn-regal");
             prop(61, 1, 8, TOKARKA, "west");
             sign(49, 3, 11, "west", "ROZDZIELNIA", "6 kV", "", "NIE DOTYKAĆ");
             sign(49, 3, 12, "west", "", "⚡ WYSOKIE", "NAPIĘCIE", "");
@@ -596,7 +596,7 @@ public final class PowerPlantStructure implements StructureDefinition {
             prop(25, 7, 36, KRZESLO_BIUROWE, "east");
             bed(22, 7, 40, "east");
             crate(22, 7, 27, "south", "pietro");
-            crate(27, 7, 41, "north", "punkt-radio");
+            crate(27, 7, 41, "north", "pietro");
             sign(22, 8, 25, "north", "NASTAWNIA", "BLOKOWA", "", "");
             traces(21, 27, 27, 41, 7, 1, 4);
         }

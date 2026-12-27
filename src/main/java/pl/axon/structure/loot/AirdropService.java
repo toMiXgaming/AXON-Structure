@@ -41,8 +41,8 @@ import java.util.Set;
 
 /**
  * Zrzuty zaopatrzenia: kilka razy dziennie, o losowej porze w podanych godzinach, nad jedną z postawionych struktur (miejsca z pulą zrzutów w pliku .axs,
- * np. lądowisko jednostki i dach szpitala) spada na spadochronie skrzynia z rzadkim lootem. Serwer dostaje
- * ogłoszenie ze współrzędnymi, a nad skrzynią unosi się dym, dopóki ktoś jej nie opróżni albo nie minie jej czas.
+ * np. lądowisko jednostki i dach szpitala) spada na spadochronie skrzynia z rzadkim lootem. Nikt tego nie
+ * zapowiada: skrzynię widać po czerwonym dymie, dopóki ktoś jej nie opróżni albo nie minie jej czas.
  */
 public final class AirdropService {
 
@@ -56,7 +56,6 @@ public final class AirdropService {
      */
     public record Settings(boolean enabled, int perDay, int hourFrom, int hourTo, ZoneId zone, int minPlayers, String pool,
                            int lifetimeMinutes, int fallHeight, int fallSeconds, String crateName,
-                           String announce, String landed, String expired,
                            boolean signalSmoke, int flareSeconds, boolean glowing) {
     }
 
@@ -131,7 +130,7 @@ public final class AirdropService {
 
     public void stop() {
         stopTimer();
-        finish(false);
+        finish();
     }
 
     private void stopTimer() {
@@ -232,25 +231,6 @@ public final class AirdropService {
         return nextTarget;
     }
 
-    /**
-     * Co wie radiostacja w oazie: gdzie leży trwający zrzut albo nad czym i o której spadnie następny.
-     *
-     * @return wiadomość dla gracza albo null, gdy dziś nic już nie spadnie
-     */
-    public String radioInfo() {
-        if (active != null) {
-            return "§fZrzut " + (landed ? "leży" : "spada") + " nad §e" + active.blueprint().name()
-                    + " §7(" + active.x() + ", " + active.y() + ", " + active.z() + ")§f.";
-        }
-        ZonedDateTime best = settings.enabled() ? nextPlanned() : null;
-        Target target = best == null ? null : nextTarget();
-        if (target == null) {
-            return null;
-        }
-        return "§fNastępny zrzut spadnie nad §e" + target.blueprint().name() + " §7(" + target.x() + ", "
-                + target.z() + ")§f, około §e" + best.format(DateTimeFormatter.ofPattern("HH:mm")) + "§f.";
-    }
-
     public boolean isActive() {
         return active != null;
     }
@@ -259,7 +239,7 @@ public final class AirdropService {
         if (active != null) {
             if (landed) {
                 if (System.currentTimeMillis() >= expiresAt || (stocked ? crateEmptied() : crateGone())) {
-                    finish(true);
+                    finish();
                 }
             }
             return;
@@ -316,7 +296,6 @@ public final class AirdropService {
         }
         active = target;
         landed = false;
-        broadcast(format(settings.announce(), target));
         plugin.getLogger().info("Zrzut: spada nad " + target.blueprint().id() + " na " + target.x() + " "
                 + target.y() + " " + target.z());
         startFall(target);
@@ -407,8 +386,7 @@ public final class AirdropService {
             if (free == null) {
                 plugin.getLogger().warning("Zrzut: miejsce " + target.x() + " " + target.y() + " " + target.z()
                         + " jest zajęte (" + was + ") i nad nim nie ma wolnego miejsca; zrzut przepada.");
-                finish(false);
-                broadcast(format(settings.expired(), target));
+                finish();
                 return;
             }
             plugin.getLogger().warning("Zrzut: miejsce " + target.x() + " " + target.y() + " " + target.z()
@@ -425,7 +403,7 @@ public final class AirdropService {
         if (block.getState() instanceof Container container) {
             container.getInventory().clear();
             if (crate != null && !crates.emptyLoot()) {
-                crate.fill(container.getInventory(), random);
+                crate.fill(container.getInventory(), random, TierConfig.Tier.NONE, 0, crates.loot().boost(false));
                 stocked = !crateIsEmpty(container);
             }
         }
@@ -438,7 +416,6 @@ public final class AirdropService {
         releaseTicket();
         landingSignals(world, center);
         startEffects();
-        broadcast(format(settings.landed(), active));
         plugin.getLogger().info("Zrzut wylądował na " + block.getX() + " " + block.getY() + " " + block.getZ());
     }
 
@@ -568,22 +545,18 @@ public final class AirdropService {
     }
 
     /** Kończy zrzut: zabiera skrzynię (jeśli jeszcze stoi) i sprząta animację. */
-    private void finish(boolean announce) {
+    private void finish() {
         cancelFall();
         cancelEffects();
         releaseTicket();
         removeDisplays();
         if (active != null && landed) {
             Block block = active.world().getBlockAt(active.x(), active.y(), active.z());
-            boolean emptied = !stocked || crateEmptied();
             if (block.getType() == Material.CHEST) {
                 if (block.getState() instanceof Container container) {
                     container.getInventory().clear();
                 }
                 block.setBlockData(Bukkit.createBlockData(Material.AIR), false);
-            }
-            if (announce && !emptied) {
-                broadcast(format(settings.expired(), active));
             }
         }
         active = null;
@@ -606,35 +579,6 @@ public final class AirdropService {
             chuteDisplay.remove();
             chuteDisplay = null;
         }
-    }
-
-    private String format(String text, Target target) {
-        return LootConfig.color(text
-                .replace("{nazwa}", target.blueprint().name())
-                .replace("{x}", String.valueOf(target.x()))
-                .replace("{y}", String.valueOf(target.y()))
-                .replace("{z}", String.valueOf(target.z()))
-                .replace("{minuty}", String.valueOf(settings.lifetimeMinutes())));
-    }
-
-    @SuppressWarnings("deprecation")
-    private static void broadcast(String message) {
-        if (message.isBlank()) {
-            return;
-        }
-        // gracze, którzy wyłączyli ogłoszenia zrzutów w /ustawienia (karta Świat), ich nie dostają
-        Bukkit.getConsoleSender().sendMessage(message);
-        for (org.bukkit.entity.Player p : Bukkit.getOnlinePlayers()) {
-            if (pl.axon.structure.settings.PlayerPrefs.airdrops(p)) {
-                p.sendMessage(message);
-            }
-        }
-    }
-
-    /** Gdzie spada albo leży teraz zrzut: „x, z” albo {@code null}, gdy nie ma żadnego. */
-    public String activeSpot() {
-        Target t = active;
-        return t == null ? null : t.x() + ", " + t.z();
     }
 
     @SuppressWarnings("deprecation")

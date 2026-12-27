@@ -9,6 +9,11 @@ public record CratePool(String id, LinkedHashMap<String, Integer> weights) {
 
     public static final String NONE = "brak";
 
+    /** Czy miejsce z tą pulą może zostać puste. */
+    public boolean mayBeEmpty() {
+        return weights.getOrDefault(NONE, 0) > 0;
+    }
+
     /** @return id klasy albo {@code null}, gdy wypadło „brak”. */
     public String roll(Random random) {
         int total = 0;

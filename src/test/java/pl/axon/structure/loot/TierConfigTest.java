@@ -192,13 +192,16 @@ class TierConfigTest {
         });
         LootConfig loot = LootConfig.load(config, logger);
         TierConfig tiers = loot.tiers();
+        assertEquals(1.3, loot.boost(false), 1e-9);
+        assertEquals(1.755, loot.boost(true), 1e-9);
+        assertEquals(0.75, loot.occupancy(), 1e-9);
         assertTrue(warnings.isEmpty(), () -> "ostrzeżenia przy wczytaniu: " + warnings);
         assertEquals(3, tiers.levels().size());
         assertEquals(3, tiers.forStructure("jednostka").level());
         assertSame(TierConfig.Tier.NONE, tiers.forStructure("oaza"));
         TierConfig.Tier top = tiers.level(3);
         assertTrue(top.upgrades().get("rzadka-skrzynia").containsKey("skrzynia-wojskowa"));
-        assertTrue(top.extras().stream().anyMatch(e -> "body_rifle".equals(e.axonId()) && e.fromDay() == 0));
+        assertTrue(top.extras().stream().noneMatch(e -> "body_rifle".equals(e.axonId())), "tylko skrzynie wojskowe");
         assertTrue(top.extras().stream().noneMatch(e -> "hqm".equals(e.axonId())));
         assertEquals(Map.of(1, 40.0), tiers.level(1).hqm());
         assertEquals(Map.of(1, 60.0, 2, 40.0), tiers.level(2).hqm());

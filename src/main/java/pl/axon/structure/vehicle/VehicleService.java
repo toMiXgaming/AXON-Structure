@@ -76,6 +76,8 @@ public final class VehicleService implements Listener {
 
     /** Otwarte bagażniki: gracz → stan (żeby zapisać zawartość po zamknięciu). */
     private final Map<UUID, OpenTrunk> open = new HashMap<>();
+    /** Wspólny ekwipunek otwartego bagażnika: dwóch graczy patrzy na te same przedmioty, nie na dwie kopie. */
+    private final Map<String, Inventory> openInventories = new HashMap<>();
 
     /** Zawartość bagażników wraków z komendy: klucz wraku → ekwipunek (loot losowany raz na wrak). */
     private final Map<String, ItemStack[]> contents = new HashMap<>();
@@ -92,6 +94,13 @@ public final class VehicleService implements Listener {
     private BukkitTask ticker;
 
     private VehicleConfig config = VehicleConfig.defaults();
+
+    private java.util.function.DoubleSupplier lootBoost = () -> 1;
+
+    /** Mnożnik łupu w bagażnikach ({@code loot.mnoznik}). */
+    public void lootBoost(java.util.function.DoubleSupplier boost) {
+        this.lootBoost = boost;
+    }
 
     public VehicleService(JavaPlugin plugin) {
         this.plugin = plugin;
@@ -123,8 +132,9 @@ public final class VehicleService implements Listener {
      *     tak samo),</li>
      *     <li>model i hitbox stają, gdy chunk się wczyta, i znikają, gdy chunk się wyładuje (encje nie są
      *     zapisywane w świecie, więc nie ma dubli ani sierot),</li>
-     *     <li>opróżniony bagażnik napełnia się po {@code wraki.odnowienie-minut}, o ile żaden gracz nie stoi
-     *     bliżej niż {@code wraki.blokada-gdy-gracz-blizej-niz}.</li>
+     *     <li>otwarty bagażnik losuje się od nowa po {@code wraki.odnowienie-minut} (jak beczki przy drodze,
+     *     przy wielu graczach szybciej), o ile żaden gracz nie stoi bliżej niż
+     *     {@code wraki.blokada-gdy-gracz-blizej-niz}.</li>
      * </ul>
      *
      * <p>Powtórne wywołanie dla świata podmienia plan.
@@ -281,7 +291,7 @@ public final class VehicleService implements Listener {
         return ((long) x << 32) | (z & 0xffffffffL);
     }
 
-    /** Co pół minuty: opróżnione bagażniki napełniają się po czasie odnowienia, gdy w pobliżu nie ma gracza. */
+    /** Co pół minuty: otwarte kiedyś bagażniki losują nowy łup po czasie odnowienia, gdy w pobliżu nie ma gracza. */
     private void startTicker() {
         if (ticker != null) {
             return;
@@ -291,9 +301,9 @@ public final class VehicleService implements Listener {
 
     private void refill() {
         long now = System.currentTimeMillis();
-        long respawn = config.respawnMinutes() * 60_000L;
+        long respawn = pl.axon.structure.loot.RespawnScaling.scale(config.respawnMinutes() * 60_000L);
         for (Roadside wreck : roadside.values()) {
-            if (wreck.emptiedAt <= 0 || now - wreck.emptiedAt < respawn || isOpen(wreck.key)) {
+            if (wreck.openedAt <= 0 || now - wreck.openedAt < respawn || isOpen(wreck.key)) {
                 continue;
             }
             World world = Bukkit.getWorld(wreck.world);
@@ -301,7 +311,7 @@ public final class VehicleService implements Listener {
                 continue;
             }
             wreck.contents = null; // nowy loot losuje się przy następnym otwarciu
-            wreck.emptiedAt = 0;
+            wreck.openedAt = 0;
         }
     }
 
@@ -498,6 +508,7 @@ public final class VehicleService implements Listener {
             return false;
         }
         contents.remove(key);
+        openInventories.remove(key);
         for (UUID id : record.entities()) {
             Entity entity = Bukkit.getEntity(id);
             if (entity != null) {
@@ -571,59 +582,54 @@ public final class VehicleService implements Listener {
         if (!(event.getPlayer() instanceof Player player)) {
             return;
         }
+        if (!(event.getInventory().getHolder() instanceof TrunkHolder)) {
+            return;
+        }
         OpenTrunk trunk = open.remove(player.getUniqueId());
         if (trunk == null) {
             return;
         }
         ItemStack[] snapshot = event.getInventory().getContents();
         trunk.holder.contents = snapshot;
+        if (!isOpen(trunk.wreckKey())) {
+            openInventories.remove(trunk.wreckKey());
+        }
         Roadside wreck = trunk.wreckKey() == null ? null : roadside.get(trunk.wreckKey());
         if (wreck == null) {
             contents.put(trunk.wreckKey(), snapshot);
             return;
         }
         wreck.contents = snapshot;
-        // jak skrzynia przy drodze: czas odnowienia liczymy od opróżnienia
-        if (isEmpty(snapshot)) {
-            if (wreck.emptiedAt <= 0) {
-                wreck.emptiedAt = System.currentTimeMillis();
-            }
-        } else {
-            wreck.emptiedAt = 0;
-        }
     }
 
     private void openTrunk(Player player, Interaction hitbox, String table) {
-        TrunkHolder holder = new TrunkHolder(hitbox.getUniqueId(), "&8Bagażnik wraku");
-        Inventory inventory = Bukkit.createInventory(holder, TRUNK_SLOTS, "Bagażnik wraku");
-        holder.inventory = inventory;
         String key = hitbox.getPersistentDataContainer().get(wreckKey, PersistentDataType.STRING);
         if (key == null) {
             key = hitbox.getUniqueId().toString(); // hitbox ze starej wersji (bez klucza wraku)
         }
-        Roadside wreck = roadside.get(key);
-        ItemStack[] stored = wreck != null ? wreck.contents : contents.get(key);
-        if (stored == null) {
-            stored = rollLoot(table);
-            if (wreck != null) {
-                wreck.contents = stored;
-            } else {
-                contents.put(key, stored);
+        Inventory inventory = openInventories.get(key);
+        if (inventory == null) {
+            TrunkHolder holder = new TrunkHolder(hitbox.getUniqueId(), "&8Bagażnik wraku");
+            inventory = Bukkit.createInventory(holder, TRUNK_SLOTS, "Bagażnik wraku");
+            holder.inventory = inventory;
+            Roadside wreck = roadside.get(key);
+            ItemStack[] stored = wreck != null ? wreck.contents : contents.get(key);
+            if (stored == null) {
+                stored = rollLoot(table);
+                if (wreck != null) {
+                    wreck.contents = stored;
+                    wreck.openedAt = System.currentTimeMillis();
+                } else {
+                    contents.put(key, stored);
+                }
             }
+            inventory.setContents(stored);
+            holder.contents = stored;
         }
-        inventory.setContents(stored);
-        holder.contents = stored;
-        open.put(player.getUniqueId(), new OpenTrunk(holder, hitbox, key));
+        // najpierw otwarcie (zamyka poprzednie okno i zapisuje jego zawartość), dopiero potem nasz wpis
         player.openInventory(inventory);
-    }
-
-    private static boolean isEmpty(ItemStack[] items) {
-        for (ItemStack item : items) {
-            if (item != null && !item.getType().isAir()) {
-                return false;
-            }
-        }
-        return true;
+        open.put(player.getUniqueId(), new OpenTrunk((TrunkHolder) inventory.getHolder(), hitbox, key));
+        openInventories.put(key, inventory);
     }
 
     /** Losuje loot z tabeli AxonItems; gdy most nieaktywny — pusto (wrak nadal stoi). */
@@ -632,7 +638,7 @@ public final class VehicleService implements Listener {
         if (!config.loot()) {
             return slots;
         }
-        List<ItemStack> items = AxonItemsBridge.rollTable(table);
+        List<ItemStack> items = AxonItemsBridge.rollTable(table, lootBoost.getAsDouble());
         int slot = 0;
         for (ItemStack item : items) {
             if (item == null || slot >= TRUNK_SLOTS) {
@@ -752,7 +758,8 @@ public final class VehicleService implements Listener {
         final VehicleModel model;
         final List<UUID> entities = new ArrayList<>();
         ItemStack[] contents;
-        long emptiedAt;
+        /** Kiedy wylosowano obecny łup (0 = jeszcze nie otwierany od odnowienia). */
+        long openedAt;
 
         Roadside(String key, String world, RoadsideSpot spot, VehicleModel model) {
             this.key = key;

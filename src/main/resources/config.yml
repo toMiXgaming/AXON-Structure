@@ -8,7 +8,8 @@
 odswiezanie:
   # Co ile minut losować skrzynie na nowo.
   co-ile-minut: 20
-  # Nie odświeżaj struktury, gdy jakiś gracz jest bliżej niż tyle bloków od jej środka (0 = wyłączone).
+  # Nie odświeżaj struktury, gdy jakiś gracz jest bliżej niż tyle bloków od jej krawędzi (0 = wyłączone).
+  # Czeka najwyżej 10 minut ponad czas odnowienia, żeby ktoś stojący obok nie zablokował struktury na zawsze.
   blokada-gdy-gracz-blizej-niz: 32
   # false = losuj tylko puste i zniszczone skrzynie, pełne zostają; true = zawsze losuj od nowa.
   zastepuj-pelne: false
@@ -175,13 +176,7 @@ zrzuty:
   wysokosc-spadania: 60
   czas-spadania-sekund: 45
   nazwa-skrzyni: "&4&lZrzut zaopatrzenia"
-  # {nazwa} = nazwa struktury, {x} {y} {z} = współrzędne, {minuty} = znika-po-minutach. "" = bez komunikatu.
-  # Domyślnie komunikat nie zdradza miejsca: wie to tylko radiostacja w oazie (za opłatą, sekcja oaza.radio).
-  # Miejsce w komunikacie: "&4&l[ZRZUT] &fNad strukturą &e{nazwa} &fspada skrzynia z zaopatrzeniem! &7({x}, {y}, {z})"
-  komunikat: "&4&l[ZRZUT] &fNad jedną ze struktur spada skrzynia z zaopatrzeniem! &7Gdzie? Radiostacja w oazie wie."
-  komunikat-wyladowal: "&4&l[ZRZUT] &fSkrzynia wylądowała. Zniknie za &e{minuty} min&f."
-  komunikat-zniknal: "&4&l[ZRZUT] &7Nikt nie zabrał zrzutu, skrzynia zniknęła."
-  # Zrzut widać z daleka (miejsca dalej nie ma na czacie): za spadającą skrzynią smuga czerwonego dymu, a nad
+  # Zrzutu nikt nie zapowiada. Widać go z daleka: za spadającą skrzynią smuga czerwonego dymu, a nad
   # wylądowaną wysoki czerwony słup dymu (widoczny do ~500 bloków), czerwony fajerwerk i huk przy lądowaniu
   # (słychać w promieniu 300 bloków, z kierunku zrzutu).
   dym-sygnalowy: true
@@ -193,7 +188,7 @@ zrzuty:
 oaza:
   # Oaza Świt (struktura "oaza"): strefa bez PvP, stawiana tylko komendą (/struktury generuj oaza), nigdy sama.
   # W jej obrysie gracze nie zranią się nawzajem, a strażnicy (zestaw ochroniarz) strzelają tylko do potworów.
-  # Płatne rzeczy (sklep, zlecenia, automaty, radio) biorą pieniądze z pluginu ekonomii przez Vault.
+  # Płatne rzeczy (sklep, zlecenia, automaty) biorą pieniądze z pluginu ekonomii przez Vault.
   # Dane graczy: plugins/AXON-Structure/oaza.yml. Komendy: /oaza (dla graczy), /struktury oaza (stan).
   wlaczona: true
   tytul-wejscie: "&a&lOaza Świt"
@@ -252,8 +247,9 @@ oaza:
       - {przedmiot: "axon:first_aid_kit", ilosc: 1, kupno: 0, wartosc: 60}
       - {przedmiot: "axon:military_medkit", ilosc: 1, kupno: 0, wartosc: 300}
   depozyt:
-    # ile rzędów po 9 miejsc ma prywatny schowek (1-6); opłata za każde otwarcie (0 = darmowy)
-    rzedy: 3
+    # ile rzędów po 9 miejsc ma prywatny schowek (1-6); opłata za każde otwarcie (0 = darmowy).
+    # Mało miejsc celowo: to sejf w strefie bez walki, którego nie da się zrajdować.
+    rzedy: 1
     oplata: 0
   zlecenia:
     # ile zleceń wisi naraz i co ile godzin losują się nowe; każdy gracz wykonuje każde raz na okres
@@ -268,16 +264,12 @@ oaza:
       - {przedmiot: leather, ilosc: 24, nagroda: 200}
       - {przedmiot: wheat, ilosc: 64, nagroda: 120}
       - {przedmiot: oak_log, ilosc: 64, nagroda: 150}
-      - {przedmiot: string, ilosc: 32, nagroda: 180}
-      - {przedmiot: gunpowder, ilosc: 16, nagroda: 250}
       - {przedmiot: redstone, ilosc: 32, nagroda: 200}
       - {przedmiot: diamond, ilosc: 2, nagroda: 500}
-      - {przedmiot: rotten_flesh, ilosc: 48, nagroda: 100}
-      - {przedmiot: bone, ilosc: 32, nagroda: 120}
       # HQM za trudne dostawy: raz na dobę na gracza i tylko, gdy wylosują się na tablicę
       - {przedmiot: "axon:steel", ilosc: 20, nagroda-przedmiot: "axon:hqm", nagroda-ilosc: 1}
-      - {przedmiot: "axon:gears", ilosc: 12, nagroda-przedmiot: "axon:hqm", nagroda-ilosc: 1}
-      - {przedmiot: diamond, ilosc: 3, nagroda-przedmiot: "axon:hqm", nagroda-ilosc: 1}
+      - {przedmiot: "axon:gears", ilosc: 48, nagroda-przedmiot: "axon:hqm", nagroda-ilosc: 1}
+      - {przedmiot: diamond, ilosc: 6, nagroda-przedmiot: "axon:hqm", nagroda-ilosc: 1}
       # korpus karabinu (T3) poza zrzutami i tierem III: pełny stack stali (ok. 2 h wytopu) od dnia 10
       - {przedmiot: "axon:steel", ilosc: 64, nagroda-przedmiot: "axon:body_rifle", nagroda-ilosc: 1}
   automaty:
@@ -291,11 +283,8 @@ oaza:
       - {przedmiot: coal, waga: 8, mnoznik: 4}
       - {przedmiot: iron_ingot, waga: 5, mnoznik: 8}
       - {przedmiot: gold_ingot, waga: 3, mnoznik: 20}
-      - {przedmiot: emerald, waga: 2, mnoznik: 40}
+      - {przedmiot: amethyst_shard, waga: 2, mnoznik: 40}
       - {przedmiot: diamond, waga: 1, mnoznik: 150}
-  radio:
-    # ile kosztuje namiar na najbliższy zrzut (nad czym i o której spadnie)
-    cena: 500
   strzelnica:
     # seria trwa tyle sekund od pierwszego trafienia; dalsza tarcza = więcej punktów (1 + co 10 bloków)
     czas-serii-sekund: 60
@@ -313,16 +302,14 @@ czarny-rynek:
   ile: 4
   odswiezanie-godzin: 3
   lista:
-    - {przedmiot: "ag:ak47", ilosc: 1, cena: 30000, sztuk: 1}
-    - {przedmiot: "ag:remington", ilosc: 1, cena: 5000, sztuk: 2}
-    - {przedmiot: "axon:body_smg", ilosc: 1, cena: 4000, sztuk: 1}
+    - {przedmiot: "ag:ak47", ilosc: 1, cena: 55000, sztuk: 1}
+    - {przedmiot: "ag:remington", ilosc: 1, cena: 7000, sztuk: 2}
+    - {przedmiot: "axon:body_smg", ilosc: 1, cena: 2800, sztuk: 1}
     - {przedmiot: "axon:hqm", ilosc: 1, cena: 3000, sztuk: 2}
-    - {przedmiot: "axon:military_medkit", ilosc: 1, cena: 2000, sztuk: 2}
-    - {przedmiot: "axon:pipe", ilosc: 3, cena: 1200, sztuk: 3}
-    - {przedmiot: "axon:spring", ilosc: 3, cena: 1200, sztuk: 3}
+    - {przedmiot: "axon:military_medkit", ilosc: 1, cena: 600, sztuk: 2}
+    - {przedmiot: "axon:pipe", ilosc: 3, cena: 240, sztuk: 3}
+    - {przedmiot: "axon:spring", ilosc: 3, cena: 200, sztuk: 3}
     - {przedmiot: "axon:tech_notes", ilosc: 2, cena: 1500, sztuk: 2}
-    - {przedmiot: golden_apple, ilosc: 2, cena: 1500, sztuk: 2}
-    - {przedmiot: ender_pearl, ilosc: 2, cena: 1500, sztuk: 2}
     - {przedmiot: "axon:silencer", ilosc: 1, cena: 6000, sztuk: 1}
     - {przedmiot: "axon:scope", ilosc: 1, cena: 6000, sztuk: 1}
     - {przedmiot: "axon:cien_kamizelka", ilosc: 1, cena: 3000, sztuk: 2}
@@ -348,10 +335,10 @@ recyklery:
     oaza: 1
 
 stanowiska:
-  # Sklepy, automaty i radia w zwykłych strukturach (poza oazą, więc PvP działa, a obrażenia zamykają ekran).
+  # Sklepy i automaty w zwykłych strukturach (poza oazą, więc PvP działa, a obrażenia zamykają ekran).
   # Otwierają się w tym samym pełnoekranowym GUI co oaza (sekcja gui:), a bez niego jako skrzynia.
   # Punkty w pliku struktury: punkt-sklep-<nazwa> (sklep z listy niżej), punkt-automat (jednoręki bandyta
-  # z oaza.automaty) i punkt-radio (namiar na zrzut za oaza.radio.cena). Klika się blok punktu albo zaraz obok.
+  # z oaza.automaty). Klika się blok punktu albo zaraz obok.
   # Format sklepu jak oaza.sklep: nazwa, oferty z przedmiotem, ilością, kupnem (0 = nie sprzedaje) i skupem
   # (0 = nie skupuje). Pieniądze z Vaulta.
   wlaczone: true
@@ -366,51 +353,14 @@ stanowiska:
         - {przedmiot: lantern, ilosc: 1, kupno: 40, skup: 0}
         - {przedmiot: flint_and_steel, ilosc: 1, kupno: 60, skup: 0}
         - {przedmiot: coal, ilosc: 16, kupno: 60, skup: 15}
-        - {przedmiot: lava_bucket, ilosc: 1, kupno: 250, skup: 0}
         - {przedmiot: map, ilosc: 1, kupno: 50, skup: 0}
     # automat z napojami (stacja, galeria, zajezdnia, osiedle)
     automat-napoje:
       nazwa: "&bAutomat z napojami"
       oferty:
         - {przedmiot: honey_bottle, ilosc: 1, kupno: 30, skup: 0}
-        - {przedmiot: milk_bucket, ilosc: 1, kupno: 45, skup: 0}
         - {przedmiot: sweet_berries, ilosc: 8, kupno: 20, skup: 0}
         - {przedmiot: glow_berries, ilosc: 8, kupno: 30, skup: 0}
-    # kiosk Ruchu przy drodze
-    kiosk:
-      nazwa: "&6Kiosk &7– prasa i drobiazgi"
-      oferty:
-        - {przedmiot: paper, ilosc: 16, kupno: 20, skup: 5}
-        - {przedmiot: map, ilosc: 1, kupno: 40, skup: 0}
-        - {przedmiot: book, ilosc: 1, kupno: 30, skup: 8}
-        - {przedmiot: candle, ilosc: 4, kupno: 25, skup: 0}
-        - {przedmiot: string, ilosc: 8, kupno: 25, skup: 6}
-        - {przedmiot: cookie, ilosc: 8, kupno: 20, skup: 0}
-        - {przedmiot: compass, ilosc: 1, kupno: 120, skup: 0}
-    # opuszczony fastfood: frytkownica jeszcze działa
-    fastfood:
-      nazwa: "&cFastfood &7– okienko"
-      oferty:
-        - {przedmiot: cooked_beef, ilosc: 4, kupno: 45, skup: 0}
-        - {przedmiot: cooked_chicken, ilosc: 4, kupno: 35, skup: 0}
-        - {przedmiot: baked_potato, ilosc: 8, kupno: 30, skup: 0}
-        - {przedmiot: mushroom_stew, ilosc: 1, kupno: 25, skup: 0}
-        - {przedmiot: pumpkin_pie, ilosc: 2, kupno: 30, skup: 0}
-        - {przedmiot: beef, ilosc: 8, kupno: 0, skup: 20}
-        - {przedmiot: potato, ilosc: 16, kupno: 0, skup: 12}
-    # galeria handlowa: sklep sportowo-turystyczny
-    galeria:
-      nazwa: "&dGaleria &7– sport i turystyka"
-      oferty:
-        - {przedmiot: "axon:lowca_helm", ilosc: 1, kupno: 220, wartosc: 16}
-        - {przedmiot: "axon:lowca_kamizelka", ilosc: 1, kupno: 380, wartosc: 40}
-        - {przedmiot: "axon:lowca_ochraniacze", ilosc: 1, kupno: 280, wartosc: 30}
-        - {przedmiot: "axon:lowca_buty", ilosc: 1, kupno: 180, wartosc: 16}
-        - {przedmiot: bow, ilosc: 1, kupno: 170, skup: 25}
-        - {przedmiot: arrow, ilosc: 16, kupno: 50, skup: 6}
-        - {przedmiot: fishing_rod, ilosc: 1, kupno: 70, skup: 10}
-        - {przedmiot: spyglass, ilosc: 1, kupno: 180, skup: 0}
-        - {przedmiot: bundle, ilosc: 1, kupno: 120, skup: 0}
     # zajezdnia: kolejarz skupuje złom i części (tylko skup)
     zajezdnia:
       nazwa: "&7Skup złomu &8– zajezdnia"
@@ -451,6 +401,13 @@ loot:
   # false = skrzynie, beczki, zrzuty i zabici strażnicy dają loot z tabel niżej (pule:, klasy:, loot w zestawach).
   # true = wszystko stoi, ale jest puste (np. na czas testów) – po zmianie /struktury przeladuj.
   puste: false
+  # Ile łupu: każdy pojemnik ×mnoznik, pojemniki w strukturach jeszcze ×mnoznik-struktur. Szansa pozycji rośnie
+  # o tyle, a nadmiar ponad 100% daje więcej sztuk. Planów receptur (schemat:) to nie dotyczy.
+  mnoznik: 1.3
+  mnoznik-struktur: 1.35
+  # Miejsce z pulą z „brak” dostaje skrzynię tylko w takiej części przypadków, w których wylosowało klasę:
+  # ok. 60% miejsc zamiast ok. 80%, więc skrzynie się przemieszczają. Pule bez „brak” (kominy, skarbce) są zawsze pełne.
+  zapelnienie: 0.75
 
 # ------------------------------------------------------------
 #  TIERY STRUKTUR – jak bogaty jest loot w danej strukturze. Tier dostaje cała struktura (id pliku .axs),
@@ -524,13 +481,12 @@ tiery:
       ilosc: 1.3
       ulepszenia:
         mala-skrzynka: {lepsza-skrzynia: 35}
-        lepsza-skrzynia: {rzadka-skrzynia: 15, skrzynia-wojskowa: 10}
-        rzadka-skrzynia: {skrzynia-wojskowa: 30}
-        skrzynia-broni: {skrzynia-wojskowa: 15}
+        lepsza-skrzynia: {rzadka-skrzynia: 15, skrzynia-wojskowa: 13}
+        rzadka-skrzynia: {skrzynia-wojskowa: 40}
+        skrzynia-broni: {skrzynia-wojskowa: 20}
         beczka: {beczka-rdza: 25}
       dodatki:
         - {przedmiot: "axon:gears", ilosc: "1-2", szansa: 10}
-        - {przedmiot: "axon:body_rifle", ilosc: "1", szansa: 1}
       hqm-na-rzut: {2: 20, 3: 60, 4: 20}
 
 # Statystyki lootu w statystyki.yml: ile pojemników-modeli (per tier i przy drogach) i strażników ograbił każdy
@@ -620,7 +576,8 @@ pojemniki:
   #   model: model z paczki (axon:beczka)
   #   model-rozbity: model po rozbiciu; brak = skrzynia, którą otwiera się od razu
   #   hp: punkty życia beczki (domyślnie niszczenie.hp-domyslne); obrażenia przedmiotów w niszczenie:
-  #   odnowienie-minut: własny czas odnowienia klasy
+  #   odnowienie-minut: własny czas odnowienia klasy; taka skrzynia wraca po nim także w strukturach z NPC,
+  #                     a opróżniona czeka na swój czas nawet przez Rzut
   #   blokada-minut: ile minut po odnowieniu nie da się otworzyć (odliczanie nad modelem); 0 = bez blokady
   #   od-dnia: przy pozycji lootu – wypada dopiero od tego dnia wipe'u (jak w loot.yml AxonItems)
   #   ogloszenie: komunikat na czacie przy odnowieniu ({nazwa}, {miejsce}, {tier}); "" = bez komunikatu
@@ -698,6 +655,7 @@ pojemniki:
         - {przedmiot: "axon:tech_notes", ilosc: "1", szansa: 8}
         - {przedmiot: "axon:body_smg", ilosc: "1", szansa: 2}
         - {przedmiot: "axon:body_semi", ilosc: "1", szansa: 2}
+        - {przedmiot: "tabela:plany_zwykle", szansa: 100}
 
     mala-skrzynka:
       nazwa: "&7Mała drewniana skrzynka"
@@ -714,6 +672,7 @@ pojemniki:
         - {przedmiot: bread, ilosc: "1-2", szansa: 30}
         - {przedmiot: torch, ilosc: "2-6", szansa: 20}
         - {przedmiot: coal, ilosc: "1-4", szansa: 20}
+        - {przedmiot: "tabela:plany_zwykle", szansa: 100}
 
     lepsza-skrzynia:
       nazwa: "&9Lepsza skrzynia"
@@ -734,7 +693,8 @@ pojemniki:
         - {przedmiot: "axon:body_pistol", ilosc: "1", szansa: 4}
         - {przedmiot: "axon:body_smg", ilosc: "1", szansa: 3}
         - {przedmiot: "axon:body_semi", ilosc: "1", szansa: 3}
-        - {przedmiot: golden_apple, ilosc: "1", szansa: 8, nazwa: "&fApteczka"}
+        - {przedmiot: "axon:small_medkit", ilosc: "1", szansa: 8}
+        - {przedmiot: "tabela:plany_lepsze", szansa: 100}
 
     rzadka-skrzynia:
       nazwa: "&5Rzadka skrzynia"
@@ -750,8 +710,8 @@ pojemniki:
         - {przedmiot: "axon:body_smg", ilosc: "1", szansa: 5}
         - {przedmiot: "axon:body_semi", ilosc: "1", szansa: 5}
         - {przedmiot: "axon:pump_mechanism", ilosc: "1", szansa: 5}
-        - {przedmiot: golden_apple, ilosc: "1-2", szansa: 25, nazwa: "&fApteczka"}
-        - {przedmiot: ender_pearl, ilosc: "1", szansa: 10}
+        - {przedmiot: "axon:first_aid_kit", ilosc: "1", szansa: 20}
+        - {przedmiot: "tabela:plany_rzadkie", szansa: 100}
 
     # zrzut zaopatrzenia: cała tabela "zrzut" z loot.yml AxonItems (HQM 2-4, korpusy T3 od dnia 10).
     # To główne źródło HQM obok kryształowych monolitów AxonOre i zleceń w oazie.
@@ -781,6 +741,7 @@ pojemniki:
         - {przedmiot: "axon:repair_kit", ilosc: "1", szansa: 15}
         - {przedmiot: "tabela:amunicja_broni", szansa: 40}
         - {przedmiot: spyglass, ilosc: "1", szansa: 8, nazwa: "&fLornetka"}
+        - {przedmiot: "tabela:plany_rzadkie", szansa: 100}
 
     narzedziowa:
       nazwa: "&eSkrzynka narzędziowa"
@@ -798,6 +759,7 @@ pojemniki:
         - {przedmiot: "axon:repair_kit", ilosc: "1", szansa: 15}
         - {przedmiot: "axon:body_smg", ilosc: "1", szansa: 2}
         - {przedmiot: "axon:body_semi", ilosc: "1", szansa: 2}
+        - {przedmiot: "tabela:plany_lepsze", szansa: 100}
 
     skrzynka-jedzenie:
       nazwa: "&aSkrzynka z jedzeniem"
@@ -861,11 +823,12 @@ kopalnia:
   # z mining.block-natural-ores: true. Wykopane miejsce zamienia się w kamień i po odnawianie-minut odrasta w nim
   # losowa ruda (głęboka, jeśli w pliku była głęboka). Kolejka przeżywa restart (plik kopalnia.yml).
   wlaczone: true
-  odnawianie-minut: 15
+  odnawianie-minut: 50
   # Co zostaje po wykopaniu, zanim ruda odrośnie: kamien (kamień / łupek), bruk albo powietrze.
   po-wykopaniu: kamien
-  # Ruda nie odrasta, gdy gracz stoi bliżej niż tyle bloków (nie pojawi się nikomu w twarz ani w nogach).
-  blokada-gdy-gracz-blizej-niz: 3
+  # Ruda nie odrasta, gdy gracz stoi bliżej niż tyle bloków (nie pojawi się nikomu w twarz ani w nogach,
+  # a czekając obok żyły nie da się jej wydoić).
+  blokada-gdy-gracz-blizej-niz: 8
   # Doświadczenie z rud jak w zwykłym Minecrafcie.
   doswiadczenie: true
   # Co odrasta (wagi jak w AxonOre, liczą się proporcjonalnie). copper = ruda miedzi, z której wypada siarka.
@@ -878,7 +841,7 @@ kopalnia:
     redstone: 8
     lapis: 4
     diamond: 2
-    emerald: 1
+    emerald: 0
   siarka:
     # false = z rudy miedzi zwykła surowa miedź
     wlaczona: true
@@ -1163,9 +1126,9 @@ pule:
   wieza-lotow:
     rzadka-skrzynia: 85
     skrzynia-broni: 15
-  # skarbiec na dnie schronu (tylko przez szyb wentylacyjny)
+  # skarbiec na dnie schronu (tylko przez szyb wentylacyjny) i w zakładzie karnym: skrzynia elitarna
   skarbiec:
-    rzadka-skrzynia: 100
+    skrzynia-elitarna: 100
   # --- szpital Pod Lipami (beczki: plac; sale i gabinety: parter, izba-chorych; kuchnia: lada) ---
   # apteka szpitalna (tylko kanałem wentylacyjnym z dachu pawilonu)
   apteka:
@@ -1358,9 +1321,9 @@ pule:
     skrzynia-broni: 25
     rzadka-skrzynia: 15
     brak: 15
-  # liczarnia w garażu (tylko włazem z biura Maximarketu)
+  # liczarnia w garażu (tylko włazem z biura Maximarketu): skrzynia elitarna
   galeria-skarbiec:
-    rzadka-skrzynia: 100
+    skrzynia-elitarna: 100
   # dach: maszynownia windy, pomost billboardu
   galeria-dach:
     rzadka-skrzynia: 50
@@ -1417,7 +1380,7 @@ klasy:
       - {przedmiot: iron_ingot, ilosc: "6-16", szansa: 100}
       - {przedmiot: gold_ingot, ilosc: "2-6", szansa: 60}
       - {przedmiot: diamond, ilosc: "1-3", szansa: 35}
-      - {przedmiot: golden_apple, ilosc: "1-2", szansa: 40}
+      - {przedmiot: "axon:military_medkit", ilosc: "1", szansa: 25}
       - {przedmiot: "axon:ranger_helm", ilosc: "1", szansa: 30}
       - {przedmiot: "axon:legion_kamizelka", ilosc: "1", szansa: 15}
       - {przedmiot: crossbow, ilosc: "1", szansa: 25}
@@ -1469,26 +1432,8 @@ wraki:
     wrak_karetka: 4
     brak: 25
 
-potwory:
-  # Ograniczenie naturalnego spawnu potworów (zombie, szkielety, pająki…) w obrysie wybranych struktur, np. w ciemnej
-  # galerii. Dotyczy tylko spawnu naturalnego: strażnicy, spawnery, jajka i komendy działają jak zwykle.
-  wlaczone: true
-  # Ograniczenie dla każdej struktury, która nie ma własnego wpisu w "ograniczenia" niżej.
-  # szansa 0.2 = przechodzi co piąty spawn; szansa 1 i maks 0 = bez ograniczenia.
-  domyslnie:
-    szansa: 0.2
-    maks: 0
-  # Własne ograniczenia struktur (zastępują domyślne).
-  # Wpis: id struktury (oilen, gospodarstwo, kombinat, kopalnia, jednostka, szpital, oaza, czarny-rynek, galeria…).
-  # szansa: jaka część spawnów się udaje (0 = żadne potwory, 0.25 = co czwarty, 1 = normalnie);
-  # maks: najwięcej potworów naraz w obrysie struktury (0 = bez limitu).
-  ograniczenia:
-    galeria:
-      szansa: 0.25
-      maks: 6
-
 # Wersja poprawek balansu, które plugin raz nanosi na config.yml serwera (config/BalanceMigration). Nie zmieniaj ręcznie.
-balans-wersja: 5
+balans-wersja: 6
 
 # Skup naszych przedmiotów (axon:, ag:, wpisy z polem "wartosc") w sklepach oazy i struktur: handlarz płaci
 # tyle procent wartości (pola "wartosc", a bez niego ceny kupna). Zwykłe rzeczy z Minecrafta skupuje po cenie

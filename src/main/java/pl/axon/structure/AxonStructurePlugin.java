@@ -79,7 +79,7 @@ public final class AxonStructurePlugin extends JavaPlugin {
         containers.stats(lootStats);
         // co 5 minut, tylko gdy coś się zmieniło
         getServer().getScheduler().runTaskTimer(this, lootStats::save, 20L * 300, 20L * 300);
-        oasis = new OasisService(this, library, store, airdrops);
+        oasis = new OasisService(this, library, store);
         gui = new ShaderGui(this);
         oasis.gui(gui);
         protection = new ProtectionService(this, library, store);
@@ -91,6 +91,7 @@ public final class AxonStructurePlugin extends JavaPlugin {
         paster = new PasteService(this, store, crates, protection, props);
         autoGenerator = new AutoGenerator(this, library, store, paster, protection);
         vehicles = new VehicleService(this);
+        vehicles.lootBoost(() -> crates.loot() == null ? 1 : crates.loot().boost(false));
 
         reload();
         store.load();
@@ -103,7 +104,7 @@ public final class AxonStructurePlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(animals, this);
         getServer().getPluginManager().registerEvents(oasis, this);
         new pl.axon.structure.settings.AxonSettings(this, "swiat", pl.axon.structure.settings.WorldTab.info(),
-                p -> pl.axon.structure.settings.WorldTab.build(airdrops, p)).enable();
+                p -> pl.axon.structure.settings.WorldTab.build(p)).enable();
         getServer().getPluginManager().registerEvents(autoGenerator, this);
         getServer().getPluginManager().registerEvents(new ProtectionListener(protection), this);
         getServer().getPluginManager().registerEvents(props, this);
@@ -194,11 +195,6 @@ public final class AxonStructurePlugin extends JavaPlugin {
                 config.set(key, defaults.get(key));
                 added.add(key);
             }
-        }
-        // potwory.domyslnie: nowy klucz w istniejącej sekcji, dopisujemy go, żeby był widoczny i edytowalny
-        if (config.isSet("potwory") && !config.isSet("potwory.domyslnie") && defaults.isSet("potwory.domyslnie")) {
-            config.set("potwory.domyslnie", defaults.get("potwory.domyslnie"));
-            added.add("potwory.domyslnie");
         }
         if (added.isEmpty()) {
             return;
@@ -369,9 +365,6 @@ public final class AxonStructurePlugin extends JavaPlugin {
                 config.getInt("zrzuty.wysokosc-spadania", 60),
                 config.getInt("zrzuty.czas-spadania-sekund", 45),
                 config.getString("zrzuty.nazwa-skrzyni", "&4&lZrzut zaopatrzenia"),
-                config.getString("zrzuty.komunikat", ""),
-                config.getString("zrzuty.komunikat-wyladowal", ""),
-                config.getString("zrzuty.komunikat-zniknal", ""),
                 config.getBoolean("zrzuty.dym-sygnalowy", true),
                 Math.max(0, config.getInt("zrzuty.flara-co-sekund", 5)),
                 config.getBoolean("zrzuty.swiecenie", true)));
@@ -460,7 +453,7 @@ public final class AxonStructurePlugin extends JavaPlugin {
                 config.getBoolean("kopalnia.wlaczone", true),
                 Math.max(1, config.getLong("kopalnia.odnawianie-minut", 15)) * 60_000L,
                 OreVeinService.Leftover.parse(config.getString("kopalnia.po-wykopaniu", "kamien")),
-                Math.max(0, config.getInt("kopalnia.blokada-gdy-gracz-blizej-niz", 3)),
+                Math.max(0, config.getInt("kopalnia.blokada-gdy-gracz-blizej-niz", 8)),
                 config.getBoolean("kopalnia.doswiadczenie", true),
                 weights,
                 config.getBoolean("kopalnia.siarka.wlaczona", true),

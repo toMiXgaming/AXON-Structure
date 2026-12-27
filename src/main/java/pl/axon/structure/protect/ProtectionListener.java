@@ -53,6 +53,13 @@ public final class ProtectionListener implements Listener {
 
     private static final long MESSAGE_COOLDOWN_MS = 2000;
 
+    /** Bloki z własnym oknem, które w strukturach są tylko ozdobą. */
+    private static final java.util.Set<Material> DECORATIVE = java.util.EnumSet.of(
+            Material.CRAFTING_TABLE, Material.FURNACE, Material.BLAST_FURNACE, Material.SMOKER,
+            Material.ENCHANTING_TABLE, Material.ANVIL, Material.CHIPPED_ANVIL, Material.DAMAGED_ANVIL,
+            Material.SMITHING_TABLE, Material.GRINDSTONE, Material.STONECUTTER, Material.CARTOGRAPHY_TABLE,
+            Material.LOOM, Material.BREWING_STAND, Material.CRAFTER, Material.ENDER_CHEST, Material.BEACON);
+
     private final ProtectionService protection;
     private final Map<UUID, Long> lastMessage = new HashMap<>();
 
@@ -156,6 +163,10 @@ public final class ProtectionListener implements Listener {
             return;
         }
         String type = block.getType().name();
+        // Warsztaty, piece, kowadła itp. w strukturach to tylko dekoracje: nic się nie otwiera, bez wiadomości.
+        if (DECORATIVE.contains(block.getType())) {
+            event.setUseInteractedBlock(Event.Result.DENY);
+        }
         // Edycja i farbowanie tabliczek, wyjmowanie roślin z doniczek.
         if (type.endsWith("_SIGN") || type.startsWith("POTTED_") || type.equals("FLOWER_POT")) {
             event.setUseInteractedBlock(Event.Result.DENY);

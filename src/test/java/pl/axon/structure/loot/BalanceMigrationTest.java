@@ -124,7 +124,8 @@ class BalanceMigrationTest {
         assertEquals(40, c.getInt("tiery.poziomy.2.hqm-na-rzut.2"));
         assertEquals(20, c.getInt("tiery.poziomy.3.hqm-na-rzut.4"));
         assertEquals(1, c.getMapList("tiery.poziomy.2.dodatki").size());
-        assertEquals(List.of("axon:body_rifle"),
+        // wersja 6 zabiera też domyślny 1% na korpus karabinu (korpus jest w skrzyniach wojskowych)
+        assertEquals(List.of(),
                 c.getMapList("tiery.poziomy.3.dodatki").stream().map(BalanceMigrationTest::item).toList());
     }
 
@@ -140,8 +141,8 @@ class BalanceMigrationTest {
                 """);
         assertTrue(BalanceMigration.apply(c));
         List<Map<?, ?>> rows = c.getMapList("czarny-rynek.lista");
-        assertEquals("30000", String.valueOf(rows.get(0).get("cena")));
-        assertEquals("5000", String.valueOf(rows.get(1).get("cena")));
+        assertEquals("55000", String.valueOf(rows.get(0).get("cena")));   // v4 30 000, v6 jak u handlarzy
+        assertEquals("7000", String.valueOf(rows.get(1).get("cena")));
         assertFalse(BalanceMigration.apply(c));
     }
 
@@ -186,10 +187,8 @@ class BalanceMigrationTest {
         assertTrue(shop.contains("axon:tulacz_helm"));
         assertTrue(shop.size() <= 45);
 
-        List<String> gallery = c.getMapList("stanowiska.sklepy.galeria.oferty").stream()
-                .map(BalanceMigrationTest::item).toList();
-        assertFalse(gallery.contains("shield"));
-        assertTrue(gallery.contains("axon:lowca_kamizelka"));
+        // galeria nigdzie nie stoi, więc wersja 6 ją usuwa
+        assertFalse(c.isSet("stanowiska.sklepy.galeria"));
 
         assertFalse(c.getMapList("czarny-rynek.lista").stream().map(BalanceMigrationTest::item)
                 .anyMatch("ag:m4a1s"::equals));
@@ -200,5 +199,89 @@ class BalanceMigrationTest {
         assertEquals("axon:legion_kamizelka", item(drop.get(0)));
         assertEquals("15", String.valueOf(drop.get(0).get("szansa")));
         assertFalse(BalanceMigration.apply(c));
+    }
+
+    @Test
+    void wersja6UsuwaRadioJablkaPerlyIZlecenia() throws Exception {
+        YamlConfiguration c = new YamlConfiguration();
+        c.loadFromString("""
+                balans-wersja: 5
+                zrzuty:
+                  komunikat: "cos"
+                oaza:
+                  radio:
+                    cena: 500
+                  depozyt:
+                    rzedy: 3
+                  zlecenia:
+                    lista:
+                      - {przedmiot: string, ilosc: 32, nagroda: 180}
+                      - {przedmiot: "axon:gears", ilosc: 12, nagroda-przedmiot: "axon:hqm", nagroda-ilosc: 1}
+                      - {przedmiot: diamond, ilosc: 3, nagroda-przedmiot: "axon:hqm", nagroda-ilosc: 1}
+                czarny-rynek:
+                  lista:
+                    - {przedmiot: ender_pearl, ilosc: 2, cena: 1500, sztuk: 2}
+                    - {przedmiot: "axon:pipe", ilosc: 3, cena: 999, sztuk: 3}
+                pojemniki:
+                  klasy:
+                    rzadka:
+                      loot:
+                        - {przedmiot: golden_apple, ilosc: "1", szansa: 8, nazwa: "Apteczka"}
+                        - {przedmiot: ender_pearl, ilosc: "1", szansa: 10}
+                kopalnia:
+                  odnawianie-minut: 15
+                  rudy:
+                    emerald: 1
+                potwory:
+                  wlaczone: true
+                pule:
+                  dach: {brazowa: 45, narzedziowa: 35, zrzut: 5, brak: 20}
+                  skarbiec:
+                    rzadka-skrzynia: 100
+                  galeria-skarbiec:
+                    rzadka-skrzynia: 50
+                    brak: 50
+                """);
+        assertTrue(BalanceMigration.apply(c));
+        assertFalse(c.isSet("zrzuty.komunikat"));
+        assertFalse(c.isSet("oaza.radio"));
+        assertFalse(c.isSet("potwory"));
+        assertEquals(2, c.getMapList("oaza.zlecenia.lista").size());
+        assertEquals("48", String.valueOf(c.getMapList("oaza.zlecenia.lista").get(0).get("ilosc")));
+        assertEquals("6", String.valueOf(c.getMapList("oaza.zlecenia.lista").get(1).get("ilosc")));
+        assertEquals(1, c.getMapList("czarny-rynek.lista").size());
+        assertEquals("999", String.valueOf(c.getMapList("czarny-rynek.lista").get(0).get("cena")));   // własna cena
+        List<Map<?, ?>> loot = c.getMapList("pojemniki.klasy.rzadka.loot");
+        assertEquals(1, loot.size());
+        assertEquals("axon:small_medkit", item(loot.get(0)));
+        assertEquals(50, c.getInt("kopalnia.odnawianie-minut"));
+        assertEquals(0, c.getInt("kopalnia.rudy.emerald"));
+        assertEquals(1, c.getInt("oaza.depozyt.rzedy"));
+        assertEquals(100, c.getInt("pule.skarbiec.skrzynia-elitarna"));
+        assertFalse(c.isSet("pule.dach.zrzut"));
+        assertEquals(25, c.getInt("pule.dach.brak"));
+        assertFalse(c.isSet("pule.skarbiec.rzadka-skrzynia"));
+        assertEquals(50, c.getInt("pule.galeria-skarbiec.rzadka-skrzynia"));   // zmienione ręcznie zostaje
+        List<Map<?, ?>> rare = c.getMapList("pojemniki.klasy.rzadka-skrzynia.loot");
+        assertTrue(rare.isEmpty());   // brak klasy w pliku = nic nie dopisujemy
+    }
+
+    @Test
+    void wersja6PodnosiSzanseNaSkrzynieWojskowaINieRuszaWlasnych() throws InvalidConfigurationException {
+        YamlConfiguration c = new YamlConfiguration();
+        c.loadFromString("""
+                balans-wersja: 5
+                tiery:
+                  poziomy:
+                    '3':
+                      ulepszenia:
+                        lepsza-skrzynia: {rzadka-skrzynia: 15, skrzynia-wojskowa: 10}
+                        rzadka-skrzynia: {skrzynia-wojskowa: 50}
+                        skrzynia-broni: {skrzynia-wojskowa: 15}
+                """);
+        assertTrue(BalanceMigration.apply(c));
+        assertEquals(13, c.getInt("tiery.poziomy.3.ulepszenia.lepsza-skrzynia.skrzynia-wojskowa"));
+        assertEquals(50, c.getInt("tiery.poziomy.3.ulepszenia.rzadka-skrzynia.skrzynia-wojskowa"));
+        assertEquals(20, c.getInt("tiery.poziomy.3.ulepszenia.skrzynia-broni.skrzynia-wojskowa"));
     }
 }

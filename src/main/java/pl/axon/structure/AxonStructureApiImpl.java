@@ -65,6 +65,11 @@ public final class AxonStructureApiImpl implements AxonStructureApi {
     }
 
     @Override
+    public boolean isSafeZone(org.bukkit.Location location) {
+        return plugin.oasis() != null && plugin.oasis().safeAt(location) != null;
+    }
+
+    @Override
     public void unregisterWorld(String world) {
         requireServerThread();
         for (StructureInstance instance : List.copyOf(plugin.store().inWorld(world))) {
