@@ -235,6 +235,10 @@ public final class BalanceMigration {
     static final Set<String> MOB_JOBS_V6 = Set.of("string", "gunpowder", "rotten_flesh", "bone", "spider_eye",
             "ender_pearl");
 
+    static final Map<String, String> PLANS_V6 = Map.of("brazowa", "plany_zwykle", "mala-skrzynka", "plany_zwykle",
+            "lepsza-skrzynia", "plany_lepsze", "narzedziowa", "plany_lepsze",
+            "rzadka-skrzynia", "plany_rzadkie", "skrzynia-broni", "plany_rzadkie");
+
     private static void v6(ConfigurationSection config) {
         for (String key : List.of("zrzuty.komunikat", "zrzuty.komunikat-wyladowal", "zrzuty.komunikat-zniknal",
                 "oaza.radio", "stanowiska.sklepy.kiosk", "stanowiska.sklepy.fastfood", "stanowiska.sklepy.galeria",
@@ -274,6 +278,26 @@ public final class BalanceMigration {
             }
             config.set(slots, rows);
         }
+
+        // skarbce w wojsku, zakładzie karnym i galerii dają skrzynię elitarną (inaczej nie pojawiała się nigdzie)
+        for (String pool : List.of("pule.skarbiec", "pule.galeria-skarbiec")) {
+            ConfigurationSection weights = config.getConfigurationSection(pool);
+            if (weights != null && weights.getKeys(false).equals(Set.of("rzadka-skrzynia"))) {
+                config.set(pool + ".rzadka-skrzynia", null);
+                config.set(pool + ".skrzynia-elitarna", 100);
+            }
+        }
+        // zwykłe skrzynie dorzucają plany receptur (tabele plany_* w loot.yml AxonItems)
+        PLANS_V6.forEach((crate, table) -> {
+            String path = "pojemniki.klasy." + crate + ".loot";
+            if (!config.isList(path)) return;
+            String spec = "tabela:" + table;
+            List<Map<?, ?>> rows = new ArrayList<>(config.getMapList(path));
+            if (rows.stream().noneMatch(r -> spec.equals(item(r)))) {
+                rows.add(entry(spec, null, 100));
+                config.set(path, rows);
+            }
+        });
 
         // depozyt to sejf, którego nie da się zrajdować: jeden rząd zamiast trzech (nadmiar wraca przy otwarciu)
         if (config.getInt("oaza.depozyt.rzedy", 0) == 3) config.set("oaza.depozyt.rzedy", 1);

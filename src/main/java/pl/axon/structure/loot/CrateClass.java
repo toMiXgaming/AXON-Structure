@@ -149,6 +149,11 @@ public record CrateClass(String id, String displayName, Kind kind, String decora
         return items;
     }
 
+    /** Tabele planów (plany_*) losują się raz; nie dobieramy nimi do minimum przedmiotów. */
+    private static double refillWeight(LootEntry entry) {
+        return entry.table() != null && entry.table().startsWith("plany_") ? 0 : Math.max(0, entry.chance());
+    }
+
     /**
      * Pozycja do dobrania do {@code minItems}, losowana proporcjonalnie do szansy. Przy równym losowaniu
      * dobieranie robiło rzadkie przedmioty częstszymi (korpus z szansą 5% wypadał w praktyce w ok. 10%).
@@ -156,14 +161,14 @@ public record CrateClass(String id, String displayName, Kind kind, String decora
     LootEntry pickByChance(Random random) {
         double total = 0;
         for (LootEntry entry : loot) {
-            total += Math.max(0, entry.chance());
+            total += refillWeight(entry);
         }
         if (total <= 0) {
             return loot.get(random.nextInt(loot.size()));
         }
         double pick = random.nextDouble() * total;
         for (LootEntry entry : loot) {
-            pick -= Math.max(0, entry.chance());
+            pick -= refillWeight(entry);
             if (pick < 0) {
                 return entry;
             }

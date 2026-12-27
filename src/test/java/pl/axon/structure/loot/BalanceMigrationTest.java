@@ -231,6 +231,12 @@ class BalanceMigrationTest {
                     emerald: 1
                 potwory:
                   wlaczone: true
+                pule:
+                  skarbiec:
+                    rzadka-skrzynia: 100
+                  galeria-skarbiec:
+                    rzadka-skrzynia: 50
+                    brak: 50
                 """);
         assertTrue(BalanceMigration.apply(c));
         assertFalse(c.isSet("zrzuty.komunikat"));
@@ -245,5 +251,10 @@ class BalanceMigrationTest {
         assertEquals(50, c.getInt("kopalnia.odnawianie-minut"));
         assertEquals(0, c.getInt("kopalnia.rudy.emerald"));
         assertEquals(1, c.getInt("oaza.depozyt.rzedy"));
+        assertEquals(100, c.getInt("pule.skarbiec.skrzynia-elitarna"));
+        assertFalse(c.isSet("pule.skarbiec.rzadka-skrzynia"));
+        assertEquals(50, c.getInt("pule.galeria-skarbiec.rzadka-skrzynia"));   // zmienione ręcznie zostaje
+        List<Map<?, ?>> rare = c.getMapList("pojemniki.klasy.rzadka-skrzynia.loot");
+        assertTrue(rare.isEmpty());   // brak klasy w pliku = nic nie dopisujemy
     }
 }

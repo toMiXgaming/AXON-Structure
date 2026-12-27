@@ -649,6 +649,7 @@ pojemniki:
         - {przedmiot: "axon:tech_notes", ilosc: "1", szansa: 8}
         - {przedmiot: "axon:body_smg", ilosc: "1", szansa: 2}
         - {przedmiot: "axon:body_semi", ilosc: "1", szansa: 2}
+        - {przedmiot: "tabela:plany_zwykle", szansa: 100}
 
     mala-skrzynka:
       nazwa: "&7Mała drewniana skrzynka"
@@ -665,6 +666,7 @@ pojemniki:
         - {przedmiot: bread, ilosc: "1-2", szansa: 30}
         - {przedmiot: torch, ilosc: "2-6", szansa: 20}
         - {przedmiot: coal, ilosc: "1-4", szansa: 20}
+        - {przedmiot: "tabela:plany_zwykle", szansa: 100}
 
     lepsza-skrzynia:
       nazwa: "&9Lepsza skrzynia"
@@ -686,6 +688,7 @@ pojemniki:
         - {przedmiot: "axon:body_smg", ilosc: "1", szansa: 3}
         - {przedmiot: "axon:body_semi", ilosc: "1", szansa: 3}
         - {przedmiot: "axon:small_medkit", ilosc: "1", szansa: 8}
+        - {przedmiot: "tabela:plany_lepsze", szansa: 100}
 
     rzadka-skrzynia:
       nazwa: "&5Rzadka skrzynia"
@@ -702,6 +705,7 @@ pojemniki:
         - {przedmiot: "axon:body_semi", ilosc: "1", szansa: 5}
         - {przedmiot: "axon:pump_mechanism", ilosc: "1", szansa: 5}
         - {przedmiot: "axon:first_aid_kit", ilosc: "1", szansa: 20}
+        - {przedmiot: "tabela:plany_rzadkie", szansa: 100}
 
     # zrzut zaopatrzenia: cała tabela "zrzut" z loot.yml AxonItems (HQM 2-4, korpusy T3 od dnia 10).
     # To główne źródło HQM obok kryształowych monolitów AxonOre i zleceń w oazie.
@@ -731,6 +735,7 @@ pojemniki:
         - {przedmiot: "axon:repair_kit", ilosc: "1", szansa: 15}
         - {przedmiot: "tabela:amunicja_broni", szansa: 40}
         - {przedmiot: spyglass, ilosc: "1", szansa: 8, nazwa: "&fLornetka"}
+        - {przedmiot: "tabela:plany_rzadkie", szansa: 100}
 
     narzedziowa:
       nazwa: "&eSkrzynka narzędziowa"
@@ -748,6 +753,7 @@ pojemniki:
         - {przedmiot: "axon:repair_kit", ilosc: "1", szansa: 15}
         - {przedmiot: "axon:body_smg", ilosc: "1", szansa: 2}
         - {przedmiot: "axon:body_semi", ilosc: "1", szansa: 2}
+        - {przedmiot: "tabela:plany_lepsze", szansa: 100}
 
     skrzynka-jedzenie:
       nazwa: "&aSkrzynka z jedzeniem"
@@ -1113,9 +1119,9 @@ pule:
   wieza-lotow:
     rzadka-skrzynia: 85
     skrzynia-broni: 15
-  # skarbiec na dnie schronu (tylko przez szyb wentylacyjny)
+  # skarbiec na dnie schronu (tylko przez szyb wentylacyjny) i w zakładzie karnym: skrzynia elitarna
   skarbiec:
-    rzadka-skrzynia: 100
+    skrzynia-elitarna: 100
   # --- szpital Pod Lipami (beczki: plac; sale i gabinety: parter, izba-chorych; kuchnia: lada) ---
   # apteka szpitalna (tylko kanałem wentylacyjnym z dachu pawilonu)
   apteka:
@@ -1308,9 +1314,9 @@ pule:
     skrzynia-broni: 25
     rzadka-skrzynia: 15
     brak: 15
-  # liczarnia w garażu (tylko włazem z biura Maximarketu)
+  # liczarnia w garażu (tylko włazem z biura Maximarketu): skrzynia elitarna
   galeria-skarbiec:
-    rzadka-skrzynia: 100
+    skrzynia-elitarna: 100
   # dach: maszynownia windy, pomost billboardu
   galeria-dach:
     rzadka-skrzynia: 50
