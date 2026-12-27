@@ -8,7 +8,8 @@
 odswiezanie:
   # Co ile minut losować skrzynie na nowo.
   co-ile-minut: 20
-  # Nie odświeżaj struktury, gdy jakiś gracz jest bliżej niż tyle bloków od jej środka (0 = wyłączone).
+  # Nie odświeżaj struktury, gdy jakiś gracz jest bliżej niż tyle bloków od jej krawędzi (0 = wyłączone).
+  # Czeka najwyżej 30 minut ponad czas odnowienia, żeby ktoś stojący obok nie zablokował struktury na zawsze.
   blokada-gdy-gracz-blizej-niz: 32
   # false = losuj tylko puste i zniszczone skrzynie, pełne zostają; true = zawsze losuj od nowa.
   zastepuj-pelne: false

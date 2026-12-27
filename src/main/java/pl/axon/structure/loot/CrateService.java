@@ -157,21 +157,26 @@ public final class CrateService {
         }
     }
 
+    /** Gracz w pobliżu wstrzymuje odnowienie najwyżej tyle (jak w strukturach z NPC), żeby nie blokował go na zawsze. */
+    static final long MAX_BLOCKED_MILLIS = 30 * 60_000L;
+
     private void tick() {
         long now = System.currentTimeMillis();
         boolean changed = false;
         for (StructureInstance instance : store.all()) {
             if (usesNpcRotation(instance.id())) continue;
             boolean farm = instance.farmCycle();
-            if (farm ? instance.renewalDue == 0 || now < instance.renewalDue
-                    : now - instance.lastRefresh() < RespawnScaling.scale(settings.intervalMillis())) {
+            if (farm && instance.renewalDue == 0) continue;
+            long due = farm ? instance.renewalDue
+                    : instance.lastRefresh() + RespawnScaling.scale(settings.intervalMillis());
+            if (now < due) {
                 continue;
             }
             World world = Bukkit.getWorld(instance.world());
             if (world == null || (!farm && !world.isChunkLoaded(instance.centerX() >> 4, instance.centerZ() >> 4))) {
                 continue;
             }
-            if (playerNearby(world, instance)) {
+            if (now - due < MAX_BLOCKED_MILLIS && playerNearby(world, instance)) {
                 continue;
             }
             if (farm) {
