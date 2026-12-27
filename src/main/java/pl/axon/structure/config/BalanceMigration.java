@@ -31,11 +31,14 @@ import org.bukkit.configuration.ConfigurationSection;
  * 1 HQM za 3 diamenty, a w lootcie zamiast żelaznych i diamentowych zbroi pancerze AxonArmor.</p>
  *
  * <p>Wersja 4: karabin u pasera droższy (30 000 zamiast 12 000), tak jak mocna broń u handlarzy AxonNPC2.</p>
+ *
+ * <p>Wersja 5: HQM liczony na cały Rzut struktury ({@code tiery.poziomy.N.hqm-na-rzut}): tier I 40% na 1,
+ * tier II 1 (60%) albo 2, tier III 3 (60%), 2 albo 4. Dodatek HQM w tierach znika.</p>
  */
 public final class BalanceMigration {
 
     public static final String KEY = "balans-wersja";
-    public static final int CURRENT = 4;
+    public static final int CURRENT = 5;
 
     /** Wersja 2 (wipe na 30 dni): szansa wpisu bez progu dnia, zależnie od dawnego progu. */
     static int scaledChance(int chance, int day) {
@@ -79,6 +82,7 @@ public final class BalanceMigration {
         if (have < 2) v2(config);
         if (have < 3) v3(config);
         if (have < 4) v4(config);
+        if (have < 5) v5(config);
         config.set(KEY, CURRENT);
         return true;
     }
@@ -196,6 +200,26 @@ public final class BalanceMigration {
             }
         }
         config.set(market, rows);
+    }
+
+    private static void v5(ConfigurationSection config) {
+        Map<String, Map<Integer, Integer>> perTier = Map.of(
+                "1", Map.of(1, 40),
+                "2", Map.of(1, 60, 2, 40),
+                "3", Map.of(2, 20, 3, 60, 4, 20));
+        perTier.forEach((level, chances) -> {
+            String tier = "tiery.poziomy." + level;
+            if (!config.isConfigurationSection(tier)) return;
+            if (!config.isSet(tier + ".hqm-na-rzut")) {
+                chances.forEach((pieces, chance) -> config.set(tier + ".hqm-na-rzut." + pieces, chance));
+            }
+            if (config.isList(tier + ".dodatki")) {
+                List<Map<?, ?>> extras = new ArrayList<>(config.getMapList(tier + ".dodatki"));
+                if (extras.removeIf(row -> "axon:hqm".equalsIgnoreCase(item(row)))) {
+                    config.set(tier + ".dodatki", extras);
+                }
+            }
+        });
     }
 
     /** Usuwa wycofane towary i dopisuje nowe towary {@code axon:} z domyślnego configu. */

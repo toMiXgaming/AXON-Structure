@@ -469,6 +469,9 @@ loot:
 #    dodatki:    pozycje lootu losowane dodatkowo w każdym pojemniku tej struktury, w formacie jak loot klas
 #                (przedmiot, ilosc, szansa, od-dnia, tabela:<id>). od-dnia liczy dzień wipe'u
 #                z AxonItems (wipe.start w jego loot.yml; pusty start = bez blokad, wszystko od razu).
+#    hqm-na-rzut: HQM na całą strukturę po każdym Rzucie: {ile sztuk: szansa %}, reszta do 100% to brak.
+#                Sztuki trafiają po jednej do losowych pojemników. Gdy ustawione, HQM z tabel i dodatków w tej
+#                strukturze nie wypada, więc jest go dokładnie tyle. Pojemników przy drogach to nie dotyczy.
 #  Tier 0 albo brak poziomu = loot dokładnie jak w klasach i pulach. Podgląd: /struktury tiery.
 #  Po zmianie: /struktury przeladuj (działa od następnego losowania pojemnika).
 # ------------------------------------------------------------
@@ -504,6 +507,7 @@ tiery:
       ilosc: 1.0
       ulepszenia: {}
       dodatki: []
+      hqm-na-rzut: {1: 40}
     2:
       nazwa: "&eTier II"
       ilosc: 1.15
@@ -514,6 +518,7 @@ tiery:
       dodatki:
         - {przedmiot: "axon:gears", ilosc: "1", szansa: 6}
         - {przedmiot: "axon:tech_notes", ilosc: "1", szansa: 4}
+      hqm-na-rzut: {1: 60, 2: 40}
     3:
       nazwa: "&cTier III"
       ilosc: 1.3
@@ -525,8 +530,8 @@ tiery:
         beczka: {beczka-rdza: 25}
       dodatki:
         - {przedmiot: "axon:gears", ilosc: "1-2", szansa: 10}
-        - {przedmiot: "axon:hqm", ilosc: "1", szansa: 2}
         - {przedmiot: "axon:body_rifle", ilosc: "1", szansa: 1}
+      hqm-na-rzut: {2: 20, 3: 60, 4: 20}
 
 # Statystyki lootu w statystyki.yml: ile pojemników-modeli (per tier i przy drogach) i strażników ograbił każdy
 # gracz i co z nich wylosował. Razem z czasem gry (world/stats) daje prawdziwy loot na godzinę do kalibracji tabel.
@@ -1483,7 +1488,7 @@ potwory:
       maks: 6
 
 # Wersja poprawek balansu, które plugin raz nanosi na config.yml serwera (config/BalanceMigration). Nie zmieniaj ręcznie.
-balans-wersja: 4
+balans-wersja: 5
 
 # Skup naszych przedmiotów (axon:, ag:, wpisy z polem "wartosc") w sklepach oazy i struktur: handlarz płaci
 # tyle procent wartości (pola "wartosc", a bez niego ceny kupna). Zwykłe rzeczy z Minecrafta skupuje po cenie

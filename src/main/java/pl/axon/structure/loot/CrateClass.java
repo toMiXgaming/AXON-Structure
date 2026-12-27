@@ -18,6 +18,9 @@ import java.util.Random;
 public record CrateClass(String id, String displayName, Kind kind, String decoration, String model, int minItems,
                          List<LootEntry> loot, ContainerSpec container) {
 
+    /** Id Stali wojskowej (HQM) w AxonItems. */
+    static final String HQM = "hqm";
+
     public enum Kind {
         CHEST, BARREL, FRAME, MODEL;
 
@@ -122,6 +125,13 @@ public record CrateClass(String id, String displayName, Kind kind, String decora
                 add(items, extra, random);
             }
         }
+        if (tier.hqmPerStructure()) {
+            // HQM tej struktury przydziela Rzut (tiery.poziomy.N.hqm-na-rzut), więc z tabel nie wypada
+            ItemStack hqm = AxonItemsBridge.create(HQM, 1);
+            if (hqm != null) {
+                items.removeIf(hqm::isSimilar);
+            }
+        }
         return items;
     }
 
@@ -184,13 +194,22 @@ public record CrateClass(String id, String displayName, Kind kind, String decora
 
     /** Wkłada wylosowany loot (z tierem struktury) w losowe sloty. */
     public void fill(Inventory inventory, Random random, TierConfig.Tier tier) {
+        fill(inventory, random, tier, 0);
+    }
+
+    /** Jak wyżej, plus {@code hqm} sztuk HQM, które ten pojemnik dostał w Rzucie struktury. */
+    public void fill(Inventory inventory, Random random, TierConfig.Tier tier, int hqm) {
+        List<ItemStack> items = roll(random, tier);
+        if (hqm > 0) {
+            add(items, AxonItemsBridge.create(HQM, hqm));
+        }
         List<Integer> slots = new ArrayList<>();
         for (int i = 0; i < inventory.getSize(); i++) {
             slots.add(i);
         }
         Collections.shuffle(slots, random);
         int slot = 0;
-        for (ItemStack item : roll(random, tier)) {
+        for (ItemStack item : items) {
             if (slot >= slots.size()) {
                 break;
             }

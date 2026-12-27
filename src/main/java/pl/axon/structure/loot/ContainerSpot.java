@@ -60,6 +60,8 @@ final class ContainerSpot implements InventoryHolder {
     UUID display;
     /** Do kiedy (epoch millis) pojemnik jest zablokowany; 0 = otwarty. */
     long lockedUntil;
+    /** HQM przydzielone temu pojemnikowi w Rzucie struktury; wkłada się przy losowaniu zawartości. */
+    int hqm;
     /** Napis z odliczaniem nad zablokowanym pojemnikiem. */
     UUID lockText;
 
