@@ -124,7 +124,8 @@ class BalanceMigrationTest {
         assertEquals(40, c.getInt("tiery.poziomy.2.hqm-na-rzut.2"));
         assertEquals(20, c.getInt("tiery.poziomy.3.hqm-na-rzut.4"));
         assertEquals(1, c.getMapList("tiery.poziomy.2.dodatki").size());
-        assertEquals(List.of("axon:body_rifle"),
+        // wersja 6 zabiera też domyślny 1% na korpus karabinu (korpus jest w skrzyniach wojskowych)
+        assertEquals(List.of(),
                 c.getMapList("tiery.poziomy.3.dodatki").stream().map(BalanceMigrationTest::item).toList());
     }
 
@@ -256,5 +257,24 @@ class BalanceMigrationTest {
         assertEquals(50, c.getInt("pule.galeria-skarbiec.rzadka-skrzynia"));   // zmienione ręcznie zostaje
         List<Map<?, ?>> rare = c.getMapList("pojemniki.klasy.rzadka-skrzynia.loot");
         assertTrue(rare.isEmpty());   // brak klasy w pliku = nic nie dopisujemy
+    }
+
+    @Test
+    void wersja6PodnosiSzanseNaSkrzynieWojskowaINieRuszaWlasnych() throws InvalidConfigurationException {
+        YamlConfiguration c = new YamlConfiguration();
+        c.loadFromString("""
+                balans-wersja: 5
+                tiery:
+                  poziomy:
+                    '3':
+                      ulepszenia:
+                        lepsza-skrzynia: {rzadka-skrzynia: 15, skrzynia-wojskowa: 10}
+                        rzadka-skrzynia: {skrzynia-wojskowa: 50}
+                        skrzynia-broni: {skrzynia-wojskowa: 15}
+                """);
+        assertTrue(BalanceMigration.apply(c));
+        assertEquals(13, c.getInt("tiery.poziomy.3.ulepszenia.lepsza-skrzynia.skrzynia-wojskowa"));
+        assertEquals(50, c.getInt("tiery.poziomy.3.ulepszenia.rzadka-skrzynia.skrzynia-wojskowa"));
+        assertEquals(20, c.getInt("tiery.poziomy.3.ulepszenia.skrzynia-broni.skrzynia-wojskowa"));
     }
 }

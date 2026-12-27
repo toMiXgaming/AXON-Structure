@@ -95,6 +95,13 @@ public final class VehicleService implements Listener {
 
     private VehicleConfig config = VehicleConfig.defaults();
 
+    private java.util.function.DoubleSupplier lootBoost = () -> 1;
+
+    /** Mnożnik łupu w bagażnikach ({@code loot.mnoznik}). */
+    public void lootBoost(java.util.function.DoubleSupplier boost) {
+        this.lootBoost = boost;
+    }
+
     public VehicleService(JavaPlugin plugin) {
         this.plugin = plugin;
         this.modelKey = new NamespacedKey(plugin, MODEL_TAG);
@@ -631,7 +638,7 @@ public final class VehicleService implements Listener {
         if (!config.loot()) {
             return slots;
         }
-        List<ItemStack> items = AxonItemsBridge.rollTable(table);
+        List<ItemStack> items = AxonItemsBridge.rollTable(table, lootBoost.getAsDouble());
         int slot = 0;
         for (ItemStack item : items) {
             if (item == null || slot >= TRUNK_SLOTS) {

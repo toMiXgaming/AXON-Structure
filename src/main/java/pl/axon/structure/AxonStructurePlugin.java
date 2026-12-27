@@ -91,6 +91,7 @@ public final class AxonStructurePlugin extends JavaPlugin {
         paster = new PasteService(this, store, crates, protection, props);
         autoGenerator = new AutoGenerator(this, library, store, paster, protection);
         vehicles = new VehicleService(this);
+        vehicles.lootBoost(() -> crates.loot() == null ? 1 : crates.loot().boost(false));
 
         reload();
         store.load();

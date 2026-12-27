@@ -28,6 +28,7 @@ import pl.axon.structure.core.StructureInstance;
 import pl.axon.structure.world.InstanceStore;
 
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -135,7 +136,7 @@ public final class CrateService {
             return 0;
         }
         loadCrateChunks(instance, blueprint, world);
-        if (refresh(instance, true) < 0) {
+        if (refresh(instance, true, true) < 0) {
             return 0;
         }
         instance.lastNpcRotation = requestedStart;
@@ -158,7 +159,7 @@ public final class CrateService {
     }
 
     /** Gracz w pobliżu wstrzymuje odnowienie najwyżej tyle (jak w strukturach z NPC), żeby nie blokował go na zawsze. */
-    static final long MAX_BLOCKED_MILLIS = 30 * 60_000L;
+    static final long MAX_BLOCKED_MILLIS = 10 * 60_000L;
 
     private void tick() {
         long now = System.currentTimeMillis();
@@ -189,7 +190,7 @@ public final class CrateService {
                     world.getChunkAt(at[0] >> 4, at[2] >> 4);
                 }
             }
-            if (refresh(instance, farm) >= 0) {
+            if (refresh(instance, farm, true) >= 0) {
                 if (farm) {
                     if (!instance.farmNames.isEmpty()) instance.previousFarmNames = instance.farmNames;
                     instance.farmNames = List.of();
@@ -251,6 +252,11 @@ public final class CrateService {
      * @return liczba postawionych skrzyń albo -1, gdy struktura nie jest wczytana
      */
     public int refresh(StructureInstance instance, boolean force) {
+        return refresh(instance, force, false);
+    }
+
+    /** Jak {@link #refresh(StructureInstance, boolean)}; {@code rotation} to Rzut (ogłasza skrzynie wojskowe). */
+    private int refresh(StructureInstance instance, boolean force, boolean rotation) {
         Blueprint bp = library.get(instance.structureId());
         World world = Bukkit.getWorld(instance.world());
         if (bp == null || world == null) {
@@ -258,6 +264,7 @@ public final class CrateService {
         }
         Placement placement = instance.placement();
         int placed = 0;
+        Map<String, String> announced = new LinkedHashMap<>(); // klasa → pojemnik, do ogłoszenia po Rzucie
         List<Blueprint.SpawnPoint> points = bp.spawnPoints();
         for (int i = 0; i < points.size(); i++) {
             Blueprint.SpawnPoint point = points.get(i);
@@ -280,9 +287,13 @@ public final class CrateService {
                         && (force || !(block.getState() instanceof Container c) || isEmpty(c))) {
                     removeCrate(block);
                 }
-                ok = force && containers.reroll(key);
+                ok = force && (rotation ? containers.rotate(key) : containers.reroll(key));
+                if (rotation && ok) containers.ownTimerCrate(key).ifPresent(id -> announced.put(id, key));
             } else {
                 ok = refreshCrate(world, w, facing, point.pool(), force, instance, key);
+                if (rotation && ok && containers != null) {
+                    containers.ownTimerCrate(key).ifPresent(id -> announced.put(id, key));
+                }
             }
             if (ok) {
                 placed++;
@@ -293,6 +304,7 @@ public final class CrateService {
             containers.assignHqm(instance.id(), settings.emptyLoot() ? 0 : tier.rollHqm(random));
         }
         instance.lastRefresh(System.currentTimeMillis());
+        if (containers != null) announced.values().forEach(containers::announceRotation); // raz na strukturę i rodzaj
         return placed;
     }
 
@@ -449,7 +461,11 @@ public final class CrateService {
             }
             return null;
         }
-        String classId = tier.upgrade(pool.roll(random), random);
+        String classId = pool.roll(random);
+        if (classId != null && pool.mayBeEmpty() && random.nextDouble() >= loot.occupancy()) {
+            classId = null; // loot.zapelnienie: część miejsc, które mogą być puste, zostaje pusta
+        }
+        classId = tier.upgrade(classId, random);
         return classId == null ? null : loot.crateClass(classId);
     }
 
@@ -496,7 +512,7 @@ public final class CrateService {
         if (block.getState() instanceof Container container) {
             container.getInventory().clear();
             if (!settings.emptyLoot()) {
-                crate.fill(container.getInventory(), random, tier);
+                crate.fill(container.getInventory(), random, tier, 0, loot.boost(true));
             }
         }
         if (!crate.decoration().isBlank()) {
@@ -586,7 +602,7 @@ public final class CrateService {
         if (crate == null || crate.kind() != CrateClass.Kind.FRAME) {
             return false;
         }
-        List<ItemStack> items = crate.roll(random, tier);
+        List<ItemStack> items = crate.roll(random, tier, loot.boost(true));
         if (items.isEmpty()) {
             return false;
         }

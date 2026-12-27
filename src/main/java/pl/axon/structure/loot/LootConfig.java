@@ -18,6 +18,9 @@ public final class LootConfig {
     private final Map<String, CrateClass> classes = new LinkedHashMap<>();
     private final Map<String, CratePool> pools = new LinkedHashMap<>();
     private TierConfig tiers = TierConfig.DISABLED;
+    private double boost = 1;
+    private double structureBoost = 1;
+    private double occupancy = 1;
 
     /** Sekcja z pojemnikami-modelami; jej klasy i pule zastępują te o tym samym id z {@code klasy} i {@code pule}. */
     public static final String CONTAINERS = "pojemniki";
@@ -30,6 +33,12 @@ public final class LootConfig {
         // bez wartości domyślnej w wywołaniu: brak wpisu na serwerze bierze wartość z configu w jarze
         double hp = root.getDouble(CONTAINERS + ".niszczenie.hp-domyslne");
         config.defaultHp = hp > 0 ? hp : 30;
+        double boost = root.getDouble("loot.mnoznik");
+        config.boost = boost > 0 ? boost : 1;
+        double structureBoost = root.getDouble("loot.mnoznik-struktur");
+        config.structureBoost = structureBoost > 0 ? structureBoost : 1;
+        double occupancy = root.getDouble("loot.zapelnienie");
+        config.occupancy = occupancy > 0 && occupancy < 1 ? occupancy : 1;
         config.loadClasses(root.getConfigurationSection("klasy"), logger);
         config.loadClasses(root.getConfigurationSection(CONTAINERS + ".klasy"), logger);
         config.loadPools(root.getConfigurationSection("pule"), logger);
@@ -37,6 +46,16 @@ public final class LootConfig {
         // bez sekcji na serwerze (config sprzed tierów) Bukkit odda sekcję z configu w jarze
         config.tiers = TierConfig.load(root.getConfigurationSection("tiery"), config.classes, logger);
         return config;
+    }
+
+    /** Mnożnik łupu: każdy pojemnik {@code loot.mnoznik}, w strukturze jeszcze {@code loot.mnoznik-struktur}. */
+    public double boost(boolean structure) {
+        return structure ? boost * structureBoost : boost;
+    }
+
+    /** Jaka część miejsc z „brak” w puli, które wylosowały skrzynię, naprawdę ją dostaje ({@code loot.zapelnienie}). */
+    public double occupancy() {
+        return occupancy;
     }
 
     /**

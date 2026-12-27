@@ -37,7 +37,8 @@ import org.bukkit.configuration.ConfigurationSection;
  *
  * <p>Wersja 6 (audyt): bez radia i zapowiedzi zrzutów, bez złotych jabłek (w lootcie apteczki), pereł, tarcz,
  * netherytu i lawy, bez martwych sklepów (kiosk, fastfood, galeria) i sekcji potwory, bez zleceń z potworów,
- * zlecenie HQM za 48 zębatek, kopalnia odnawia rudę co 50 minut i nie daje szmaragdów.</p>
+ * zlecenie HQM za 48 zębatek, kopalnia odnawia rudę co 50 minut i nie daje szmaragdów, częstsze skrzynie
+ * wojskowe w tierze III, a korpus karabinu tylko z nich.</p>
  */
 public final class BalanceMigration {
 
@@ -307,6 +308,25 @@ public final class BalanceMigration {
             config.set("kopalnia.blokada-gdy-gracz-blizej-niz", 8);
         }
         if (config.isSet("kopalnia.rudy.emerald")) config.set("kopalnia.rudy.emerald", 0);
+
+        // skrzynie wojskowe: średnio ok. 10 na mapie mimo mniejszego zapełnienia, a korpus karabinu tylko z nich
+        String upgrades = "tiery.poziomy.3.ulepszenia.";
+        upgrade(config, upgrades + "lepsza-skrzynia.skrzynia-wojskowa", 10, 13);
+        upgrade(config, upgrades + "rzadka-skrzynia.skrzynia-wojskowa", 30, 40);
+        upgrade(config, upgrades + "skrzynia-broni.skrzynia-wojskowa", 15, 20);
+        String extras = "tiery.poziomy.3.dodatki";
+        if (config.isList(extras)) {
+            List<Map<?, ?>> rows = new ArrayList<>(config.getMapList(extras));
+            if (rows.removeIf(row -> "axon:body_rifle".equalsIgnoreCase(item(row))
+                    && "1".equals(String.valueOf(row.get("szansa"))))) {
+                config.set(extras, rows);
+            }
+        }
+    }
+
+    /** Zmienia szansę tylko, gdy serwer wciąż ma starą domyślną. */
+    private static void upgrade(ConfigurationSection config, String path, int old, int now) {
+        if (config.isSet(path) && config.getInt(path) == old) config.set(path, now);
     }
 
     /**

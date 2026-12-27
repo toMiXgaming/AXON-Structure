@@ -217,6 +217,7 @@ public final class ContainerService implements Listener {
         data.set("rozbito", spot.brokenAt);
         data.set("blokada", spot.lockedUntil);
         data.set("hqm", spot.hqm);
+        data.set("oprozniono", spot.emptiedAt);
         if (spot.inventory != null) {
             data.set("sloty", java.util.Arrays.asList(spot.inventory.getContents()));
         }
@@ -241,6 +242,7 @@ public final class ContainerService implements Listener {
         spot.brokenAt = data.getLong("rozbito");
         spot.lockedUntil = data.getLong("blokada");
         spot.hqm = data.getInt("hqm");
+        spot.emptiedAt = data.getLong("oprozniono");
         if (data.isList("sloty")) {
             spot.inventory = newInventory(spot);
             var items = data.getList("sloty");
@@ -452,7 +454,8 @@ public final class ContainerService implements Listener {
     }
 
     private void fill(ContainerSpot spot) {
-        spot.crate.fill(spot.inventory, random, tierOf(spot), spot.hqm);
+        double boost = spot.fixedClass != null ? 1 : crates.loot().boost(!spot.roadside);
+        spot.crate.fill(spot.inventory, random, tierOf(spot), spot.hqm, boost);
         spot.hqm = 0;
     }
 
@@ -483,9 +486,39 @@ public final class ContainerService implements Listener {
         }
         activate(spot, crate);
         showIfLoaded(spot);
-        if (announce && !crate.container().announce().isBlank() && !spot.entities.isEmpty()) {
+        if (announce && !spot.entities.isEmpty()) {
+            announceIfSet(spot, crate);
+        }
+    }
+
+    private void announceIfSet(ContainerSpot spot, CrateClass crate) {
+        if (!crate.container().announce().isBlank()) {
             announce(spot, crate);
         }
+    }
+
+    /** Skrzynia z własnym czasem ({@code odnowienie-minut} klasy): wraca po nim także w strukturze z Rzutami. */
+    private static boolean ownTimer(ContainerSpot spot) {
+        return spot.crate != null && spot.crate.container() != null && spot.crate.container().respawnMillis() > 0;
+    }
+
+    /** Id klasy z własnym czasem stojącej w tym miejscu (do ogłoszenia po Rzucie). */
+    java.util.Optional<String> ownTimerCrate(String key) {
+        ContainerSpot spot = spots.get(key);
+        return spot != null && ownTimer(spot) && spot.emptiedAt == 0 ? java.util.Optional.of(spot.crate.id())
+                : java.util.Optional.empty();
+    }
+
+    void announceRotation(String key) {
+        ContainerSpot spot = spots.get(key);
+        if (spot != null && spot.crate != null) announceIfSet(spot, spot.crate);
+    }
+
+    /** Rzut: losuje miejsce od nowa. Opróżniona skrzynia z własnym czasem czeka na niego dalej. */
+    boolean rotate(String key) {
+        ContainerSpot spot = spots.get(key);
+        if (spot != null && ownTimer(spot) && spot.emptiedAt > 0) return true;
+        return reroll(key);
     }
 
     private void announce(ContainerSpot spot, CrateClass crate) {
@@ -528,10 +561,20 @@ public final class ContainerService implements Listener {
                     }
                 }
                 case CLOSED -> {
-                    if (!usesStructureRotation(spot) && spot.emptiedAt > 0 && now - spot.emptiedAt >= respawnOf(spot.crate) && !playerNearby(spot)) {
+                    boolean shared = usesStructureRotation(spot);
+                    if ((!shared || ownTimer(spot)) && spot.emptiedAt > 0
+                            && now - spot.emptiedAt >= respawnOf(spot.crate) && !playerNearby(spot)) {
+                        CrateClass crate = spot.crate;
                         despawnEntities(spot);
                         spot.state = ContainerSpot.State.WAITING;
-                        respawn(spot, now, true, true);
+                        if (!shared) {
+                            respawn(spot, now, true, true);
+                        } else {
+                            // w strukturze z Rzutami wraca ta sama skrzynia; Rzut i tak losuje miejsce od nowa
+                            activate(spot, crate);
+                            showIfLoaded(spot);
+                            announceIfSet(spot, crate);
+                        }
                     }
                 }
                 default -> {
@@ -1323,6 +1366,7 @@ public final class ContainerService implements Listener {
             });
         } else if (spot.state == ContainerSpot.State.CLOSED && spot.emptiedAt == 0) {
             spot.emptiedAt = System.currentTimeMillis();
+            snapshot(spot);
         }
     }
 

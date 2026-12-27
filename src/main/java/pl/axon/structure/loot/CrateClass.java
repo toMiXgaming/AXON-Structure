@@ -114,16 +114,22 @@ public record CrateClass(String id, String displayName, Kind kind, String decora
      * przedmioty bez zmian) i dodatki tieru, każdy z własną szansą i dniem wipe'u.
      */
     public List<ItemStack> roll(Random random, TierConfig.Tier tier) {
-        List<ItemStack> items = rollBase(random);
+        return roll(random, tier, 1);
+    }
+
+    /**
+     * Jak {@link #roll(Random, TierConfig.Tier)} z mnożnikiem łupu ({@code loot.mnoznik}): szansa pozycji ×boost,
+     * a nadmiar ponad 100% daje więcej sztuk. Tabele AxonItems dostają ten sam mnożnik do swoich pozycji.
+     */
+    public List<ItemStack> roll(Random random, TierConfig.Tier tier, double boost) {
+        List<ItemStack> items = rollBase(random, boost);
         if (tier.amount() != 1.0) {
             for (ItemStack item : items) {
                 item.setAmount(tier.scale(item.getAmount(), item.getMaxStackSize(), random));
             }
         }
         for (LootEntry extra : tier.extras()) {
-            if (random.nextDouble() * 100.0 < extra.chance()) {
-                add(items, extra, random);
-            }
+            addByChance(items, extra, random, boost);
         }
         if (tier.hqmPerStructure()) {
             // HQM tej struktury przydziela Rzut (tiery.poziomy.N.hqm-na-rzut), więc z tabel nie wypada
@@ -135,18 +141,34 @@ public record CrateClass(String id, String displayName, Kind kind, String decora
         return items;
     }
 
-    private List<ItemStack> rollBase(Random random) {
+    private List<ItemStack> rollBase(Random random, double boost) {
         List<ItemStack> items = new ArrayList<>();
         for (LootEntry entry : loot) {
-            if (random.nextDouble() * 100.0 < entry.chance()) {
-                add(items, entry, random);
-            }
+            addByChance(items, entry, random, boost);
         }
         int guard = 0;
         while (items.size() < minItems && !loot.isEmpty() && guard++ < 32) {
-            add(items, pickByChance(random), random);
+            add(items, pickByChance(random), random, 1, boost);
         }
         return items;
+    }
+
+    /** Losuje pozycję. Tabela ma swoją szansę, a mnożnik idzie do jej pozycji. */
+    private static void addByChance(List<ItemStack> items, LootEntry entry, Random random, double boost) {
+        double chance = entry.table() != null ? entry.chance() : entry.chance() * boost;
+        if (random.nextDouble() * 100.0 < chance) {
+            add(items, entry, random, entry.table() != null ? 1 : Math.max(1, chance / 100.0), boost);
+        }
+    }
+
+    /** Ilość × mnożnik; ułamek dolosowuje sztukę. */
+    static int multiplied(int amount, double factor, Random random) {
+        double value = amount * factor;
+        int whole = (int) Math.floor(value);
+        if (random.nextDouble() < value - whole) {
+            whole++;
+        }
+        return Math.max(1, whole);
     }
 
     /** Tabele planów (plany_*) losują się raz; nie dobieramy nimi do minimum przedmiotów. */
@@ -182,15 +204,19 @@ public record CrateClass(String id, String displayName, Kind kind, String decora
         }
     }
 
-    private static void add(List<ItemStack> items, LootEntry entry, Random random) {
+    private static void add(List<ItemStack> items, LootEntry entry, Random random, double amount, double boost) {
         if (entry.fromDay() > 0 && AxonItemsBridge.unlockDay() < entry.fromDay()) {
             return; // jak od-dnia w loot.yml AxonItems: za wcześnie w wipe'ie
         }
         if (entry.table() != null) {
-            items.addAll(AxonItemsBridge.rollTable(entry.table()));
-        } else {
-            add(items, entry.create(random));
+            items.addAll(AxonItemsBridge.rollTable(entry.table(), boost));
+            return;
         }
+        ItemStack item = entry.create(random);
+        if (item != null && amount > 1) {
+            item.setAmount(Math.min(item.getMaxStackSize(), multiplied(item.getAmount(), amount, random)));
+        }
+        add(items, item);
     }
 
     public void fill(Inventory inventory, Random random) {
@@ -204,7 +230,12 @@ public record CrateClass(String id, String displayName, Kind kind, String decora
 
     /** Jak wyżej, plus {@code hqm} sztuk HQM, które ten pojemnik dostał w Rzucie struktury. */
     public void fill(Inventory inventory, Random random, TierConfig.Tier tier, int hqm) {
-        List<ItemStack> items = roll(random, tier);
+        fill(inventory, random, tier, hqm, 1);
+    }
+
+    /** Jak wyżej z mnożnikiem łupu. */
+    public void fill(Inventory inventory, Random random, TierConfig.Tier tier, int hqm, double boost) {
+        List<ItemStack> items = roll(random, tier, boost);
         if (hqm > 0) {
             add(items, AxonItemsBridge.create(HQM, hqm));
         }

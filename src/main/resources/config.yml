@@ -9,7 +9,7 @@ odswiezanie:
   # Co ile minut losować skrzynie na nowo.
   co-ile-minut: 20
   # Nie odświeżaj struktury, gdy jakiś gracz jest bliżej niż tyle bloków od jej krawędzi (0 = wyłączone).
-  # Czeka najwyżej 30 minut ponad czas odnowienia, żeby ktoś stojący obok nie zablokował struktury na zawsze.
+  # Czeka najwyżej 10 minut ponad czas odnowienia, żeby ktoś stojący obok nie zablokował struktury na zawsze.
   blokada-gdy-gracz-blizej-niz: 32
   # false = losuj tylko puste i zniszczone skrzynie, pełne zostają; true = zawsze losuj od nowa.
   zastepuj-pelne: false
@@ -402,6 +402,13 @@ loot:
   # false = skrzynie, beczki, zrzuty i zabici strażnicy dają loot z tabel niżej (pule:, klasy:, loot w zestawach).
   # true = wszystko stoi, ale jest puste (np. na czas testów) – po zmianie /struktury przeladuj.
   puste: false
+  # Ile łupu: każdy pojemnik ×mnoznik, pojemniki w strukturach jeszcze ×mnoznik-struktur. Szansa pozycji rośnie
+  # o tyle, a nadmiar ponad 100% daje więcej sztuk. Planów receptur (schemat:) to nie dotyczy.
+  mnoznik: 1.3
+  mnoznik-struktur: 1.35
+  # Miejsce z pulą z „brak” dostaje skrzynię tylko w takiej części przypadków, w których wylosowało klasę:
+  # ok. 60% miejsc zamiast ok. 80%, więc skrzynie się przemieszczają. Pule bez „brak” (kominy, skarbce) są zawsze pełne.
+  zapelnienie: 0.75
 
 # ------------------------------------------------------------
 #  TIERY STRUKTUR – jak bogaty jest loot w danej strukturze. Tier dostaje cała struktura (id pliku .axs),
@@ -475,13 +482,12 @@ tiery:
       ilosc: 1.3
       ulepszenia:
         mala-skrzynka: {lepsza-skrzynia: 35}
-        lepsza-skrzynia: {rzadka-skrzynia: 15, skrzynia-wojskowa: 10}
-        rzadka-skrzynia: {skrzynia-wojskowa: 30}
-        skrzynia-broni: {skrzynia-wojskowa: 15}
+        lepsza-skrzynia: {rzadka-skrzynia: 15, skrzynia-wojskowa: 13}
+        rzadka-skrzynia: {skrzynia-wojskowa: 40}
+        skrzynia-broni: {skrzynia-wojskowa: 20}
         beczka: {beczka-rdza: 25}
       dodatki:
         - {przedmiot: "axon:gears", ilosc: "1-2", szansa: 10}
-        - {przedmiot: "axon:body_rifle", ilosc: "1", szansa: 1}
       hqm-na-rzut: {2: 20, 3: 60, 4: 20}
 
 # Statystyki lootu w statystyki.yml: ile pojemników-modeli (per tier i przy drogach) i strażników ograbił każdy
@@ -571,7 +577,8 @@ pojemniki:
   #   model: model z paczki (axon:beczka)
   #   model-rozbity: model po rozbiciu; brak = skrzynia, którą otwiera się od razu
   #   hp: punkty życia beczki (domyślnie niszczenie.hp-domyslne); obrażenia przedmiotów w niszczenie:
-  #   odnowienie-minut: własny czas odnowienia klasy
+  #   odnowienie-minut: własny czas odnowienia klasy; taka skrzynia wraca po nim także w strukturach z NPC,
+  #                     a opróżniona czeka na swój czas nawet przez Rzut
   #   blokada-minut: ile minut po odnowieniu nie da się otworzyć (odliczanie nad modelem); 0 = bez blokady
   #   od-dnia: przy pozycji lootu – wypada dopiero od tego dnia wipe'u (jak w loot.yml AxonItems)
   #   ogloszenie: komunikat na czacie przy odnowieniu ({nazwa}, {miejsce}, {tier}); "" = bez komunikatu

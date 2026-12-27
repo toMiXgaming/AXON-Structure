@@ -403,7 +403,7 @@ public final class AirdropService {
         if (block.getState() instanceof Container container) {
             container.getInventory().clear();
             if (crate != null && !crates.emptyLoot()) {
-                crate.fill(container.getInventory(), random);
+                crate.fill(container.getInventory(), random, TierConfig.Tier.NONE, 0, crates.loot().boost(false));
                 stocked = !crateIsEmpty(container);
             }
         }
