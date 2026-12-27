@@ -269,7 +269,7 @@ oaza:
       # HQM za trudne dostawy: raz na dobę na gracza i tylko, gdy wylosują się na tablicę
       - {przedmiot: "axon:steel", ilosc: 20, nagroda-przedmiot: "axon:hqm", nagroda-ilosc: 1}
       - {przedmiot: "axon:gears", ilosc: 48, nagroda-przedmiot: "axon:hqm", nagroda-ilosc: 1}
-      - {przedmiot: diamond, ilosc: 3, nagroda-przedmiot: "axon:hqm", nagroda-ilosc: 1}
+      - {przedmiot: diamond, ilosc: 6, nagroda-przedmiot: "axon:hqm", nagroda-ilosc: 1}
       # korpus karabinu (T3) poza zrzutami i tierem III: pełny stack stali (ok. 2 h wytopu) od dnia 10
       - {przedmiot: "axon:steel", ilosc: 64, nagroda-przedmiot: "axon:body_rifle", nagroda-ilosc: 1}
   automaty:
@@ -302,13 +302,13 @@ czarny-rynek:
   ile: 4
   odswiezanie-godzin: 3
   lista:
-    - {przedmiot: "ag:ak47", ilosc: 1, cena: 30000, sztuk: 1}
-    - {przedmiot: "ag:remington", ilosc: 1, cena: 5000, sztuk: 2}
-    - {przedmiot: "axon:body_smg", ilosc: 1, cena: 4000, sztuk: 1}
+    - {przedmiot: "ag:ak47", ilosc: 1, cena: 55000, sztuk: 1}
+    - {przedmiot: "ag:remington", ilosc: 1, cena: 7000, sztuk: 2}
+    - {przedmiot: "axon:body_smg", ilosc: 1, cena: 2800, sztuk: 1}
     - {przedmiot: "axon:hqm", ilosc: 1, cena: 3000, sztuk: 2}
-    - {przedmiot: "axon:military_medkit", ilosc: 1, cena: 2000, sztuk: 2}
-    - {przedmiot: "axon:pipe", ilosc: 3, cena: 1200, sztuk: 3}
-    - {przedmiot: "axon:spring", ilosc: 3, cena: 1200, sztuk: 3}
+    - {przedmiot: "axon:military_medkit", ilosc: 1, cena: 600, sztuk: 2}
+    - {przedmiot: "axon:pipe", ilosc: 3, cena: 240, sztuk: 3}
+    - {przedmiot: "axon:spring", ilosc: 3, cena: 200, sztuk: 3}
     - {przedmiot: "axon:tech_notes", ilosc: 2, cena: 1500, sztuk: 2}
     - {przedmiot: "axon:silencer", ilosc: 1, cena: 6000, sztuk: 1}
     - {przedmiot: "axon:scope", ilosc: 1, cena: 6000, sztuk: 1}

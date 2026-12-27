@@ -141,8 +141,8 @@ class BalanceMigrationTest {
                 """);
         assertTrue(BalanceMigration.apply(c));
         List<Map<?, ?>> rows = c.getMapList("czarny-rynek.lista");
-        assertEquals("30000", String.valueOf(rows.get(0).get("cena")));
-        assertEquals("5000", String.valueOf(rows.get(1).get("cena")));
+        assertEquals("55000", String.valueOf(rows.get(0).get("cena")));   // v4 30 000, v6 jak u handlarzy
+        assertEquals("7000", String.valueOf(rows.get(1).get("cena")));
         assertFalse(BalanceMigration.apply(c));
     }
 
@@ -217,9 +217,11 @@ class BalanceMigrationTest {
                     lista:
                       - {przedmiot: string, ilosc: 32, nagroda: 180}
                       - {przedmiot: "axon:gears", ilosc: 12, nagroda-przedmiot: "axon:hqm", nagroda-ilosc: 1}
+                      - {przedmiot: diamond, ilosc: 3, nagroda-przedmiot: "axon:hqm", nagroda-ilosc: 1}
                 czarny-rynek:
                   lista:
                     - {przedmiot: ender_pearl, ilosc: 2, cena: 1500, sztuk: 2}
+                    - {przedmiot: "axon:pipe", ilosc: 3, cena: 999, sztuk: 3}
                 pojemniki:
                   klasy:
                     rzadka:
@@ -243,9 +245,11 @@ class BalanceMigrationTest {
         assertFalse(c.isSet("zrzuty.komunikat"));
         assertFalse(c.isSet("oaza.radio"));
         assertFalse(c.isSet("potwory"));
-        assertEquals(1, c.getMapList("oaza.zlecenia.lista").size());
+        assertEquals(2, c.getMapList("oaza.zlecenia.lista").size());
         assertEquals("48", String.valueOf(c.getMapList("oaza.zlecenia.lista").get(0).get("ilosc")));
-        assertTrue(c.getMapList("czarny-rynek.lista").isEmpty());
+        assertEquals("6", String.valueOf(c.getMapList("oaza.zlecenia.lista").get(1).get("ilosc")));
+        assertEquals(1, c.getMapList("czarny-rynek.lista").size());
+        assertEquals("999", String.valueOf(c.getMapList("czarny-rynek.lista").get(0).get("cena")));   // własna cena
         List<Map<?, ?>> loot = c.getMapList("pojemniki.klasy.rzadka.loot");
         assertEquals(1, loot.size());
         assertEquals("axon:small_medkit", item(loot.get(0)));

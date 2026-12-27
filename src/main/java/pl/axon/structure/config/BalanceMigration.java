@@ -37,7 +37,8 @@ import org.bukkit.configuration.ConfigurationSection;
  *
  * <p>Wersja 6 (audyt): bez radia i zapowiedzi zrzutów, bez złotych jabłek (w lootcie apteczki), pereł, tarcz,
  * netherytu, lawy i mleka (puste wiadro), bez martwych sklepów (kiosk, fastfood, galeria) i sekcji potwory, bez zleceń z potworów,
- * zlecenie HQM za 48 zębatek, kopalnia odnawia rudę co 50 minut i nie daje szmaragdów, częstsze skrzynie
+ * zlecenie HQM za 48 zębatek albo 6 diamentów, ceny pasera dopasowane do handlarzy, kopalnia odnawia rudę co
+ * 50 minut i nie daje szmaragdów, częstsze skrzynie
  * wojskowe w tierze III, a korpus karabinu tylko z nich.</p>
  */
 public final class BalanceMigration {
@@ -240,6 +241,33 @@ public final class BalanceMigration {
             "lepsza-skrzynia", "plany_lepsze", "narzedziowa", "plany_lepsze",
             "rzadka-skrzynia", "plany_rzadkie", "skrzynia-broni", "plany_rzadkie");
 
+    /** Ceny pasera sprzed podwyżki u handlarzy → nowe (towar: stara, nowa cena). */
+    static final Map<String, int[]> MARKET_V6 = Map.of(
+            "ag:ak47", new int[]{30000, 55000},
+            "ag:remington", new int[]{5000, 7000},
+            "axon:body_smg", new int[]{4000, 2800},
+            "axon:military_medkit", new int[]{2000, 600},
+            "axon:pipe", new int[]{1200, 240},
+            "axon:spring", new int[]{1200, 200});
+
+    /** Zmienia tylko dawne domyślne ceny; własne ceny admina zostają. */
+    private static void repriceMarket(ConfigurationSection config) {
+        String market = "czarny-rynek.lista";
+        if (!config.isList(market)) return;
+        List<Map<?, ?>> rows = new ArrayList<>();
+        for (Map<?, ?> row : config.getMapList(market)) {
+            int[] price = MARKET_V6.get(item(row).toLowerCase());
+            if (price != null && String.valueOf(price[0]).equals(String.valueOf(row.get("cena")))) {
+                Map<String, Object> copy = copy(row);
+                copy.put("cena", price[1]);
+                rows.add(copy);
+            } else {
+                rows.add(row);
+            }
+        }
+        config.set(market, rows);
+    }
+
     private static void v6(ConfigurationSection config) {
         for (String key : List.of("zrzuty.komunikat", "zrzuty.komunikat-wyladowal", "zrzuty.komunikat-zniknal",
                 "oaza.radio", "stanowiska.sklepy.kiosk", "stanowiska.sklepy.fastfood", "stanowiska.sklepy.galeria",
@@ -247,16 +275,21 @@ public final class BalanceMigration {
             config.set(key, null);
         }
         stripBanned(config);
+        repriceMarket(config);
 
         String jobs = "oaza.zlecenia.lista";
         if (config.isList(jobs)) {
             List<Map<?, ?>> rows = new ArrayList<>();
             for (Map<?, ?> row : config.getMapList(jobs)) {
                 if (MOB_JOBS_V6.contains(plain(item(row)))) continue;
-                if ("axon:gears".equalsIgnoreCase(item(row)) && "12".equals(String.valueOf(row.get("ilosc")))
-                        && "axon:hqm".equalsIgnoreCase(String.valueOf(row.get("nagroda-przedmiot")))) {
+                boolean hqm = "axon:hqm".equalsIgnoreCase(String.valueOf(row.get("nagroda-przedmiot")));
+                if (hqm && "axon:gears".equalsIgnoreCase(item(row)) && "12".equals(String.valueOf(row.get("ilosc")))) {
                     Map<String, Object> copy = copy(row);
                     copy.put("ilosc", 48);
+                    rows.add(copy);
+                } else if (hqm && "diamond".equals(plain(item(row))) && "3".equals(String.valueOf(row.get("ilosc")))) {
+                    Map<String, Object> copy = copy(row);
+                    copy.put("ilosc", 6);
                     rows.add(copy);
                 } else {
                     rows.add(row);
