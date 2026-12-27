@@ -432,7 +432,7 @@ public final class MilitaryBaseStructure implements StructureDefinition {
             fill(60, 0, 6, 69, 0, 16, "polished_andesite");
             fill(64, 1, 7, 64, 4, 15, "light_gray_concrete");
             door(64, 9, 64, 10, 0);
-            // dyżurka: okno na bramę, biurko, radiostacja
+            // dyżurka: okno na bramę, biurko
             prop(68, 1, 8, "lectern", "west");
             prop(67, 1, 8, KRZESLO_BIUROWE, "east");
             prop(68, 1, 14, "observer", "west");

@@ -19,7 +19,7 @@ import java.util.Random;
  *             bramy x 72-77 na północy i południu, pomosty bramne z budką (północ), bastiony z budkami
  *             na wschodzie i zachodzie, cztery wieże na przekątnych (kabina y 9 z pryczą)
  *  wartownie  x 62-68 / z 11-16 i z 123-128 (po dwa łóżka)
- *  północ     depozyt x 48-62 / z 20-32, radiostacja z masztem x 30-42 / z 28-40,
+ *  północ     depozyt x 48-62 / z 20-32, mapiarnia x 30-42 / z 28-40,
  *             Bar Pod Kanistrem x 84-106 / z 20-34 z kuchnią i piwniczką, noclegownia x 20-44 / z 45-60 (2 piętra)
  *  środek     targ (promień 15): studnia, 8 straganów (punkt-handel), tablica zleceń, kiosk-sklep x 84-90 / z 51-57
  *  wschód     świetlica ze sceną x 100-126 / z 40-60 (bar, stoły do gry, automaty, ławki, scena)
@@ -56,7 +56,7 @@ public final class OasisStructure implements StructureDefinition {
     @Override
     public String description() {
         return "Bezpieczna, okrągła osada za palisadą: targ ze stanowiskami wymiany, sklep, depozyt, bar z piwniczką, "
-                + "świetlica ze sceną i automatami, radiostacja, lazaret, noclegownia i ogrody – bez PvP";
+                + "świetlica ze sceną i automatami, mapiarnia, lazaret, noclegownia i ogrody – bez PvP";
     }
 
     @Override
@@ -124,7 +124,7 @@ public final class OasisStructure implements StructureDefinition {
             guardhouse(13);
             guardhouse(126);
             depot();
-            radio();
+            mapRoom();
             dorm();
             bar();
             hall();
@@ -789,20 +789,18 @@ public final class OasisStructure implements StructureDefinition {
             set(58, 4, 23, hanging());
         }
 
-        /** Radiostacja: biurko radiooperatora (punkt-radio), mapa, łóżko i maszt na dachu. */
-        private void radio() {
+        /** Mapiarnia: biurko z mapami okolicy, regał z książkami i łóżko dyżurnego. */
+        private void mapRoom() {
             box(30, 28, 42, 40, 4, plaster, paving);
             windowsX(28, 32, 40, 3, 2, 3);
             windowsX(40, 32, 40, 3, 2, 3);
             windowsZ(30, 30, 38, 3, 2, 3);
             flatRoof(30, 28, 42, 40, 5, true);
             door(42, 1, 34, "spruce_door", "west", "left", false);
-            sign(43, 3, 33, "east", "RADIOSTACJA", "", "Wiadomości", "z okolicy");
-            counterMarker(36, 1, 29, "south", "punkt-radio", slab("dark_oak", "top"));
+            sign(43, 3, 33, "east", "MAPIARNIA", "", "Mapy", "okolicy");
             set(35, 1, 29, slab("dark_oak", "top"));
+            set(36, 1, 29, slab("dark_oak", "top"));
             set(37, 1, 29, slab("dark_oak", "top"));
-            set(35, 2, 29, "observer[facing=south,powered=false]");
-            set(37, 2, 29, "note_block[instrument=harp,note=0,powered=false]");
             f.chair(36, 1, 30, "south", "dark_oak");
             set(31, 1, 29, "cartography_table");
             set(32, 1, 29, "lodestone");
@@ -811,16 +809,6 @@ public final class OasisStructure implements StructureDefinition {
             f.table(34, 1, 36, "spruce");
             set(36, 4, 32, hanging());
             set(36, 4, 37, hanging());
-            // maszt z poprzeczkami
-            fill(40, 7, 30, 40, 24, 30, "iron_bars");
-            for (int y : new int[]{12, 17, 22}) {
-                fill(39, y, 30, 41, y, 30, "iron_bars");
-                set(40, y, 29, "iron_bars");
-                set(40, y, 31, "iron_bars");
-            }
-            set(40, 6, 30, "polished_andesite");
-            set(40, 25, 30, "lightning_rod[facing=up,powered=false,waterlogged=false]");
-            set(38, 6, 33, "daylight_detector[inverted=false,power=0]");
         }
 
         /** Noclegownia: dwa piętra łóżek, łaźnia, schody w rogu. */
@@ -1535,7 +1523,7 @@ public final class OasisStructure implements StructureDefinition {
             marker(29, 1, 85, "east", "npc-osadnik");
             marker(115, 1, 82, "south", "npc-osadnik");
             marker(102, 1, 30, "east", "npc-osadnik");
-            // ocaleni: targ, lazaret, depozyt, radiostacja, plac z ogniskiem
+            // ocaleni: targ, lazaret, depozyt, mapiarnia, plac z ogniskiem
             marker(86, 1, 59, "south", "npc-ocalaly");
             marker(96, 1, 87, "west", "npc-ocalaly");
             marker(57, 1, 25, "south", "npc-ocalaly");
