@@ -152,6 +152,39 @@ public final class OasisService implements Listener {
         blackMarket.configure(section, plugin.getLogger());
     }
 
+    /**
+     * Towar spod lady dla okna handlu pasera z AxonNPC2 (wołane refleksją). Wiersz: {indeks, przedmiot, cena,
+     * zostało sztuk (-1 = bez limitu), ms do nowego towaru}.
+     */
+    public java.util.List<Object[]> fenceOffers() {
+        return blackMarket.rows();
+    }
+
+    /** Kupno spod lady z okna AxonNPC2 (wołane refleksją). Komunikaty idą na czat jak przy ladzie. */
+    public boolean fenceBuy(Player player, int index) {
+        return blackMarket.buyCurrent(player, index);
+    }
+
+    /**
+     * Lada pasera otwiera to samo okno handlu co klik w pasera (AxonNPC2 {@code openFence}). {@code false}, gdy
+     * AxonNPC2 nie ma albo jest za stary (lada daje wtedy sam komunikat).
+     */
+    private boolean openFenceWindow(Player player, Block counter) {
+        var npc = plugin.getServer().getPluginManager().getPlugin("AxonNPC2");
+        if (npc == null || !npc.isEnabled()) {
+            return false;
+        }
+        try {
+            return Boolean.TRUE.equals(npc.getClass().getMethod("openFence", Player.class, org.bukkit.Location.class)
+                    .invoke(npc, player, counter.getLocation().add(0.5, 0.5, 0.5)));
+        } catch (NoSuchMethodException ex) {
+            return false;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
+            plugin.getLogger().warning("Lada pasera: AxonNPC2 openFence: " + ex);
+            return false;
+        }
+    }
+
     /** Sklepy, automaty i radia w zwykłych strukturach (sekcja {@code stanowiska}). */
     public void configureStations(ConfigurationSection section) {
         stationsEnabled = section == null || section.getBoolean("wlaczone", true);
@@ -548,7 +581,9 @@ public final class OasisService implements Listener {
         }
         if (pointAt(block, BLACK_MARKET_COUNTER, 1.0) != null) {
             event.setCancelled(true);
-            blackMarket.open(player);
+            if (!openFenceWindow(player, block)) {
+                player.sendMessage("§8Paser: §7Dziś nie handluję. (Sklep pasera wymaga AxonNPC2 0.1.25 lub nowszego.)");
+            }
             return;
         }
         if (safeAt(block.getLocation()) == null) {
