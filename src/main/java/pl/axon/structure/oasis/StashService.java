@@ -1,71 +1,63 @@
 package pl.axon.structure.oasis;
 
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Sound;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
-import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
 /**
- * Depozyt w oazie: prywatny schowek każdego gracza, zapisywany w {@code oaza.yml}. Otwierany przy ladzie depozytu,
- * więc łup z wypraw można bezpiecznie zostawić, zanim wyjdzie się znów między strzelających.
+ * Depozytu w oazie już nie ma i nowe pliki struktury nie mają lady depozytu. Lada w już postawionej
+ * oazie pozwala tylko zabrać rzeczy, które w nim zostały (z {@code oaza.yml}); nic nie da się włożyć.
  */
 final class StashService {
 
+    private static final int SIZE = 54;
+
     private final OasisService oasis;
-    private int rows = 3;
-    private double fee;
-    private final Map<UUID, Menu> open = new HashMap<>();
 
     StashService(OasisService oasis) {
         this.oasis = oasis;
     }
 
-    void configure(ConfigurationSection section) {
-        rows = section == null ? 1 : Math.max(1, Math.min(6, section.getInt("rzedy", 1)));
-        fee = section == null ? 0 : Math.max(0, section.getDouble("oplata", 0));
-    }
-
     void open(Player player) {
         UUID id = player.getUniqueId();
-        Menu menu = open.get(id);
-        if (menu == null) {
-            if (fee > 0) {
-                if (!oasis.vault().available() || !oasis.vault().withdraw(player, fee)) {
-                    player.sendMessage("§cDepozyt kosztuje " + oasis.vault().format(fee) + " za otwarcie.");
-                    return;
-                }
-                player.sendMessage("§7Opłata za depozyt: §f" + oasis.vault().format(fee));
-            }
-            menu = new Menu(rows, "&8Depozyt: " + player.getName());
-            ConfigurationSection saved = oasis.data().getConfigurationSection("depozyt." + id);
-            if (saved != null) {
-                for (String key : saved.getKeys(false)) {
-                    ItemStack item = saved.getItemStack(key);
-                    int slot = parse(key);
-                    if (item != null && slot >= 0 && slot < rows * 9) {
-                        menu.getInventory().setItem(slot, item);
-                    } else if (item != null) {
-                        Items.give(player, item); // depozyt zmniejszony w configu: nadmiar wraca do gracza
-                    }
-                }
-            }
-            Menu m = menu;
-            // zwykłe przekładanie przedmiotów, jak w skrzyni
-            menu.onClick(e -> {
-            }).onDrag(e -> {
-            }).onClose(e -> {
-                if (m.getInventory().getViewers().size() <= 1) {
-                    save(id, m);
-                    open.remove(id);
-                    oasis.flush();
-                }
-            });
-            open.put(id, menu);
+        ConfigurationSection saved = oasis.data().getConfigurationSection("depozyt." + id);
+        if (saved == null || saved.getKeys(false).isEmpty()) {
+            player.sendActionBar(Component.text("Depozytu już nie ma i nic tu nie czeka", NamedTextColor.GRAY));
+            return;
         }
+        Menu menu = new Menu(SIZE / 9, "&8Depozyt zamknięty: zabierz swoje");
+        int slot = 0;
+        for (String key : saved.getKeys(false)) {
+            ItemStack item = saved.getItemStack(key);
+            if (item != null && slot < SIZE) {
+                menu.getInventory().setItem(slot++, item);
+            }
+        }
+        // klik przenosi przedmiot do ekwipunku; każde inne ruszanie przedmiotów jest zablokowane
+        menu.onClick(event -> {
+            event.setCancelled(true);
+            if (event.getClickedInventory() != menu.getInventory()) {
+                return;
+            }
+            ItemStack item = event.getCurrentItem();
+            if (item == null || item.getType().isAir()) {
+                return;
+            }
+            // to, co się nie mieści w ekwipunku, zostaje w depozycie (nic nie spada na ziemię)
+            Map<Integer, ItemStack> left = player.getInventory().addItem(item.clone());
+            ItemStack rest = left.isEmpty() ? null : left.values().iterator().next();
+            menu.getInventory().setItem(event.getSlot(), rest);
+            if (rest != null) {
+                player.sendActionBar(Component.text("Brak miejsca w ekwipunku", NamedTextColor.GRAY));
+            }
+            save(id, menu);
+        });
         player.openInventory(menu.getInventory());
         player.playSound(player.getLocation(), Sound.BLOCK_IRON_DOOR_OPEN, 0.5f, 1.3f);
     }
@@ -79,20 +71,6 @@ final class StashService {
             }
         }
         oasis.markDirty();
-    }
-
-    private static int parse(String key) {
-        try {
-            return Integer.parseInt(key);
-        } catch (NumberFormatException e) {
-            return -1;
-        }
-    }
-
-    /** Zapisuje otwarte schowki (przy wyłączaniu). */
-    void saveAll() {
-        for (Map.Entry<UUID, Menu> e : open.entrySet()) {
-            save(e.getKey(), e.getValue());
-        }
+        oasis.flush();
     }
 }

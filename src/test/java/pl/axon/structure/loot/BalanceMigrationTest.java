@@ -213,8 +213,13 @@ class BalanceMigrationTest {
                     cena: 500
                   depozyt:
                     rzedy: 3
+                  sklep:
+                    oferty:
+                      - {przedmiot: iron_ingot, ilosc: 8, kupno: 240, skup: 60}
+                      - {przedmiot: bread, ilosc: 8, kupno: 40, skup: 10}
                   zlecenia:
                     lista:
+                      - {przedmiot: iron_ingot, ilosc: 16, nagroda: 300}
                       - {przedmiot: string, ilosc: 32, nagroda: 180}
                       - {przedmiot: "axon:gears", ilosc: 12, nagroda-przedmiot: "axon:hqm", nagroda-ilosc: 1}
                       - {przedmiot: diamond, ilosc: 3, nagroda-przedmiot: "axon:hqm", nagroda-ilosc: 1}
@@ -222,6 +227,10 @@ class BalanceMigrationTest {
                   lista:
                     - {przedmiot: ender_pearl, ilosc: 2, cena: 1500, sztuk: 2}
                     - {przedmiot: "axon:pipe", ilosc: 3, cena: 999, sztuk: 3}
+                klasy:
+                  zrzut:
+                    loot:
+                      - {przedmiot: iron_ingot, ilosc: "6-16", szansa: 100}
                 pojemniki:
                   klasy:
                     rzadka:
@@ -246,17 +255,22 @@ class BalanceMigrationTest {
         assertFalse(c.isSet("zrzuty.komunikat"));
         assertFalse(c.isSet("oaza.radio"));
         assertFalse(c.isSet("potwory"));
-        assertEquals(2, c.getMapList("oaza.zlecenia.lista").size());
-        assertEquals("48", String.valueOf(c.getMapList("oaza.zlecenia.lista").get(0).get("ilosc")));
-        assertEquals("6", String.valueOf(c.getMapList("oaza.zlecenia.lista").get(1).get("ilosc")));
+        assertEquals(3, c.getMapList("oaza.zlecenia.lista").size());
+        assertEquals("axon:metal_fragments", item(c.getMapList("oaza.zlecenia.lista").get(0)));
+        assertEquals("80", String.valueOf(c.getMapList("oaza.zlecenia.lista").get(0).get("ilosc")));
+        assertEquals("48", String.valueOf(c.getMapList("oaza.zlecenia.lista").get(1).get("ilosc")));
+        assertEquals("6", String.valueOf(c.getMapList("oaza.zlecenia.lista").get(2).get("ilosc")));
+        assertEquals(List.of("bread"), c.getMapList("oaza.sklep.oferty").stream().map(BalanceMigrationTest::item).toList());
+        assertEquals("axon:metal_fragments", item(c.getMapList("klasy.zrzut.loot").get(0)));
+        assertEquals("30-60", c.getMapList("klasy.zrzut.loot").get(0).get("ilosc"));
         assertEquals(1, c.getMapList("czarny-rynek.lista").size());
         assertEquals("999", String.valueOf(c.getMapList("czarny-rynek.lista").get(0).get("cena")));   // własna cena
         List<Map<?, ?>> loot = c.getMapList("pojemniki.klasy.rzadka.loot");
         assertEquals(1, loot.size());
         assertEquals("axon:small_medkit", item(loot.get(0)));
-        assertEquals(50, c.getInt("kopalnia.odnawianie-minut"));
+        assertEquals(0, c.getInt("kopalnia.odnawianie-minut")); // v6 dało 50, v7 przypina do Rzutu
         assertEquals(0, c.getInt("kopalnia.rudy.emerald"));
-        assertEquals(1, c.getInt("oaza.depozyt.rzedy"));
+        assertFalse(c.isSet("oaza.depozyt"));
         assertEquals(100, c.getInt("pule.skarbiec.skrzynia-elitarna"));
         assertFalse(c.isSet("pule.dach.zrzut"));
         assertEquals(25, c.getInt("pule.dach.brak"));

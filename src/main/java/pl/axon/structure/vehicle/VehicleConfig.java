@@ -132,7 +132,7 @@ public final class VehicleConfig {
             }
         }
 
-        int respawn = clampInt(section.getInt("odnowienie-minut", 10), 1, 10_080, "odnowienie-minut", errors);
+        int respawn = clampInt(section.getInt("odnowienie-minut", 90), 1, 10_080, "odnowienie-minut", errors);
         int block = clampInt(section.getInt("blokada-gdy-gracz-blizej-niz", 24), 0, 256,
                 "blokada-gdy-gracz-blizej-niz", errors);
         return new VehicleConfig(enabled, worlds, chance, spacing, barriers, loot, lootPool, weights, respawn, block,

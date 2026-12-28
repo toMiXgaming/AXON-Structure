@@ -84,6 +84,7 @@ public final class AxonStructurePlugin extends JavaPlugin {
         oasis.gui(gui);
         protection = new ProtectionService(this, library, store);
         veins = new OreVeinService(this, library, store);
+        crates.onRotation(veins::regrowOnRotation);
         protection.veins(veins);
         animals = new AnimalService(this, library, store, oasis);
         ambient = new AmbientService(this, store);
@@ -351,7 +352,8 @@ public final class AxonStructurePlugin extends JavaPlugin {
                 config.getString("pojemniki.przy-drogach.pula", "droga").toLowerCase(Locale.ROOT),
                 LootConfig.damage(config),
                 // bez domyślnej w wywołaniu: brak wpisu na serwerze bierze wartość z jara
-                Math.max(0L, Math.round(config.getDouble("pojemniki.niszczenie.pasek-hp-sekund") * 1000))));
+                Math.max(0L, Math.round(config.getDouble("pojemniki.niszczenie.pasek-hp-sekund") * 1000)),
+                Math.max(1, config.getLong("pojemniki.przy-drogach.odnowienie-minut", 90)) * 60_000L));
 
         airdrops.configure(new AirdropService.Settings(
                 config.getBoolean("zrzuty.wlaczone", true),
@@ -451,7 +453,8 @@ public final class AxonStructurePlugin extends JavaPlugin {
         }
         veins.configure(new OreVeinService.Settings(
                 config.getBoolean("kopalnia.wlaczone", true),
-                Math.max(1, config.getLong("kopalnia.odnawianie-minut", 15)) * 60_000L,
+                // 0 = ruda odrasta razem z Rzutem struktury
+                Math.max(0, config.getLong("kopalnia.odnawianie-minut", 0)) * 60_000L,
                 OreVeinService.Leftover.parse(config.getString("kopalnia.po-wykopaniu", "kamien")),
                 Math.max(0, config.getInt("kopalnia.blokada-gdy-gracz-blizej-niz", 8)),
                 config.getBoolean("kopalnia.doswiadczenie", true),

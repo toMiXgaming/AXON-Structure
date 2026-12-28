@@ -44,7 +44,7 @@ import org.bukkit.configuration.ConfigurationSection;
 public final class BalanceMigration {
 
     public static final String KEY = "balans-wersja";
-    public static final int CURRENT = 6;
+    public static final int CURRENT = 7;
 
     /** Wersja 2 (wipe na 30 dni): szansa wpisu bez progu dnia, zależnie od dawnego progu. */
     static int scaledChance(int chance, int day) {
@@ -90,6 +90,7 @@ public final class BalanceMigration {
         if (have < 4) v4(config);
         if (have < 5) v5(config);
         if (have < 6) v6(config);
+        if (have < 7) v7(config);
         config.set(KEY, CURRENT);
         return true;
     }
@@ -266,6 +267,43 @@ public final class BalanceMigration {
             }
         }
         config.set(market, rows);
+    }
+
+    /**
+     * Wersja 7 (dopiski z audytu, 27.12): depozytu w oazie nie ma, rudy w kopalni odrastają z Rzutem,
+     * wraki przy drogach co 90 minut (beczki biorą nowy wpis z domyślnego configu). Sztabek żelaza nie ma
+     * (nie brała ich żadna receptura): znikają ze sklepów, a zlecenie i zrzut dają fragmenty metalu.
+     */
+    private static void v7(ConfigurationSection config) {
+        config.set("oaza.depozyt", null);
+        if (config.getInt("kopalnia.odnawianie-minut", 0) == 50) config.set("kopalnia.odnawianie-minut", 0);
+        if (config.getInt("wraki.odnowienie-minut", 0) == 10) config.set("wraki.odnowienie-minut", 90);
+        for (String shop : List.of("oaza.sklep.oferty", "stanowiska.sklepy.zajezdnia.oferty")) {
+            replaceIron(config, shop, null, null);
+        }
+        replaceIron(config, "oaza.zlecenia.lista", "16", 80);
+        replaceIron(config, "klasy.zrzut.loot", "6-16", "30-60");
+        replaceIron(config, "pojemniki.klasy.zrzut.loot", "6-16", "30-60");
+    }
+
+    /**
+     * Wiersze z {@code iron_ingot}: bez zamiennika ({@code amount == null}) wypadają z listy, inaczej stają się
+     * fragmentami metalu, a domyślna ilość {@code oldAmount} zmienia się na {@code amount}.
+     */
+    private static void replaceIron(ConfigurationSection config, String path, String oldAmount, Object amount) {
+        if (!config.isList(path)) return;
+        List<Map<?, ?>> rows = new ArrayList<>();
+        for (Map<?, ?> row : config.getMapList(path)) {
+            if (!"iron_ingot".equals(plain(item(row)))) {
+                rows.add(row);
+            } else if (amount != null) {
+                Map<String, Object> copy = copy(row);
+                copy.put("przedmiot", "axon:metal_fragments");
+                if (oldAmount.equals(String.valueOf(copy.get("ilosc")))) copy.put("ilosc", amount);
+                rows.add(copy);
+            }
+        }
+        config.set(path, rows);
     }
 
     private static void v6(ConfigurationSection config) {

@@ -19,7 +19,7 @@ import java.util.Random;
  *             bramy x 72-77 na północy i południu, pomosty bramne z budką (północ), bastiony z budkami
  *             na wschodzie i zachodzie, cztery wieże na przekątnych (kabina y 9 z pryczą)
  *  wartownie  x 62-68 / z 11-16 i z 123-128 (po dwa łóżka)
- *  północ     depozyt x 48-62 / z 20-32, mapiarnia x 30-42 / z 28-40,
+ *  północ     skwer x 49-61 / z 21-31, mapiarnia x 30-42 / z 28-40,
  *             Bar Pod Kanistrem x 84-106 / z 20-34 z kuchnią i piwniczką, noclegownia x 20-44 / z 45-60 (2 piętra)
  *  środek     targ (promień 15): studnia, 8 straganów (punkt-handel), tablica zleceń, kiosk-sklep x 84-90 / z 51-57
  *  wschód     świetlica ze sceną x 100-126 / z 40-60 (bar, stoły do gry, automaty, ławki, scena)
@@ -55,7 +55,7 @@ public final class OasisStructure implements StructureDefinition {
 
     @Override
     public String description() {
-        return "Bezpieczna, okrągła osada za palisadą: targ ze stanowiskami wymiany, sklep, depozyt, bar z piwniczką, "
+        return "Bezpieczna, okrągła osada za palisadą: targ ze stanowiskami wymiany, sklep, skwer, bar z piwniczką, "
                 + "świetlica ze sceną i automatami, mapiarnia, lazaret, noclegownia i ogrody – bez PvP";
     }
 
@@ -123,7 +123,7 @@ public final class OasisStructure implements StructureDefinition {
             tower(121, 116);
             guardhouse(13);
             guardhouse(126);
-            depot();
+            square();
             mapRoom();
             dorm();
             bar();
@@ -740,53 +740,26 @@ public final class OasisStructure implements StructureDefinition {
 
         // ------------------------------------------------------------------ budynki północy
 
-        /** Depozyt: hala z ladą za kratą (punkt-depozyt w okienku), sejfy i biuro z łóżkiem. */
-        private void depot() {
-            box(48, 20, 62, 32, 4, plaster, paving);
-            windowsX(20, 50, 60, 3, 2, 3);
-            windowsZ(48, 22, 30, 3, 2, 3);
-            windowsZ(62, 28, 30, 2, 2, 3);
-            flatRoof(48, 20, 62, 32, 5, true);
-            doubleDoor(55, 1, 32, "north");
-            sign(53, 3, 33, "south", "DEPOZYT", "", "Twoje rzeczy", "bezpieczne");
-            // lada z kratą
+        /** Skwer z drzewem, ławkami i latarniami (w tym miejscu stał depozyt). */
+        private void square() {
             for (int x = 49; x <= 61; x++) {
-                if (x == 61) {
-                    set(x, 1, 26, gate("east", true));
-                    continue;
+                for (int z = 21; z <= 31; z++) {
+                    double d = Math.hypot(x - 55, (z - 26) * 1.2);
+                    if (d <= 5.6) {
+                        set(x, 0, z, d > 4.6 ? "polished_andesite" : paving.next());
+                    }
                 }
-                if (x == 55) {
-                    counterMarker(55, 1, 26, "south", "punkt-depozyt", slab("smooth_stone", "top"));
-                    set(55, 3, 26, "iron_bars");
-                    continue;
-                }
-                set(x, 1, 26, slab("smooth_stone", "top"));
-                set(x, 2, 26, "iron_bars");
-                set(x, 3, 26, "iron_bars");
             }
-            fill(49, 4, 26, 61, 4, 26, "light_gray_concrete");
-            // sejfy
-            for (int x = 56; x <= 61; x++) {
-                fill(x, 1, 21, x, 3, 21, "iron_block");
-                set(x, 1, 22, "iron_trapdoor[facing=south,half=bottom,open=true,powered=false,waterlogged=false]");
-                set(x, 2, 22, "iron_trapdoor[facing=south,half=bottom,open=true,powered=false,waterlogged=false]");
+            set(55, 0, 26, "grass_block");
+            tree(55, 26, "oak");
+            f.bench(54, 1, 23, 3, true, "north", "spruce");
+            f.bench(54, 1, 29, 3, true, "south", "spruce");
+            for (int x : new int[]{51, 59}) {
+                set(x, 1, 26, "spruce_fence[east=false,north=false,south=false,waterlogged=false,west=false]");
+                set(x, 2, 26, "lantern[hanging=false,waterlogged=false]");
             }
-            // biuro x 49-53
-            fill(54, 1, 21, 54, 4, 25, plaster);
-            door(54, 1, 24, "spruce_door", "west", "right", false);
-            bed(50, 1, 22, "west");
-            set(53, 1, 21, "lectern[facing=south,has_book=false,powered=false]");
-            f.chair(52, 1, 24, "west", "spruce");
-            f.bookshelf(49, 1, 25, 49, 25, 2, "east");
-            set(51, 4, 23, hanging());
-            // hala dla klientów
-            f.bench(49, 1, 31, 4, true, "south", "spruce");
-            f.bench(58, 1, 31, 4, true, "south", "spruce");
-            set(49, 1, 27, flowerPot());
-            set(61, 1, 27, flowerPot());
-            set(52, 4, 29, hanging());
-            set(58, 4, 29, hanging());
-            set(58, 4, 23, hanging());
+            set(52, 1, 23, flowerPot());
+            set(58, 1, 29, flowerPot());
         }
 
         /** Mapiarnia: biurko z mapami okolicy, regał z książkami i łóżko dyżurnego. */
@@ -1523,7 +1496,7 @@ public final class OasisStructure implements StructureDefinition {
             marker(29, 1, 85, "east", "npc-osadnik");
             marker(115, 1, 82, "south", "npc-osadnik");
             marker(102, 1, 30, "east", "npc-osadnik");
-            // ocaleni: targ, lazaret, depozyt, mapiarnia, plac z ogniskiem
+            // ocaleni: targ, lazaret, skwer, mapiarnia, plac z ogniskiem
             marker(86, 1, 59, "south", "npc-ocalaly");
             marker(96, 1, 87, "west", "npc-ocalaly");
             marker(57, 1, 25, "south", "npc-ocalaly");

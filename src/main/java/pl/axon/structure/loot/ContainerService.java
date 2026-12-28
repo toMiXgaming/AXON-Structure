@@ -75,6 +75,7 @@ public final class ContainerService implements Listener {
 
     /**
      * @param respawnMillis    po jakim czasie od rozbicia (beczka) albo opróżnienia (skrzynia) pojemnik wraca
+     * @param roadRespawnMillis to samo dla pojemników przy drogach (rzadziej, żeby o nie walczono)
      * @param brokenMillis     po jakim czasie rozbita beczka znika, nawet z lootem w środku
      * @param playerBlockRadius nie odnawiaj, gdy gracz jest bliżej niż tyle bloków (0 = zawsze odnawiaj)
      * @param roadPool         pula pojemników przy drogach
@@ -82,7 +83,13 @@ public final class ContainerService implements Listener {
      * @param hpBarMillis      jak długo pasek HP wisi nad beczką po ostatnim uderzeniu (0 = bez paska nad beczką)
      */
     public record Settings(long respawnMillis, long brokenMillis, int playerBlockRadius, String roadPool,
-                           BarrelMath.Damage damage, long hpBarMillis) {
+                           BarrelMath.Damage damage, long hpBarMillis, long roadRespawnMillis) {
+    }
+
+    /** Podstawowy czas odnowienia miejsca (przed skróceniem przy wielu graczach). */
+    static long baseRespawn(long own, boolean roadside, Settings settings) {
+        if (own > 0) return own;
+        return roadside ? settings.roadRespawnMillis() : settings.respawnMillis();
     }
 
     private static final String TAG = "axs_pojemnik";
@@ -130,7 +137,7 @@ public final class ContainerService implements Listener {
     private final Map<UUID, Long> lastOpen = new HashMap<>();
     private final Map<UUID, Long> lastHit = new HashMap<>();
     private Settings settings = new Settings(10 * 60_000L, 5 * 60_000L, 24, "droga", BarrelMath.Damage.DEFAULT,
-            4000L);
+            4000L, 90 * 60_000L);
     private BukkitTask task;
     private int commandCounter;
 
@@ -399,7 +406,8 @@ public final class ContainerService implements Listener {
         lines.add("§7Całe beczki: §f" + intact + "§7, skrzynie: §f" + closed + "§7, rozbite: §f" + broken
                 + "§7, czekają na odnowienie: §f" + waiting + (dead > 0 ? "§7, nie da się postawić: §f" + dead : ""));
         lines.add("§7Stoi teraz we wczytanych chunkach: §f" + shown + "§7. Odnowienie co §f"
-                + settings.respawnMillis() / 60_000L + " min§7, rozbita znika po §f" + settings.brokenMillis() / 60_000L
+                + settings.respawnMillis() / 60_000L + " min§7 (przy drogach §f" + settings.roadRespawnMillis() / 60_000L
+                + " min§7), rozbita znika po §f" + settings.brokenMillis() / 60_000L
                 + " min§7, pula przy drogach: §f" + settings.roadPool());
         if (crates.loot().tiers().enabled() && !byTier.isEmpty()) {
             StringBuilder tiers = new StringBuilder("§7Tiery miejsc: ");
@@ -448,9 +456,9 @@ public final class ContainerService implements Listener {
         snapshot(spot);
     }
 
-    private long respawnOf(CrateClass crate) {
-        long own = crate == null ? -1 : crate.container().respawnMillis();
-        return RespawnScaling.scale(own > 0 ? own : settings.respawnMillis());
+    private long respawnOf(ContainerSpot spot) {
+        long own = spot.crate == null ? -1 : spot.crate.container().respawnMillis();
+        return RespawnScaling.scale(baseRespawn(own, spot.roadside, settings));
     }
 
     private void fill(ContainerSpot spot) {
@@ -480,7 +488,8 @@ public final class ContainerService implements Listener {
         if (crate == null) {
             spot.state = ContainerSpot.State.WAITING;
             spot.crate = null;
-            spot.respawnAt = usesStructureRotation(spot) ? Long.MAX_VALUE : now + RespawnScaling.scale(settings.respawnMillis());
+            spot.respawnAt = usesStructureRotation(spot) ? Long.MAX_VALUE
+                    : now + RespawnScaling.scale(baseRespawn(-1, spot.roadside, settings));
             snapshot(spot); // wypadło „brak”: spróbujemy przy następnym odnowieniu
             return;
         }
@@ -549,7 +558,7 @@ public final class ContainerService implements Listener {
                 case WAITING -> {
                     boolean sharedRotation = usesStructureRotation(spot);
                     if (!sharedRotation && spot.respawnAt == Long.MAX_VALUE) {
-                        spot.respawnAt = now + RespawnScaling.scale(settings.respawnMillis());
+                        spot.respawnAt = now + RespawnScaling.scale(baseRespawn(-1, spot.roadside, settings));
                     }
                     if (now >= spot.respawnAt && (!sharedRotation || spot.respawnAt == 0)) {
                         respawn(spot, now, spot.respawnAt == 0, spot.respawnAt != 0);
@@ -563,7 +572,7 @@ public final class ContainerService implements Listener {
                 case CLOSED -> {
                     boolean shared = usesStructureRotation(spot);
                     if ((!shared || ownTimer(spot)) && spot.emptiedAt > 0
-                            && now - spot.emptiedAt >= respawnOf(spot.crate) && !playerNearby(spot)) {
+                            && now - spot.emptiedAt >= respawnOf(spot) && !playerNearby(spot)) {
                         CrateClass crate = spot.crate;
                         despawnEntities(spot);
                         spot.state = ContainerSpot.State.WAITING;
@@ -676,7 +685,7 @@ public final class ContainerService implements Listener {
     private void vanish(ContainerSpot spot) {
         closeViewers(spot);
         despawnEntities(spot);
-        spot.respawnAt = usesStructureRotation(spot) ? Long.MAX_VALUE : spot.brokenAt + respawnOf(spot.crate);
+        spot.respawnAt = usesStructureRotation(spot) ? Long.MAX_VALUE : spot.brokenAt + respawnOf(spot);
         spot.state = ContainerSpot.State.WAITING;
         spot.inventory = null;
         spot.crate = null;
