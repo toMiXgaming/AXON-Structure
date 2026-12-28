@@ -213,6 +213,20 @@ public final class CrateService {
         }
     }
 
+    /** Czy w tym bloku albo tuż pod nim struktura ma punkt skrzyni, NPC, ramki czy żyły (NPC ma dwie kratki). */
+    public boolean hasSpot(org.bukkit.block.Block block) {
+        for (StructureInstance owner : store.inWorld(block.getWorld().getName())) {
+            Blueprint bp = library.get(owner.structureId());
+            if (bp == null || !pl.axon.structure.core.Box.of(bp, owner.placement()).contains(block.getX(), block.getZ())) continue;
+            for (Blueprint.SpawnPoint point : bp.spawnPoints()) {
+                int[] at = owner.placement().toWorld(point.pos().x(), point.pos().y(), point.pos().z());
+                if (at[0] == block.getX() && at[2] == block.getZ()
+                        && (at[1] == block.getY() || at[1] + 1 == block.getY())) return true;
+            }
+        }
+        return false;
+    }
+
     /** Czy znacznik puli może dać otwierany pojemnik. */
     public boolean hasOpenableCrates(String poolId) {
         if (isMarker(poolId)) return false;

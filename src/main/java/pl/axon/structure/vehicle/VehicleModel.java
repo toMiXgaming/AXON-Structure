@@ -9,7 +9,8 @@ import java.util.Locale;
  * <p>Modele powstają w {@code Axonguns-resourcespack/zrodla/axoncore/vehicles.py}. Model musi się
  * zmieścić w zakresie -16..32 jednostek, więc pojazd jest tam zmniejszony, a plugin rysuje go jako
  * {@code ItemDisplay} ze skalą {@code scale} = {@code 1.6 / f} (te same liczby wypisuje
- * {@code gen_axoncore.py}). Dopiero z tą skalą wrak ma prawdziwe wymiary: 1 kratka = 1 m.
+ * {@code gen_axoncore.py}). Z tą skalą wrak ma prawdziwe wymiary (1 kratka = 1 m), a katalog powiększa je
+ * jeszcze o {@link #enlargement}.
  *
  * <p>Spód kół leży na {@code y = 0} modelu, a wyświetlacz stoi w środku modelu (8 8 8), więc środek
  * wyświetlacza jest {@code scale / 2} kratki nad powierzchnią gruntu (nie nad blokiem gruntu).
@@ -28,19 +29,39 @@ public record VehicleModel(String id, String displayName, double length, double 
      * Wysokość: najwyższy punkt modelu × skala / 16. Skala: {@code 1.6 / f} z {@code vehicles.py}.
      */
     public static final List<VehicleModel> ALL = List.of(
-            new VehicleModel("wrak_fiat_126p", "&7Wrak Fiata 126p", 3.1, 1.4, 1.30, 1.078, "wrak_auto"),
-            new VehicleModel("wrak_polonez", "&7Wrak Poloneza", 4.3, 1.7, 1.46, 1.496, "wrak_auto"),
-            new VehicleModel("wrak_zuk", "&7Wrak Żuka", 4.5, 1.9, 1.95, 1.565, "wrak_auto"),
-            new VehicleModel("wrak_nysa", "&7Wrak Nysy", 4.6, 1.9, 1.96, 1.6, "wrak_auto"),
-            new VehicleModel("wrak_star_266", "&7Wrak Stara 266", 7.0, 2.5, 2.69, 2.435, "wrak_wojskowy"),
-            new VehicleModel("wrak_autosan", "&7Wrak Autosana", 10.0, 2.5, 2.87, 3.478, "wrak_auto"),
-            new VehicleModel("wrak_ursus", "&7Wrak Ursusa", 3.6, 1.8, 1.90, 1.252, "wrak_auto"),
-            new VehicleModel("wrak_wsk", "&7Wrak WSK", 2.0, 0.7, 1.07, 1.0, "wrak_auto"),
-            new VehicleModel("wrak_czolg", "&7Wrak czołgu", 9.0, 3.3, 2.60, 3.13, "wrak_wojskowy"),
-            new VehicleModel("wrak_karetka", "&7Wrak karetki", 4.6, 1.9, 2.05, 1.6, "wrak_auto"),
-            new VehicleModel("wrak_wagon_towarowy", "&7Wagon towarowy", 10.0, 2.9, 3.76, 3.478, "wrak_auto"),
-            new VehicleModel("wrak_wagon_osobowy", "&7Wagon osobowy", 14.0, 2.9, 3.98, 4.87, "wrak_auto")
+            enlarged("wrak_fiat_126p", "&7Wrak Fiata 126p", 3.1, 1.4, 1.30, 1.078, "wrak_auto"),
+            enlarged("wrak_polonez", "&7Wrak Poloneza", 4.3, 1.7, 1.46, 1.496, "wrak_auto"),
+            enlarged("wrak_zuk", "&7Wrak Żuka", 4.5, 1.9, 1.95, 1.565, "wrak_auto"),
+            enlarged("wrak_nysa", "&7Wrak Nysy", 4.6, 1.9, 1.96, 1.6, "wrak_auto"),
+            enlarged("wrak_star_266", "&7Wrak Stara 266", 7.0, 2.5, 2.69, 2.435, "wrak_wojskowy"),
+            enlarged("wrak_autosan", "&7Wrak Autosana", 10.0, 2.5, 2.87, 3.478, "wrak_auto"),
+            enlarged("wrak_ursus", "&7Wrak Ursusa", 3.6, 1.8, 1.90, 1.252, "wrak_auto"),
+            enlarged("wrak_wsk", "&7Wrak WSK", 2.0, 0.7, 1.07, 1.0, "wrak_auto"),
+            enlarged("wrak_czolg", "&7Wrak czołgu", 9.0, 3.3, 2.60, 3.13, "wrak_wojskowy"),
+            enlarged("wrak_karetka", "&7Wrak karetki", 4.6, 1.9, 2.05, 1.6, "wrak_auto"),
+            enlarged("wrak_wagon_towarowy", "&7Wagon towarowy", 10.0, 2.9, 3.76, 3.478, "wrak_auto"),
+            enlarged("wrak_wagon_osobowy", "&7Wagon osobowy", 14.0, 2.9, 3.98, 4.87, "wrak_auto")
     );
+
+    /**
+     * Ile razy wrak jest większy od prawdziwego pojazdu. W skali 1:1 osobówki i dostawczaki były niższe od
+     * gracza (1,8 kratki); wagony są już wielkie i zostają bez zmian.
+     */
+    public static double enlargement(String id) {
+        return switch (id) {
+            case "wrak_fiat_126p", "wrak_polonez", "wrak_zuk", "wrak_nysa", "wrak_karetka", "wrak_ursus" -> 1.4;
+            case "wrak_star_266", "wrak_autosan", "wrak_czolg", "wrak_wsk" -> 1.2;
+            default -> 1.0;
+        };
+    }
+
+    /** Wpis katalogu z prawdziwych wymiarów: skala modelu i wymiary barier rosną razem. */
+    private static VehicleModel enlarged(String id, String displayName, double length, double width, double height,
+                                         double scale, String lootTable) {
+        double k = enlargement(id);
+        return new VehicleModel(id, displayName, length * k, width * k, height * k,
+                Math.round(scale * k * 1000.0) / 1000.0, lootTable);
+    }
 
     public VehicleModel {
         if (id == null || id.isBlank()) {
