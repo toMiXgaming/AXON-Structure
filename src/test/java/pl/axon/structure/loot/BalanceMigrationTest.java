@@ -298,4 +298,48 @@ class BalanceMigrationTest {
         assertEquals(50, c.getInt("tiery.poziomy.3.ulepszenia.rzadka-skrzynia.skrzynia-wojskowa"));
         assertEquals(20, c.getInt("tiery.poziomy.3.ulepszenia.skrzynia-broni.skrzynia-wojskowa"));
     }
+
+    @Test
+    void wersja8DajeKryjowceTierIISlabszeSkrzynie() throws InvalidConfigurationException {
+        YamlConfiguration c = new YamlConfiguration();
+        c.loadFromString("""
+                balans-wersja: 7
+                tiery:
+                  poziomy:
+                    '1': {hqm-na-rzut: {'1': 40}}
+                    '2': {hqm-na-rzut: {'2': 40, '1': 60}}
+                  struktury: {czarny-rynek: 2, kombinat: 2}
+                pule:
+                  czarny-rynek: {lepsza-skrzynia: 40, skrzynia-broni: 25, mala-skrzynka: 20, brak: 15}
+                """);
+        assertTrue(BalanceMigration.apply(c));
+        assertEquals(25, c.getInt("tiery.poziomy.1.hqm-na-rzut.1"));
+        assertEquals(60, c.getInt("tiery.poziomy.2.hqm-na-rzut.1"));
+        assertEquals(1, c.getInt("tiery.struktury.czarny-rynek"));
+        assertEquals(2, c.getInt("tiery.struktury.kombinat"));
+        assertEquals(55, c.getInt("pule.czarny-rynek.mala-skrzynka"));
+        assertEquals(20, c.getInt("pule.czarny-rynek.brazowa"));
+        assertEquals(10, c.getInt("pule.czarny-rynek.skrzynia-broni"));
+        assertEquals(15, c.getInt("pule.czarny-rynek.brak"));
+        assertFalse(c.isSet("pule.czarny-rynek.lepsza-skrzynia"));
+    }
+
+    @Test
+    void wersja8NieRuszaWlasnejPuliKryjowki() throws InvalidConfigurationException {
+        YamlConfiguration c = new YamlConfiguration();
+        c.loadFromString("""
+                balans-wersja: 7
+                tiery:
+                  poziomy:
+                    '1': {hqm-na-rzut: {'1': 30}}
+                  struktury: {czarny-rynek: 3}
+                pule:
+                  czarny-rynek: {lepsza-skrzynia: 50, brak: 50}
+                """);
+        assertTrue(BalanceMigration.apply(c));
+        assertEquals(30, c.getInt("tiery.poziomy.1.hqm-na-rzut.1"));
+        assertEquals(3, c.getInt("tiery.struktury.czarny-rynek"));
+        assertEquals(50, c.getInt("pule.czarny-rynek.lepsza-skrzynia"));
+        assertFalse(c.isSet("pule.czarny-rynek.mala-skrzynka"));
+    }
 }

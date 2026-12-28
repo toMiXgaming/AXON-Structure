@@ -203,7 +203,7 @@ class TierConfigTest {
         assertTrue(top.upgrades().get("rzadka-skrzynia").containsKey("skrzynia-wojskowa"));
         assertTrue(top.extras().stream().noneMatch(e -> "body_rifle".equals(e.axonId())), "tylko skrzynie wojskowe");
         assertTrue(top.extras().stream().noneMatch(e -> "hqm".equals(e.axonId())));
-        assertEquals(Map.of(1, 40.0), tiers.level(1).hqm());
+        assertEquals(Map.of(1, 25.0), tiers.level(1).hqm());
         assertEquals(Map.of(1, 60.0, 2, 40.0), tiers.level(2).hqm());
         assertEquals(Map.of(2, 20.0, 3, 60.0, 4, 20.0), top.hqm());
         assertFalse(tiers.roadside().hqmPerStructure(), "droga to nie struktura");
