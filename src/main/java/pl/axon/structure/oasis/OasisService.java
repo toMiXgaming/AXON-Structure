@@ -167,7 +167,7 @@ public final class OasisService implements Listener {
 
     /**
      * Lada pasera otwiera to samo okno handlu co klik w pasera (AxonNPC2 {@code openFence}). {@code false}, gdy
-     * AxonNPC2 nie ma albo jest za stary – wtedy zostaje dawne okno „towar spod lady”.
+     * AxonNPC2 nie ma albo jest za stary (lada daje wtedy sam komunikat).
      */
     private boolean openFenceWindow(Player player, Block counter) {
         var npc = plugin.getServer().getPluginManager().getPlugin("AxonNPC2");
@@ -582,7 +582,7 @@ public final class OasisService implements Listener {
         if (pointAt(block, BLACK_MARKET_COUNTER, 1.0) != null) {
             event.setCancelled(true);
             if (!openFenceWindow(player, block)) {
-                blackMarket.open(player);
+                player.sendMessage("§8Paser: §7Dziś nie handluję. (Sklep pasera wymaga AxonNPC2 0.1.25 lub nowszego.)");
             }
             return;
         }
