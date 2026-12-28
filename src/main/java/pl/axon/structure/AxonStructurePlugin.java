@@ -9,7 +9,6 @@ import org.bukkit.plugin.java.JavaPlugin;
 import pl.axon.structure.api.AxonStructureApi;
 import pl.axon.structure.command.EntityWipeListener;
 import pl.axon.structure.command.StrukturyCommand;
-import pl.axon.structure.gui.ShaderGui;
 import pl.axon.structure.loot.AirdropService;
 import pl.axon.structure.loot.ContainerService;
 import pl.axon.structure.loot.CrateService;
@@ -49,7 +48,6 @@ public final class AxonStructurePlugin extends JavaPlugin {
     private AirdropService airdrops;
     private LootStats lootStats;
     private OasisService oasis;
-    private ShaderGui gui;
     private PasteService paster;
     private PropService props;
     private AutoGenerator autoGenerator;
@@ -81,8 +79,6 @@ public final class AxonStructurePlugin extends JavaPlugin {
         // co 5 minut, tylko gdy coś się zmieniło
         getServer().getScheduler().runTaskTimer(this, lootStats::save, 20L * 300, 20L * 300);
         oasis = new OasisService(this, library, store);
-        gui = new ShaderGui(this);
-        oasis.gui(gui);
         protection = new ProtectionService(this, library, store);
         veins = new OreVeinService(this, library, store);
         crates.onRotation(veins::regrowOnRotation);
@@ -149,7 +145,6 @@ public final class AxonStructurePlugin extends JavaPlugin {
         // (load: STARTUP) tamte pluginy jeszcze nie działały, więc sklepy trzeba wczytać ponownie.
         oasis.configureStations(getConfig().getConfigurationSection("stanowiska"));
         oasis.reloadShop(getConfig().getConfigurationSection("oaza"));
-        gui.start();
         veins.start();
         animals.start();
         ambient.start();
@@ -165,8 +160,6 @@ public final class AxonStructurePlugin extends JavaPlugin {
         safely("zwierzęta", animals == null ? null : animals::stop);
         safely("kopalnia", veins == null ? null : veins::stop);
         safely("oaza", oasis == null ? null : oasis::stop);
-        // po oazie: wymiany już oddały towar, zostaje zsadzić graczy sprzed ekranów
-        safely("gui", gui == null ? null : gui::stop);
         safely("zrzuty", airdrops == null ? null : airdrops::stop);
         safely("skrzynie", crates == null ? null : crates::stop);
         safely("pojemniki", containers == null ? null : containers::stop);
@@ -380,7 +373,6 @@ public final class AxonStructurePlugin extends JavaPlugin {
         oasis.configure(config.getConfigurationSection("oaza"), zone(config.getString("zrzuty.strefa-czasowa", "Europe/Warsaw")));
         oasis.configureBlackMarket(config.getConfigurationSection("czarny-rynek"));
         oasis.configureStations(config.getConfigurationSection("stanowiska"));
-        gui.configure(config.getConfigurationSection("gui"));
 
         animals.configure(new AnimalService.Settings(
                 config.getBoolean("zwierzeta.wlaczone", true),
@@ -496,10 +488,6 @@ public final class AxonStructurePlugin extends JavaPlugin {
             getLogger().warning("Zła strefa czasowa '" + id + "', używam strefy serwera.");
             return java.time.ZoneId.systemDefault();
         }
-    }
-
-    public ShaderGui gui() {
-        return gui;
     }
 
     public OasisService oasis() {
