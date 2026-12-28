@@ -1,6 +1,5 @@
 package pl.axon.structure.oasis;
 
-import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
@@ -17,7 +16,8 @@ import java.util.logging.Logger;
  * Paser w kryjówkach czarnego rynku (struktura {@code czarny-rynek}): kilka drogich towarów losowanych z listy
  * {@code czarny-rynek.lista} co {@code odswiezanie-godzin}, opcjonalnie z limitem sztuk na okres (wspólnym dla
  * wszystkich kryjówek). Tylko kupno, za pieniądze z Vaulta. Losowanie jest zapisane w oaza.yml, więc restart
- * serwera go nie zmienia. Ekran GUI ({@link BlackMarketScreen}) kupuje tym samym {@link #buy}.
+ * serwera go nie zmienia. Własnego okna nie ma: towar pokazuje i sprzedaje okno handlu pasera z AxonNPC2
+ * ({@link #rows}, {@link #buyCurrent}), także po kliknięciu lady.
  */
 final class BlackMarketService {
 
@@ -28,7 +28,6 @@ final class BlackMarketService {
     private final Random random = new Random();
     private final List<Offer> pool = new ArrayList<>();
     private boolean enabled = true;
-    private String title = "&8Paser";
     private int shown = 4;
     private long periodMillis = 3 * 3_600_000L;
 
@@ -42,7 +41,6 @@ final class BlackMarketService {
             return;
         }
         enabled = section.getBoolean("wlaczony", true);
-        title = section.getString("nazwa", "&8Paser");
         shown = Math.max(1, Math.min(9, section.getInt("ile", 4)));
         periodMillis = Math.max(1, section.getLong("odswiezanie-godzin", 3)) * 3_600_000L;
         for (Map<?, ?> map : section.getMapList("lista")) {
@@ -61,10 +59,6 @@ final class BlackMarketService {
 
     int size() {
         return pool.size();
-    }
-
-    String title() {
-        return title;
     }
 
     Offer offer(int index) {
@@ -103,75 +97,53 @@ final class BlackMarketService {
         return oasis.data().getInt("czarny-rynek.sprzedane." + index, 0);
     }
 
-    void open(Player player) {
-        if (!enabled || pool.isEmpty()) {
-            player.sendMessage("§8Paser: §7Nic dziś nie mam. Przyjdź później.");
-            return;
+    /**
+     * Towar spod lady do okna handlu pasera z AxonNPC2. Każdy wiersz: {indeks oferty (Integer), przedmiot
+     * (ItemStack, w ilości paczki), cena (String, sformatowana), zostało sztuk (Integer, -1 = bez limitu), ms do
+     * nowego towaru (Long)}. Pusta lista, gdy paser spod lady jest wyłączony albo nie ma Vaulta.
+     */
+    List<Object[]> rows() {
+        List<Object[]> out = new ArrayList<>();
+        if (!enabled || pool.isEmpty() || !oasis.vault().available()) {
+            return out;
         }
-        if (!oasis.vault().available()) {
-            player.sendMessage("§cPaser nie handluje: na serwerze nie ma Vaulta z pluginem ekonomii.");
-            return;
-        }
-        List<Integer> offers = current();
-        if (oasis.openScreen(player, new BlackMarketScreen(oasis, this, player, offers))) {
-            player.playSound(player.getLocation(), Sound.BLOCK_BARREL_OPEN, 0.6f, 0.8f);
-            return;
-        }
-        openChest(player, offers);
-    }
-
-    /** Towar pasera jako okno skrzyni (tryb awaryjny GUI). */
-    void openChest(Player player, List<Integer> offers) {
-        Menu menu = new Menu(1, title);
-        draw(menu, offers);
-        menu.onClick(event -> {
-            event.setCancelled(true);
-            int slot = event.getRawSlot();
-            if (slot < 0 || slot >= offers.size()) {
-                return;
-            }
-            buy(player, offers.get(slot));
-            draw(menu, offers);
-        });
-        player.openInventory(menu.getInventory());
-        player.playSound(player.getLocation(), Sound.BLOCK_BARREL_OPEN, 0.6f, 0.8f);
-    }
-
-    private void draw(Menu menu, List<Integer> offers) {
-        long left = periodMillis - System.currentTimeMillis() % periodMillis;
-        String refresh = "&7Nowy towar za &f" + (left / 3_600_000L) + " h " + (left / 60_000L % 60) + " min";
-        menu.getInventory().clear();
-        for (int i = 0; i < offers.size(); i++) {
-            Offer offer = pool.get(offers.get(i));
+        for (int index : current()) {
+            Offer offer = pool.get(index);
             ItemStack item = Items.create(offer.spec(), offer.amount());
-            String stock = offer.stock() <= 0 ? "&7Na stanie: &fbez limitu"
-                    : "&7Na stanie: &f" + Math.max(0, offer.stock() - sold(offers.get(i))) + " szt.";
-            menu.getInventory().setItem(i, item == null
-                    ? Menu.icon(Material.BARRIER, "&cTowar nie dojechał", "&7(" + offer.spec() + ")")
-                    : Menu.withLore(item, "", "&eCena: &f" + oasis.vault().format(offer.price()), stock,
-                    "&aKliknij, żeby kupić.", refresh));
+            if (item == null) {
+                continue;
+            }
+            int left = offer.stock() <= 0 ? -1 : Math.max(0, offer.stock() - sold(index));
+            out.add(new Object[]{index, item, oasis.vault().format(offer.price()), left, untilRefresh()});
         }
-        for (int i = offers.size(); i < 9; i++) {
-            menu.getInventory().setItem(i, Menu.filler());
-        }
+        return out;
     }
 
-    void buy(Player player, int index) {
+    /** Kupno spod lady z okna AxonNPC2: tylko oferta z bieżącego okresu. */
+    boolean buyCurrent(Player player, int index) {
+        if (!enabled || !oasis.vault().available() || !current().contains(index)) {
+            player.sendMessage("§8Paser: §7Tego już nie mam. Wróć, jak przyjdzie nowy towar.");
+            return false;
+        }
+        return buy(player, index);
+    }
+
+    boolean buy(Player player, int index) {
         Offer offer = pool.get(index);
         if (offer.stock() > 0 && sold(index) >= offer.stock()) {
             player.sendMessage("§8Paser: §7Tego już nie mam. Wróć, jak przyjdzie nowy towar.");
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 0.7f, 0.8f);
-            return;
+            return false;
         }
         ItemStack item = Items.create(offer.spec(), offer.amount());
         if (item == null) {
             player.sendMessage("§cTego towaru nie da się dziś kupić.");
-            return;
+            return false;
         }
         if (!oasis.vault().withdraw(player, offer.price())) {
             player.sendMessage("§8Paser: §7Za mało kasy. To kosztuje §f" + oasis.vault().format(offer.price()) + "§7.");
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 0.7f, 0.8f);
-            return;
+            return false;
         }
         Items.give(player, Items.stacks(item, offer.amount()));
         if (offer.stock() > 0) {
@@ -180,5 +152,6 @@ final class BlackMarketService {
         oasis.markDirty();
         player.sendMessage("§8Paser: §7Interes ubity. §f" + Items.name(item) + " §7jest twój.");
         player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_TRADE, 0.7f, 0.8f);
+        return true;
     }
 }

@@ -287,12 +287,12 @@ oaza:
 
 czarny-rynek:
   # Kryjówki czarnego rynku (struktura "czarny-rynek") stawiają się same jak inne struktury i PvP w nich działa.
-  # W piwnicy stoi paser (zestaw paser): klik w niego albo w beczkę-ladę przed nim otwiera towar.
+  # W piwnicy stoi paser z AxonNPC2: klik w niego albo w beczkę-ladę przed nim otwiera jego okno handlu,
+  # a towar z tej listy jest w nim na karcie "Spod lady".
   # Co odswiezanie-godzin paser losuje "ile" ofert z listy; ten sam towar jest we wszystkich kryjówkach.
   # przedmiot: nazwa z Minecrafta albo ag:<id broni AxonGuns>; ilosc: ile w paczce; cena: z Vaulta;
   # sztuk: ile paczek można kupić w jednym okresie na cały serwer (0 albo brak = bez limitu).
   wlaczony: true
-  nazwa: "&8Paser &7– towar spod lady"
   ile: 4
   odswiezanie-godzin: 3
   lista:
