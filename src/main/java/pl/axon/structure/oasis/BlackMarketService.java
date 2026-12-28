@@ -156,22 +156,53 @@ final class BlackMarketService {
         }
     }
 
-    void buy(Player player, int index) {
+    /**
+     * Towar spod lady do okna handlu pasera z AxonNPC2. Każdy wiersz: {indeks oferty (Integer), przedmiot
+     * (ItemStack, w ilości paczki), cena (String, sformatowana), zostało sztuk (Integer, -1 = bez limitu), ms do
+     * nowego towaru (Long)}. Pusta lista, gdy paser spod lady jest wyłączony albo nie ma Vaulta.
+     */
+    List<Object[]> rows() {
+        List<Object[]> out = new ArrayList<>();
+        if (!enabled || pool.isEmpty() || !oasis.vault().available()) {
+            return out;
+        }
+        for (int index : current()) {
+            Offer offer = pool.get(index);
+            ItemStack item = Items.create(offer.spec(), offer.amount());
+            if (item == null) {
+                continue;
+            }
+            int left = offer.stock() <= 0 ? -1 : Math.max(0, offer.stock() - sold(index));
+            out.add(new Object[]{index, item, oasis.vault().format(offer.price()), left, untilRefresh()});
+        }
+        return out;
+    }
+
+    /** Kupno spod lady z okna AxonNPC2: tylko oferta z bieżącego okresu. */
+    boolean buyCurrent(Player player, int index) {
+        if (!enabled || !oasis.vault().available() || !current().contains(index)) {
+            player.sendMessage("§8Paser: §7Tego już nie mam. Wróć, jak przyjdzie nowy towar.");
+            return false;
+        }
+        return buy(player, index);
+    }
+
+    boolean buy(Player player, int index) {
         Offer offer = pool.get(index);
         if (offer.stock() > 0 && sold(index) >= offer.stock()) {
             player.sendMessage("§8Paser: §7Tego już nie mam. Wróć, jak przyjdzie nowy towar.");
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 0.7f, 0.8f);
-            return;
+            return false;
         }
         ItemStack item = Items.create(offer.spec(), offer.amount());
         if (item == null) {
             player.sendMessage("§cTego towaru nie da się dziś kupić.");
-            return;
+            return false;
         }
         if (!oasis.vault().withdraw(player, offer.price())) {
             player.sendMessage("§8Paser: §7Za mało kasy. To kosztuje §f" + oasis.vault().format(offer.price()) + "§7.");
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 0.7f, 0.8f);
-            return;
+            return false;
         }
         Items.give(player, Items.stacks(item, offer.amount()));
         if (offer.stock() > 0) {
@@ -180,5 +211,6 @@ final class BlackMarketService {
         oasis.markDirty();
         player.sendMessage("§8Paser: §7Interes ubity. §f" + Items.name(item) + " §7jest twój.");
         player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_TRADE, 0.7f, 0.8f);
+        return true;
     }
 }
