@@ -172,7 +172,8 @@ public final class AxonItemsBridge {
             return Boolean.TRUE.equals(result);
         } catch (ReflectiveOperationException | RuntimeException e) {
             api = null;
-            log("Błąd przy stawianiu stanowiska " + type + " w AxonItems: " + e);
+            // sam InvocationTargetException nic nie mówi, przyczyna siedzi w środku
+            log("Błąd przy stawianiu stanowiska " + type + " w AxonItems: " + (e.getCause() != null ? e.getCause() : e));
             return false;
         }
     }
