@@ -17,8 +17,8 @@ commands:
     aliases: [axs]
     permission: axonstructure.use
   oaza:
-    description: Co jest w oazie, ranking strzelnicy i wybór okien (ekran albo skrzynia).
-    usage: /oaza [ranking|gui]
+    description: Co jest w oazie i ranking strzelnicy.
+    usage: /oaza [ranking]
     permission: axonstructure.oaza
 permissions:
   axonstructure.meble:

@@ -3,7 +3,6 @@ package pl.axon.structure.oasis;
 import org.bukkit.Sound;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
-import org.bukkit.event.inventory.ClickType;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
@@ -13,8 +12,8 @@ import java.util.Map;
 import java.util.logging.Logger;
 
 /**
- * Sklep: towary z configu ({@code oaza.sklep.oferty} albo {@code stanowiska.sklepy.<nazwa>.oferty}) za pieniądze z Vaulta. Lewy klik kupuje,
- * prawy sprzedaje (skup), shift mnoży razy 4. Ekran GUI ({@link ShopScreen}) woła te same {@link #buy} i {@link #sell}.
+ * Sklep: towary z configu ({@code oaza.sklep.oferty} albo {@code stanowiska.sklepy.<nazwa>.oferty}) za pieniądze
+ * z Vaulta. Okno ({@link ShopPanel}) woła {@link #buy} i {@link #sell}.
  */
 final class ShopService {
 
@@ -132,50 +131,7 @@ final class ShopService {
             player.sendMessage("§cHandlarz nie ma dziś nic na sprzedaż.");
             return;
         }
-        if (oasis.openScreen(player, new ShopScreen(oasis, this, player, offers))) {
-            return;
-        }
-        openChest(player, offers);
-    }
-
-    /** Sklep jako okno skrzyni (tryb awaryjny GUI). */
-    void openChest(Player player, List<Offer> offers) {
-        int rows = Math.min(6, (offers.size() + 8) / 9 + 1);
-        Menu menu = new Menu(rows, title);
-        draw(menu, player, offers);
-        menu.onClick(event -> {
-            event.setCancelled(true);
-            int slot = event.getRawSlot();
-            if (slot < 0 || slot >= offers.size()) {
-                return;
-            }
-            Offer offer = offers.get(slot);
-            int times = event.isShiftClick() ? 4 : 1;
-            if (event.getClick() == ClickType.LEFT || event.getClick() == ClickType.SHIFT_LEFT) {
-                buy(player, offer, times);
-            } else if (event.getClick() == ClickType.RIGHT || event.getClick() == ClickType.SHIFT_RIGHT) {
-                sell(player, offer, times);
-            }
-            draw(menu, player, offers);
-        });
-        player.openInventory(menu.getInventory());
-    }
-
-    private void draw(Menu menu, Player player, List<Offer> offers) {
-        String balance = oasis.vault().format(oasis.vault().balance(player));
-        for (int i = 0; i < offers.size(); i++) {
-            Offer o = offers.get(i);
-            List<String> lore = new ArrayList<>();
-            lore.add("");
-            if (o.amount() > o.item().getAmount()) {
-                lore.add("&7Ilość: &f" + o.amount() + " szt.");
-            }
-            lore.add(o.buy() > 0 ? "&aLPM: kup za &f" + oasis.vault().format(o.buy()) : "&8Nie na sprzedaż");
-            lore.add(o.sell() > 0 ? "&ePPM: sprzedaj za &f" + oasis.vault().format(o.sell()) : "&8Handlarz tego nie skupuje");
-            lore.add("&7Shift: razy 4");
-            lore.add("&7Twoje saldo: &f" + balance);
-            menu.getInventory().setItem(i, Menu.withLore(o.item(), lore.toArray(new String[0])));
-        }
+        ShopPanel.open(oasis, this, player, offers);
     }
 
     void buy(Player player, Offer offer, int times) {

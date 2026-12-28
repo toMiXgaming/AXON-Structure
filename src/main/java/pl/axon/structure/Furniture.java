@@ -6,7 +6,6 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.entity.*;
 import org.bukkit.event.*;
 import org.bukkit.event.block.Action;
-import org.bukkit.event.inventory.*;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.*;
 import org.bukkit.persistence.PersistentDataType;
@@ -29,7 +28,7 @@ final class Furniture implements Listener {
             }
         }
         plugin.getCommand("meble").setExecutor((sender,cmd,label,args)->{
-            if(sender instanceof Player p && allowed(p)) open(p,0);
+            if(sender instanceof Player p && allowed(p)) open(p);
             else sender.sendMessage("Tylko dla administratora OP w grze.");
             return true;
         });
@@ -39,15 +38,6 @@ final class Furniture implements Listener {
         return new Vector(Double.parseDouble(a[i]),Double.parseDouble(a[i+1]),Double.parseDouble(a[i+2]));
     }
     private boolean allowed(Player p){return p.isOp() && p.hasPermission("axonstructure.meble");}
-    private static class Menu implements InventoryHolder {
-        final int page;
-        final Inventory inv;
-        Menu(int page,int total){
-            this.page=page;
-            inv=Bukkit.createInventory(this,54,"§2Meble AxonCore §8• "+(page+1)+"/"+total);
-        }
-        public Inventory getInventory(){return inv;}
-    }
     private ItemStack button(Material material,String label){
         ItemStack item=new ItemStack(material);
         var meta=item.getItemMeta();meta.setDisplayName("§a"+label);item.setItemMeta(meta);
@@ -63,34 +53,22 @@ final class Furniture implements Listener {
         item.setItemMeta(meta);
         return item;
     }
-    private void open(Player p,int page){
-        int pages=(entries.size()+44)/45;
-        if(!allowed(p)||page<0||page>=pages)return;
-        Menu menu=new Menu(page,pages);
-        var list=new ArrayList<>(entries.values());
-        for(int i=page*45;i<Math.min(list.size(),page*45+45);i++)menu.inv.setItem(i%45,item(list.get(i)));
-        if(page>0)menu.inv.setItem(45,button(Material.ARROW,"Poprzednia"));
-        if(page+1<pages)menu.inv.setItem(53,button(Material.ARROW,"Następna"));
-        menu.inv.setItem(49,button(Material.BARRIER,"Zamknij"));
-        p.openInventory(menu.inv);
+    /** Katalog mebli w oknie w stylu /ustawienia: kafel na mebel, klik daje przedmiot. */
+    private void open(Player p){
+        if(!allowed(p))return;
+        pl.axon.structure.oasis.OasisPanel.open(plugin,p,this::build,null,null);
     }
-    @EventHandler public void drag(InventoryDragEvent e){
-        if(e.getView().getTopInventory().getHolder() instanceof Menu)e.setCancelled(true);
-    }
-    @EventHandler public void click(InventoryClickEvent e){
-        if(!(e.getView().getTopInventory().getHolder() instanceof Menu m))return;
-        e.setCancelled(true);
-        Player p=(Player)e.getWhoClicked();
-        int slot=e.getRawSlot();
-        if(!allowed(p)||slot<0||slot>=54||e.getCurrentItem()==null||
-            (e.getClick()!=ClickType.LEFT&&e.getClick()!=ClickType.RIGHT))return;
-        if(slot<45){
-            if(!p.getInventory().addItem(e.getCurrentItem().clone()).isEmpty())p.sendMessage("§cBrak miejsca w ekwipunku.");
-        }else Bukkit.getScheduler().runTask(plugin,()->{
-            if(!p.isOnline()||p.getOpenInventory().getTopInventory().getHolder()!=m)return;
-            if(slot==49)p.closeInventory();
-            else open(p,m.page+(slot==45?-1:1));
-        });
+    private Map<String,Object> build(Player p){
+        if(!p.isOnline()||!allowed(p))return null;
+        List<Map<String,Object>> tiles=new ArrayList<>();
+        for(Entry e:entries.values()){
+            String surface=switch(e.mount){case "C"->"sufit";case "W"->"ściana";default->"podłoga lub blat";};
+            tiles.add(pl.axon.structure.oasis.OasisPanel.tile(item(e),e.name,surface,"LPM weź",null,
+                who->{if(allowed(p)&&!p.getInventory().addItem(item(e)).isEmpty())p.sendMessage("§cBrak miejsca w ekwipunku.");},null));
+        }
+        Map<String,Object> spec=pl.axon.structure.oasis.OasisPanel.spec("Meble AxonCore","PPM stawia mebel, Shift + PPM usuwa wskazany");
+        spec.put("blocks",List.of(pl.axon.structure.oasis.OasisPanel.tiles(tiles,4)));
+        return spec;
     }
     private Vector world(Vector local,Location loc){
         return local.clone().rotateAroundY(-Math.toRadians(loc.getYaw())).add(loc.toVector());

@@ -1,6 +1,5 @@
 package pl.axon.structure.oasis;
 
-import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
@@ -17,8 +16,8 @@ import java.util.logging.Logger;
  * Tablica zleceń w oazie: kilka zleceń „przynieś N sztuk X” losowanych z configu co {@code odswiezanie-godzin}.
  * Każdy gracz może wykonać każde zlecenie raz w danym okresie i dostaje nagrodę z Vaulta, przedmiot
  * ({@code nagroda-przedmiot}, np. HQM) albo jedno i drugie. Zlecenie z {@code od-dnia} pojawia się na tablicy dopiero
- * od tego dnia wipe'u (zegar z AxonItems). Ekran GUI
- * ({@link JobScreen}) oddaje towar tym samym {@link #complete}.
+ * od tego dnia wipe'u (zegar z AxonItems). Okno
+ * ({@link JobPanel}) oddaje towar przez {@link #complete}.
  */
 final class JobBoard {
 
@@ -167,43 +166,7 @@ final class JobBoard {
             return;
         }
         List<Integer> jobs = current();
-        if (oasis.openScreen(player, new JobScreen(oasis, this, player, jobs))) {
-            return;
-        }
-        openChest(player, jobs);
-    }
-
-    /** Tablica jako okno skrzyni (tryb awaryjny GUI). */
-    void openChest(Player player, List<Integer> jobs) {
-        Menu menu = new Menu((jobs.size() + 8) / 9, "&8Tablica zleceń");
-        draw(menu, player, jobs);
-        menu.onClick(event -> {
-            event.setCancelled(true);
-            int slot = event.getRawSlot();
-            if (slot < 0 || slot >= jobs.size()) {
-                return;
-            }
-            complete(player, jobs.get(slot));
-            draw(menu, player, jobs);
-        });
-        player.openInventory(menu.getInventory());
-    }
-
-    private void draw(Menu menu, Player player, List<Integer> jobs) {
-        List<Integer> done = oasis.data().getIntegerList(doneKey(player));
-        long left = periodMillis - System.currentTimeMillis() % periodMillis;
-        String refresh = "&7Nowe zlecenia za &f" + (left / 3_600_000L) + " h " + (left / 60_000L % 60) + " min";
-        for (int i = 0; i < jobs.size(); i++) {
-            Job job = job(jobs.get(i));
-            boolean finished = done.contains(jobs.get(i));
-            ItemStack icon = finished
-                    ? Menu.icon(Material.LIME_STAINED_GLASS_PANE, "&aWykonane", "&7" + job.amount() + "× "
-                    + Items.name(job.item()), refresh)
-                    : Menu.withLore(job.item(), "", "&ePrzynieś: &f" + job.amount() + " szt.",
-                    "&eNagroda: &f" + rewardText(job),
-                    "&7Masz: &f" + Items.count(player, job.item()), "&aKliknij, żeby oddać.", refresh);
-            menu.getInventory().setItem(i, icon);
-        }
+        JobPanel.open(oasis, this, player, jobs);
     }
 
     void complete(Player player, int index) {
