@@ -40,11 +40,15 @@ import org.bukkit.configuration.ConfigurationSection;
  * zlecenie HQM za 48 zębatek albo 6 diamentów, ceny pasera dopasowane do handlarzy, kopalnia odnawia rudę co
  * 50 minut i nie daje szmaragdów, częstsze skrzynie
  * wojskowe w tierze III, a korpus karabinu tylko z nich.</p>
+ *
+ * <p>Wersja 8: HQM na Rzut w tierze I 25% zamiast 40% na 1 sztukę. Kryjówka czarnego rynku na tierze I
+ * i ze słabszymi skrzyniami (mało części broni): mała skrzynka 55, skrzynia drewniana 20, skrzynia broni 10,
+ * brak 15. Ręcznie zmienione wartości zostają.</p>
  */
 public final class BalanceMigration {
 
     public static final String KEY = "balans-wersja";
-    public static final int CURRENT = 7;
+    public static final int CURRENT = 8;
 
     /** Wersja 2 (wipe na 30 dni): szansa wpisu bez progu dnia, zależnie od dawnego progu. */
     static int scaledChance(int chance, int day) {
@@ -91,6 +95,7 @@ public final class BalanceMigration {
         if (have < 5) v5(config);
         if (have < 6) v6(config);
         if (have < 7) v7(config);
+        if (have < 8) v8(config);
         config.set(KEY, CURRENT);
         return true;
     }
@@ -284,6 +289,30 @@ public final class BalanceMigration {
         replaceIron(config, "oaza.zlecenia.lista", "16", 80);
         replaceIron(config, "klasy.zrzut.loot", "6-16", "30-60");
         replaceIron(config, "pojemniki.klasy.zrzut.loot", "6-16", "30-60");
+    }
+
+    /** Pula kryjówki czarnego rynku przed wersją 8. */
+    static final Map<String, Integer> MARKET_POOL_V7 = Map.of(
+            "lepsza-skrzynia", 40, "skrzynia-broni", 25, "mala-skrzynka", 20, "brak", 15);
+
+    private static void v8(ConfigurationSection config) {
+        String tierOne = "tiery.poziomy.1.hqm-na-rzut";
+        ConfigurationSection hqm = config.getConfigurationSection(tierOne);
+        if (hqm != null && hqm.getKeys(false).equals(Set.of("1")) && hqm.getDouble("1") == 40) {
+            config.set(tierOne + ".1", 25);
+        }
+        if (config.getInt("tiery.struktury.czarny-rynek", 0) == 2) config.set("tiery.struktury.czarny-rynek", 1);
+        String pool = "pule.czarny-rynek";
+        ConfigurationSection section = config.getConfigurationSection(pool);
+        if (section == null) return;
+        Map<String, Integer> have = new java.util.HashMap<>();
+        for (String key : section.getKeys(false)) have.put(key, section.getInt(key));
+        if (!have.equals(MARKET_POOL_V7)) return;
+        config.set(pool, null);
+        config.set(pool + ".mala-skrzynka", 55);
+        config.set(pool + ".brazowa", 20);
+        config.set(pool + ".skrzynia-broni", 10);
+        config.set(pool + ".brak", 15);
     }
 
     /**

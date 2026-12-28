@@ -434,6 +434,7 @@ tiery:
   # id struktury (plik .axs bez rozszerzenia) -> poziom
   struktury:
     # I – cywilne, blisko spawnu i dróg: podstawowe materiały
+    czarny-rynek: 1
     gospodarstwo: 1
     osiedle: 1
     oilen: 1
@@ -444,7 +445,6 @@ tiery:
     szpital: 2
     kopalnia: 2
     elektrownia: 2
-    czarny-rynek: 2
     # III – strefy PvP: skrzynie wojskowe, HQM i korpusy karabinu
     galeria: 3
     jednostka: 3
@@ -457,7 +457,7 @@ tiery:
       ilosc: 1.0
       ulepszenia: {}
       dodatki: []
-      hqm-na-rzut: {1: 40}
+      hqm-na-rzut: {1: 25}
     2:
       nazwa: "&eTier II"
       ilosc: 1.15
@@ -949,11 +949,12 @@ zycie:
 #  Pula losuje klasę skrzyni według wag. "brak" = w tym miejscu nic się nie pojawi.
 # ------------------------------------------------------------
 pule:
-  # kryjówka czarnego rynku: składzik w piwnicy i skrzynia za ladą pasera
+  # kryjówka czarnego rynku: składzik w piwnicy i skrzynia za ladą pasera (tier I, słabe skrzynie –
+  # lepszy towar paser sprzedaje, a nie zostawia w skrzyniach)
   czarny-rynek:
-    lepsza-skrzynia: 40
-    skrzynia-broni: 25
-    mala-skrzynka: 20
+    mala-skrzynka: 55
+    brazowa: 20
+    skrzynia-broni: 10
     brak: 15
   paliwo:
     beczka-paliwa: 65
@@ -1430,7 +1431,7 @@ wraki:
     brak: 25
 
 # Wersja poprawek balansu, które plugin raz nanosi na config.yml serwera (config/BalanceMigration). Nie zmieniaj ręcznie.
-balans-wersja: 7
+balans-wersja: 8
 
 # Skup naszych przedmiotów (axon:, ag:, wpisy z polem "wartosc") w sklepach oazy i struktur: handlarz płaci
 # tyle procent wartości (pola "wartosc", a bez niego ceny kupna). Zwykłe rzeczy z Minecrafta skupuje po cenie
