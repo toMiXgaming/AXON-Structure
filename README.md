@@ -193,7 +193,7 @@ Recyklery dokłada generator (`src/generator/.../Recyclers.java`) w 7 strukturac
 
 ## Okna oazy (GUI)
 
-Sklep, automaty, wymiana, tablica zleceń, depozyt i katalog mebli (`/struktury meble`, OP) otwierają się w oknie w stylu `/ustawienia`, które rysuje AxonItems (`AxonItemsApi#openPanel`, wołane przez refleksję w `oasis/OasisPanel`). Wymaga AxonItems, paczki zasobów z shaderami i nakładki AxonOverlay. Okien skrzyni nie ma: bez okna gracz dostaje komunikat, a wymiana się nie zaczyna. Paser handluje w oknie AxonNPC2.
+Sklep, automaty, wymiana, tablica zleceń, depozyt i katalog mebli (`/meble`, OP) otwierają się w oknie w stylu `/ustawienia`, które rysuje AxonItems (`AxonItemsApi#openPanel`, wołane przez refleksję w `oasis/OasisPanel`). Wymaga AxonItems, paczki zasobów z shaderami i nakładki AxonOverlay. Okien skrzyni nie ma: bez okna gracz dostaje komunikat, a wymiana się nie zaczyna. Paser handluje w oknie AxonNPC2.
 
 - **Sklep** – kafle z towarami (klik wybiera), nad nimi wybrany towar z ceną, skupem i przyciskami *Kup ×1/×4*, *Sprzedaj ×1/×4*; saldo z Vaulta na pasku stanu.
 - **Automat** – trzy bębny jako kafle, animacja kręcenia, stawka, saldo, wynik i tabela wypłat; *Zagraj* gra jeszcze raz.
