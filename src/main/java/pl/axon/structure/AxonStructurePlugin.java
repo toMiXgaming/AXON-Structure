@@ -58,6 +58,7 @@ public final class AxonStructurePlugin extends JavaPlugin {
     private AnimalService animals;
     private AmbientService ambient;
     private VehicleService vehicles;
+    private pl.axon.structure.world.StationRepairListener stationRepair;
 
     @Override
     public void onEnable() {
@@ -112,6 +113,8 @@ public final class AxonStructurePlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(containers, this);
         getServer().getPluginManager().registerEvents(vehicles, this);
         getServer().getPluginManager().registerEvents(new EntityWipeListener(this), this);
+        stationRepair = new pl.axon.structure.world.StationRepairListener(this);
+        getServer().getPluginManager().registerEvents(stationRepair, this);
 
         StrukturyCommand command = new StrukturyCommand(this);
         PluginCommand pluginCommand = getCommand("struktury");
@@ -149,6 +152,7 @@ public final class AxonStructurePlugin extends JavaPlugin {
         veins.start();
         animals.start();
         ambient.start();
+        stationRepair.repairLoaded();
     }
 
     @Override
