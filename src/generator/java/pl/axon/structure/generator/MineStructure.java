@@ -1163,7 +1163,7 @@ public final class MineStructure implements StructureDefinition {
             marker(60, 1, 17, "north", "npc-gornik");
             marker(8, 6, 13, "east", "npc-sztygar");
             // meliniarze trzymają kopalnię: brama, nadszybie, maszynownia i podszybie (łóżka obok, śpią na zmiany)
-            marker(42, 1, 8, "south", "npc-meliniarz");
+            marker(41, 1, 8, "south", "npc-meliniarz");
             marker(35, 1, 40, "east", "npc-meliniarz");
             marker(44, 1, 41, "west", "npc-meliniarz");
             marker(59, 1, 41, "east", "npc-meliniarz");

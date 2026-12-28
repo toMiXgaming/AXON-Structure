@@ -51,12 +51,13 @@ class VehicleMathTest {
 
     @Test
     void skalaZgadzaSieZVehiclesPy() {
-        // vehicles.py: f = min(1.6, 46 / L[dm]), scale = round(1.6 / f, 3)
+        // vehicles.py: f = min(1.6, 46 / L[dm]), scale = round(1.6 / f, 3); katalog powiększa to o enlargement
         for (VehicleModel model : VehicleModel.ALL) {
-            double lengthDm = model.length() * 10.0;
+            double k = VehicleModel.enlargement(model.id());
+            double lengthDm = model.length() / k * 10.0;
             double f = Math.min(1.6, 46.0 / lengthDm);
-            double expected = Math.round(1.6 / f * 1000.0) / 1000.0;
-            assertEquals(expected, model.scale(), 1e-9, model.id());
+            double real = Math.round(1.6 / f * 1000.0) / 1000.0;
+            assertEquals(Math.round(real * k * 1000.0) / 1000.0, model.scale(), 1e-9, model.id());
         }
         // Autosan ma 10 m, nie 3 (bez skali był wielkości Fiata).
         assertTrue(AUTOSAN.scale() > 3.0);
@@ -93,8 +94,8 @@ class VehicleMathTest {
     @Test
     void obrysPrzyObrocieZeroMaDlugoscPoZ() {
         int[] size = VehicleMath.footprint(FIAT, 0);
-        assertEquals(1, size[0]); // 1.4 m szerokości → 1 blok
-        assertEquals(3, size[1]); // 3.1 m długości → 3 bloki
+        assertEquals(1, size[0]); // 1.96 m szerokości → 1 blok
+        assertEquals(5, size[1]); // 4.34 m długości → 5 bloków
     }
 
     @Test
@@ -147,11 +148,12 @@ class VehicleMathTest {
 
     @Test
     void niskiWrakMaJednaWarstweBarier() {
-        // Fiat ma 1.3 m wysokości: jedna warstwa, da się na niego wskoczyć.
-        for (int[] pos : VehicleMath.collisionBlocks(FIAT, 0, 64, 0, 0)) {
+        // WSK ma 1.3 m wysokości: jedna warstwa, da się na nią wskoczyć.
+        VehicleModel wsk = VehicleModel.byId("wrak_wsk");
+        for (int[] pos : VehicleMath.collisionBlocks(wsk, 0, 64, 0, 0)) {
             assertEquals(65, pos[1]);
         }
-        assertEquals(3, VehicleMath.collisionBlocks(FIAT, 0, 64, 0, 0).size());
+        assertEquals(3, VehicleMath.collisionBlocks(wsk, 0, 64, 0, 0).size());
     }
 
     @Test
@@ -249,9 +251,9 @@ class VehicleMathTest {
 
     @Test
     void fitsUwzgledniaObrot() {
-        // Autosan 10×2.5: przy 0° potrzebuje 10 po Z, przy 90° 10 po X.
-        assertFalse(VehicleMath.fits(AUTOSAN, 0, 0, 0, -5, 5, -2, 2));
-        assertTrue(VehicleMath.fits(AUTOSAN, 0, 0, 1, -5, 5, -2, 2));
+        // Autosan 12×3: przy 0° potrzebuje 13 bloków po Z, przy 90° 13 po X.
+        assertFalse(VehicleMath.fits(AUTOSAN, 0, 0, 0, -6, 6, -2, 2));
+        assertTrue(VehicleMath.fits(AUTOSAN, 0, 0, 1, -6, 6, -2, 2));
     }
 
     @Test

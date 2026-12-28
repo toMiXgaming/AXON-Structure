@@ -90,6 +90,7 @@ public final class AxonStructurePlugin extends JavaPlugin {
         animals = new AnimalService(this, library, store, oasis);
         ambient = new AmbientService(this, store);
         props = new PropService(this);
+        props.reserved(crates::hasSpot);
         paster = new PasteService(this, store, crates, protection, props);
         autoGenerator = new AutoGenerator(this, library, store, paster, protection);
         vehicles = new VehicleService(this);
@@ -153,6 +154,7 @@ public final class AxonStructurePlugin extends JavaPlugin {
         animals.start();
         ambient.start();
         stationRepair.repairLoaded();
+        props.enlargeLoaded();
     }
 
     @Override
