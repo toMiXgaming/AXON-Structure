@@ -1,12 +1,8 @@
 package pl.axon.structure.oasis;
 
 import org.bukkit.Bukkit;
-import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
-import org.bukkit.event.inventory.InventoryAction;
-import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitTask;
@@ -16,23 +12,19 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.function.Predicate;
 
 /**
  * Bezpieczna wymiana na stanowisku w oazie. Pierwszy gracz klika ladę i czeka, drugi klika tę samą ladę: obaj
  * widzą jedno okno, każdy kładzie towar po swojej stronie. Wymiana rusza dopiero, gdy obaj zatwierdzą, a każda
  * zmiana w ofercie kasuje oba zatwierdzenia i odliczanie, więc nie da się podmienić towaru w ostatniej chwili.
- * Gracz z ekranem GUI ({@link TradeScreen}) przekłada towar metodami {@link Trade#offer}, {@link Trade#withdraw}
- * i {@link Trade#toggleConfirm}, które robią to samo co kliknięcia w oknie skrzyni; drugi gracz może mieć skrzynię.
+ Obaj mają okno {@link TradePanel} i przekładają towar metodami {@link Trade#offer}, {@link Trade#withdraw}
+ * i {@link Trade#toggleConfirm}. Bez okna (brak paczki albo nakładki) wymiana się nie zaczyna.
  */
 final class TradeService {
 
     private static final long WAIT_MS = 60_000;
     private static final int COUNTDOWN_TICKS = 3 * 20;
     private static final double MAX_DISTANCE = 8;
-    private static final int LEFT_CONFIRM = 45;
-    private static final int RIGHT_CONFIRM = 53;
-    private static final int STATUS = 49;
 
     private record Waiting(UUID player, long since) {
     }
@@ -99,7 +91,7 @@ final class TradeService {
     final class Trade {
         final Player left;
         final Player right;
-        final Menu menu;
+        /** Lada: lewa strona (kolumny 0-3) i prawa (5-8) w niewidocznym ekwipunku 54 slotów. */
         final Inventory inv;
         boolean leftOk;
         boolean rightOk;
@@ -111,24 +103,15 @@ final class TradeService {
         Trade(Player left, Player right) {
             this.left = left;
             this.right = right;
-            menu = new Menu(6, "&8Wymiana: " + left.getName() + " ⇄ " + right.getName());
-            inv = menu.getInventory();
-            for (int slot = 0; slot < 54; slot++) {
-                if (slot % 9 == 4 || slot >= 45) {
-                    inv.setItem(slot, Menu.filler());
-                }
-            }
-            menu.onClick(this::click).onDrag(this::drag).onClose(e -> cancel("§cWymiana przerwana: §f"
-                    + e.getPlayer().getName() + " §czamknął okno."));
+            inv = Bukkit.createInventory(null, 54);
             refresh();
         }
 
         void open() {
             for (Player p : List.of(left, right)) {
-                // okno v2 z AxonItems, potem stary ekran, a gdy się nie da (brak paczki, wybór gracza...) skrzynia
-                boolean panel = !oasis.chestMode(p) && TradePanel.open(oasis, this, p);
-                if (!panel && !oasis.openScreen(p, new TradeScreen(oasis, this, p))) {
-                    p.openInventory(inv);
+                if (!TradePanel.open(oasis, this, p)) {
+                    cancel("§cWymiana przerwana: §f" + p.getName() + " §cnie ma okna wymiany (paczka i nakładka AxonCore).");
+                    return;
                 }
                 p.playSound(p.getLocation(), Sound.BLOCK_CHEST_OPEN, 0.6f, 1.2f);
             }
@@ -161,7 +144,7 @@ final class TradeService {
         }
 
         /**
-         * Z ekranu GUI: kładzie stos z ekwipunku gracza (slot 0-35) na jego stronę, jak shift+klik w oknie skrzyni;
+         * Z okna: kładzie stos z ekwipunku gracza (slot 0-35) na jego stronę;
          * {@code one} = tylko jedną sztukę. Co się nie zmieści, zostaje w ekwipunku.
          */
         void offer(Player who, int invSlot, boolean one) {
@@ -189,7 +172,7 @@ final class TradeService {
             changed();
         }
 
-        /** Z ekranu GUI: zabiera stos ze swojej strony do ekwipunku; co się nie zmieści, zostaje na ladzie. */
+        /** Z okna: zabiera stos ze swojej strony do ekwipunku; co się nie zmieści, zostaje na ladzie. */
         void withdraw(Player who, int tradeSlot) {
             if (finished || !involves(who) || tradeSlot < 0 || !(isLeft(who) ? leftSlot(tradeSlot) : rightSlot(tradeSlot))) {
                 return;
@@ -203,7 +186,7 @@ final class TradeService {
             changed();
         }
 
-        /** Z ekranu GUI: to samo co klik w swoją wełnę (zatwierdź albo cofnij). */
+        /** Z okna: zatwierdza albo cofa zatwierdzenie. */
         void toggleConfirm(Player who) {
             if (finished || !involves(who)) {
                 return;
@@ -218,70 +201,6 @@ final class TradeService {
 
         boolean isLeft(Object who) {
             return left.equals(who);
-        }
-
-        void click(InventoryClickEvent event) {
-            if (finished) {
-                event.setCancelled(true);
-                return;
-            }
-            boolean me = isLeft(event.getWhoClicked());
-            InventoryAction action = event.getAction();
-            if (action == InventoryAction.COLLECT_TO_CURSOR) {
-                event.setCancelled(true); // podwójne kliknięcie zbierałoby też z cudzej strony
-                return;
-            }
-            boolean top = event.getClickedInventory() != null && event.getClickedInventory().equals(inv);
-            if (!top) {
-                if (action == InventoryAction.MOVE_TO_OTHER_INVENTORY) {
-                    // shift+klik z własnego ekwipunku: tylko na swoją stronę
-                    event.setCancelled(true);
-                    ItemStack moving = event.getCurrentItem();
-                    if (moving != null && !moving.getType().isAir()) {
-                        ItemStack rest = putOnSide(me, moving.clone());
-                        event.setCurrentItem(rest);
-                        changed();
-                    }
-                }
-                return;
-            }
-            int slot = event.getRawSlot();
-            if (slot == (me ? LEFT_CONFIRM : RIGHT_CONFIRM)) {
-                event.setCancelled(true);
-                if (me) {
-                    leftOk = !leftOk;
-                } else {
-                    rightOk = !rightOk;
-                }
-                refresh();
-                return;
-            }
-            if (!(me ? leftSlot(slot) : rightSlot(slot))) {
-                event.setCancelled(true);
-                return;
-            }
-            String name = action.name();
-            if (name.startsWith("PICKUP") || name.startsWith("PLACE") || name.startsWith("DROP")
-                    || name.startsWith("HOTBAR") || name.equals("SWAP_WITH_CURSOR") || name.equals("MOVE_TO_OTHER_INVENTORY")) {
-                changed();
-            } else if (action != InventoryAction.NOTHING) {
-                event.setCancelled(true);
-            }
-        }
-
-        void drag(InventoryDragEvent event) {
-            if (finished) {
-                event.setCancelled(true);
-                return;
-            }
-            boolean me = isLeft(event.getWhoClicked());
-            for (int slot : event.getRawSlots()) {
-                if (slot < 54 && !(me ? leftSlot(slot) : rightSlot(slot))) {
-                    event.setCancelled(true);
-                    return;
-                }
-            }
-            changed();
         }
 
         /** Kładzie przedmiot na stronie gracza; zwraca to, co się nie zmieściło (albo null). */
@@ -318,8 +237,6 @@ final class TradeService {
             if (finished) {
                 return;
             }
-            inv.setItem(LEFT_CONFIRM, confirm(left, leftOk));
-            inv.setItem(RIGHT_CONFIRM, confirm(right, rightOk));
             if (leftOk && rightOk) {
                 if (countdown == null) {
                     startCountdown();
@@ -330,16 +247,7 @@ final class TradeService {
                     countdown = null;
                 }
                 secondsLeft = -1;
-                inv.setItem(STATUS, Menu.icon(Material.PAPER, "&eUłóż towar po swojej stronie",
-                        "&7Lewa strona: &f" + left.getName(), "&7Prawa strona: &f" + right.getName(),
-                        "&7Wymiana ruszy, gdy obaj zatwierdzicie.", "&7Każda zmiana kasuje zatwierdzenia."));
             }
-        }
-
-        ItemStack confirm(Player who, boolean ok) {
-            return ok
-                    ? Menu.icon(Material.LIME_WOOL, "&a" + who.getName() + ": zatwierdzone", "&7Kliknij, żeby cofnąć.")
-                    : Menu.icon(Material.RED_WOOL, "&c" + who.getName() + ": nie zatwierdzone", "&7Kliknij, gdy oferta pasuje.");
         }
 
         void startCountdown() {
@@ -356,8 +264,6 @@ final class TradeService {
                     return;
                 }
                 secondsLeft = left3[0];
-                inv.setItem(STATUS, Menu.icon(Material.CLOCK, "&aWymiana za " + left3[0] + " s",
-                        "&7Zmień coś, żeby przerwać."));
                 for (Player p : List.of(this.left, right)) {
                     p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT, 0.8f, 1.5f);
                 }
@@ -416,7 +322,7 @@ final class TradeService {
             right.sendMessage(message);
         }
 
-        /** Zamyka wymianę: czyści okno (przedmioty są już skopiowane) i zamyka je obu graczom. */
+        /** Zamyka wymianę: czyści ladę (przedmioty są już skopiowane). */
         void finish() {
             finished = true;
             trades.remove(this);
@@ -424,23 +330,8 @@ final class TradeService {
                 countdown.cancel();
                 countdown = null;
             }
+            // przedmioty są już skopiowane; okna TradePanel zamykają się same przy następnym odświeżeniu
             inv.clear();
-            if (!oasis.plugin().isEnabled()) {
-                // wyłączanie pluginu: zadań już nie da się zaplanować, zamykamy od razu
-                closeFor();
-                return;
-            }
-            Bukkit.getScheduler().runTask(oasis.plugin(), this::closeFor);
-        }
-
-        private void closeFor() {
-            Predicate<pl.axon.structure.gui.GuiScreen> mine = screen -> screen instanceof TradeScreen ts && ts.trade == this;
-            for (Player p : List.of(left, right)) {
-                if (p.getOpenInventory().getTopInventory().equals(inv)) {
-                    p.closeInventory();
-                }
-                oasis.closeScreen(p, mine);
-            }
         }
     }
 }

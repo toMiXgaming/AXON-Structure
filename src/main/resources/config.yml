@@ -330,7 +330,7 @@ recyklery:
 
 stanowiska:
   # Sklepy i automaty w zwykłych strukturach (poza oazą, więc PvP działa, a obrażenia zamykają ekran).
-  # Otwierają się w tym samym pełnoekranowym GUI co oaza (sekcja gui:), a bez niego jako skrzynia.
+  # Otwierają się w tym samym oknie co oaza (styl /ustawienia z AxonItems, wymaga paczki i nakładki).
   # Punkty w pliku struktury: punkt-sklep-<nazwa> (sklep z listy niżej), punkt-automat (jednoręki bandyta
   # z oaza.automaty). Klika się blok punktu albo zaraz obok.
   # Format sklepu jak oaza.sklep: nazwa, oferty z przedmiotem, ilością, kupnem (0 = nie sprzedaje) i skupem
@@ -377,18 +377,6 @@ stanowiska:
         - {przedmiot: oak_boat, ilosc: 1, kupno: 90, skup: 0}
         - {przedmiot: cod, ilosc: 8, kupno: 0, skup: 18}
         - {przedmiot: salmon, ilosc: 8, kupno: 0, skup: 22}
-
-gui:
-  # Okna oazy (sklep, automaty, wymiana, paser, tablica zleceń) jako pełnoekranowy ekran w stylu Rusta: obraz z map
-  # w niewidzialnych ramkach, który shader z paczki zasobów serwera (ten sam co w AxonMap) rozciąga na cały ekran.
-  # Kursor to mysz, LPM/PPM klikają, scroll przewija listy, Shift zamyka. Wymaga pluginu PacketEvents.
-  # Tryb awaryjny: zwykłe okno skrzyni, gdy nie ma PacketEvents, shader: false, gracz nie wczytał paczki,
-  # wybrał skrzynię (/oaza gui albo przycisk "Tryb skrzyni" na ekranie) albo nie da się go posadzić (pojazd, skok).
-  # Depozyt zawsze jest skrzynią (przekłada się w nim przedmioty). Wybór graczy i numery map: gui.yml.
-  shader: true
-  # true = ekran tylko dla graczy, od których klient zgłosił wczytaną paczkę zasobów; false, gdy paczkę wysyła
-  # proxy albo inny plugin i serwer tego nie widzi (wtedy gracz bez paczki zobaczy ramki z mapami zamiast ekranu)
-  wymagaj-paczki: true
 
 loot:
   # false = skrzynie, beczki, zrzuty i zabici strażnicy dają loot z tabel niżej (pule:, klasy:, loot w zestawach).

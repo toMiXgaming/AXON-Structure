@@ -5,7 +5,6 @@ import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.Inventory;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -18,8 +17,7 @@ import java.util.UUID;
  * Automat w barze: płacisz stawkę, trzy bębny kręcą się w okienku. Trzy takie same symbole wypłacają stawkę razy
  * mnożnik symbolu, dwa takie same – razy {@code para-mnoznik}. Symbol z mnożnikiem 0 to pudło: nie płaci ani
  * w trójce, ani w parze. Wynik jest losowany od razu, więc zamknięcie okna
- * niczego nie zmienia. Grę pokazuje okno skrzyni albo ekran GUI ({@link SlotScreen}); losuje i płaci zawsze
- * {@link #spin}.
+ * niczego nie zmienia. Grę pokazuje okno {@link SlotPanel}; losuje i płaci zawsze {@link #spin}.
  */
 final class SlotMachine {
 
@@ -73,7 +71,7 @@ final class SlotMachine {
         return symbols.get(0);
     }
 
-    /** Co widać w trakcie gry: okno skrzyni albo ekran GUI. Wynik i wypłata nie zależą od widoku. */
+    /** Co widać w trakcie gry. Wynik i wypłata nie zależą od widoku. */
     interface SpinView {
         /** Co 2 ticki: symbole na bębnach i które już stanęły. */
         void frame(Symbol[] shown, boolean[] stopped);
@@ -82,7 +80,7 @@ final class SlotMachine {
         void done(Symbol[] result, double win);
     }
 
-    /** Gra w toku: wynik wylosowany od razu, widok można podmienić (np. ekran na skrzynię). */
+    /** Gra w toku: wynik wylosowany od razu. */
     static final class Spin {
         final Symbol[] result;
         final double win;
@@ -107,12 +105,7 @@ final class SlotMachine {
         return symbols;
     }
 
-    /** Gra gracza, której bębny jeszcze się kręcą, albo null. */
-    Spin active(Player player) {
-        return spinning.get(player.getUniqueId());
-    }
-
-    /** Klik w automat: ekran GUI (gra rusza od razu), a gdy się nie da, okno skrzyni jak dotąd. */
+    /** Klik w automat: okno automatu, gra rusza od razu. */
     void play(Player player) {
         if (symbols.isEmpty()) {
             player.sendMessage("§cAutomat jest zepsuty.");
@@ -121,15 +114,7 @@ final class SlotMachine {
         if (spinning.containsKey(player.getUniqueId())) {
             return;
         }
-        SlotScreen screen = new SlotScreen(oasis, this, player);
-        if (oasis.openScreen(player, screen)) {
-            screen.spin();
-            return;
-        }
-        Spin spin = spin(player, null);
-        if (spin != null) {
-            spin.view = chestView(player);
-        }
+        SlotPanel.open(oasis, this, player);
     }
 
     /**
@@ -192,49 +177,6 @@ final class SlotMachine {
             oasis.plugin().getLogger().warning("Automat: błąd widoku gry: " + e);
             spin.view = null;
         }
-    }
-
-    /**
-     * Okno skrzyni automatu (tryb awaryjny GUI): z grą w toku przejmuje jej widok, bez gry pokazuje ostatni wynik
-     * ({@code last} może być null).
-     */
-    void openChest(Player player, Symbol[] last, double lastWin) {
-        SpinView view = chestView(player);
-        Spin spin = active(player);
-        if (spin != null) {
-            spin.view = view;
-        } else if (last != null) {
-            view.frame(last, new boolean[]{true, true, true});
-            view.done(last, lastWin);
-        }
-    }
-
-    private SpinView chestView(Player player) {
-        Menu menu = new Menu(3, "&5Automat &8– stawka " + oasis.vault().format(cost));
-        Inventory inv = menu.getInventory();
-        for (int i = 0; i < 27; i++) {
-            inv.setItem(i, Menu.icon(Material.PURPLE_STAINED_GLASS_PANE, " "));
-        }
-        player.openInventory(inv);
-        return new SpinView() {
-            @Override
-            public void frame(Symbol[] shown, boolean[] stopped) {
-                for (int r = 0; r < REELS.length; r++) {
-                    Material material = shown[r].material();
-                    inv.setItem(REELS[r], Menu.icon(material, stopped[r]
-                            ? "&f" + Items.name(new org.bukkit.inventory.ItemStack(material)) : "&7…"));
-                }
-            }
-
-            @Override
-            public void done(Symbol[] result, double win) {
-                if (win > 0) {
-                    inv.setItem(22, Menu.icon(Material.GOLD_INGOT, "&a&lWygrana: " + oasis.vault().format(win)));
-                } else {
-                    inv.setItem(22, Menu.icon(Material.BARRIER, "&7Nic tym razem", "&7Kliknij automat jeszcze raz."));
-                }
-            }
-        };
     }
 
     /** Przy wyłączaniu: gry w trakcie kończą się od razu wylosowanym wynikiem. */

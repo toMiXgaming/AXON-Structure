@@ -7,16 +7,17 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 /**
  * Depozytu w oazie już nie ma i nowe pliki struktury nie mają lady depozytu. Lada w już postawionej
  * oazie pozwala tylko zabrać rzeczy, które w nim zostały (z {@code oaza.yml}); nic nie da się włożyć.
+ * Okno jest w stylu {@code /ustawienia}: kafel na przedmiot, klik przenosi go do ekwipunku.
  */
 final class StashService {
-
-    private static final int SIZE = 54;
 
     private final OasisService oasis;
 
@@ -25,50 +26,59 @@ final class StashService {
     }
 
     void open(Player player) {
-        UUID id = player.getUniqueId();
-        ConfigurationSection saved = oasis.data().getConfigurationSection("depozyt." + id);
-        if (saved == null || saved.getKeys(false).isEmpty()) {
+        if (section(player.getUniqueId()) == null) {
             player.sendActionBar(Component.text("Depozytu już nie ma i nic tu nie czeka", NamedTextColor.GRAY));
             return;
         }
-        Menu menu = new Menu(SIZE / 9, "&8Depozyt zamknięty: zabierz swoje");
-        int slot = 0;
-        for (String key : saved.getKeys(false)) {
-            ItemStack item = saved.getItemStack(key);
-            if (item != null && slot < SIZE) {
-                menu.getInventory().setItem(slot++, item);
-            }
+        if (OasisPanel.open(oasis.plugin(), player, this::build, null, null)) {
+            player.playSound(player.getLocation(), Sound.BLOCK_IRON_DOOR_OPEN, 0.5f, 1.3f);
         }
-        // klik przenosi przedmiot do ekwipunku; każde inne ruszanie przedmiotów jest zablokowane
-        menu.onClick(event -> {
-            event.setCancelled(true);
-            if (event.getClickedInventory() != menu.getInventory()) {
-                return;
-            }
-            ItemStack item = event.getCurrentItem();
-            if (item == null || item.getType().isAir()) {
-                return;
-            }
-            // to, co się nie mieści w ekwipunku, zostaje w depozycie (nic nie spada na ziemię)
-            Map<Integer, ItemStack> left = player.getInventory().addItem(item.clone());
-            ItemStack rest = left.isEmpty() ? null : left.values().iterator().next();
-            menu.getInventory().setItem(event.getSlot(), rest);
-            if (rest != null) {
-                player.sendActionBar(Component.text("Brak miejsca w ekwipunku", NamedTextColor.GRAY));
-            }
-            save(id, menu);
-        });
-        player.openInventory(menu.getInventory());
-        player.playSound(player.getLocation(), Sound.BLOCK_IRON_DOOR_OPEN, 0.5f, 1.3f);
     }
 
-    private void save(UUID id, Menu menu) {
-        ItemStack[] contents = menu.getInventory().getContents();
-        oasis.data().set("depozyt." + id, null);
-        for (int slot = 0; slot < contents.length; slot++) {
-            if (contents[slot] != null && !contents[slot].getType().isAir()) {
-                oasis.data().set("depozyt." + id + "." + slot, contents[slot]);
+    private ConfigurationSection section(UUID id) {
+        ConfigurationSection saved = oasis.data().getConfigurationSection("depozyt." + id);
+        return saved == null || saved.getKeys(false).isEmpty() ? null : saved;
+    }
+
+    private Map<String, Object> build(Player player) {
+        if (!player.isOnline()) {
+            return null;
+        }
+        ConfigurationSection saved = section(player.getUniqueId());
+        List<Map<String, Object>> tiles = new ArrayList<>();
+        if (saved != null) {
+            for (String key : saved.getKeys(false)) {
+                ItemStack item = saved.getItemStack(key);
+                if (item == null || item.getType().isAir()) {
+                    continue;
+                }
+                tiles.add(OasisPanel.tile(item, OasisPanel.name(item), "x" + item.getAmount(), "LPM zabierz", null,
+                        p -> take(player, key), null));
             }
+        }
+        Map<String, Object> spec = OasisPanel.spec("Depozyt", "Depozyt jest zamknięty: zabierz swoje rzeczy");
+        spec.put("status", List.of(OasisPanel.stat("Czeka", tiles.size() + " przedm.", tiles.isEmpty() ? "ok" : "info", -1)));
+        List<Map<String, Object>> blocks = new ArrayList<>();
+        blocks.add(tiles.isEmpty() ? OasisPanel.text("Wszystko zabrane. Depozyt jest pusty.") : OasisPanel.tiles(tiles, 4));
+        spec.put("blocks", blocks);
+        return spec;
+    }
+
+    /** Przenosi przedmiot do ekwipunku; co się nie mieści, zostaje w depozycie (nic nie spada na ziemię). */
+    private void take(Player player, String key) {
+        String path = "depozyt." + player.getUniqueId() + "." + key;
+        ItemStack item = oasis.data().getItemStack(path);
+        if (item == null || item.getType().isAir()) {
+            return;
+        }
+        Map<Integer, ItemStack> left = player.getInventory().addItem(item.clone());
+        ItemStack rest = left.isEmpty() ? null : left.values().iterator().next();
+        oasis.data().set(path, rest);
+        if (rest != null) {
+            player.sendActionBar(Component.text("Brak miejsca w ekwipunku", NamedTextColor.GRAY));
+        }
+        if (section(player.getUniqueId()) == null) {
+            oasis.data().set("depozyt." + player.getUniqueId(), null);
         }
         oasis.markDirty();
         oasis.flush();

@@ -18,9 +18,8 @@ import java.util.function.Function;
  * Wymiana w oknie UI v2 z AxonItems (ten sam wygląd co {@code /ustawienia}): pasek stanu z zatwierdzeniami
  * i odliczaniem, po lewej karty „Lada” (obie oferty) i „Ekwipunek” (własne przedmioty jako kafle). LPM kładzie
  * cały stos, PPM jedną sztukę, klik w swoją ofertę zabiera ją z lady. Każdy ruch idzie przez metody
- * {@link TradeService.Trade}, więc zasady są te same co w oknie skrzyni. AxonItems wołamy przez refleksję
- * ({@code AxonItemsApi#openPanel}); gdy go nie ma albo gracz nie może dostać okna, zostaje stary ekran
- * albo skrzynia.
+ * {@link TradeService.Trade}. AxonItems wołamy przez refleksję ({@code AxonItemsApi#openPanel}); gdy go nie ma
+ * albo gracz nie może dostać okna, wymiana się nie zaczyna.
  */
 final class TradePanel {
 
@@ -32,7 +31,6 @@ final class TradePanel {
     private final TradeService.Trade trade;
     private final Player player;
     private boolean inventoryTab;
-    private boolean toChest;
     private boolean handled;
 
     private TradePanel(OasisService oasis, TradeService.Trade trade, Player player) {
@@ -41,7 +39,7 @@ final class TradePanel {
         this.player = player;
     }
 
-    /** Otwiera okno wymiany v2; false = AxonItems go nie pokaże (stary ekran albo skrzynia). */
+    /** Otwiera okno wymiany; false = AxonItems go nie pokaże (wymiana się nie zaczyna). */
     static boolean open(OasisService oasis, TradeService.Trade trade, Player player) {
         Object api = api();
         if (api == null) {
@@ -104,9 +102,9 @@ final class TradePanel {
 
     // ------------------------------------------------------------------ opis okna
 
-    /** Opis okna dla AxonItems; null zamyka okno (wymiana skończona albo przejście do skrzyni). */
+    /** Opis okna dla AxonItems; null zamyka okno (wymiana skończona). */
     private Map<String, Object> build(Player viewer) {
-        if (trade.finished || toChest || !viewer.isOnline()) {
+        if (trade.finished || !viewer.isOnline()) {
             return null;
         }
         Player partner = trade.partner(player);
@@ -160,12 +158,6 @@ final class TradePanel {
         confirm.put("style", meOk ? "normal" : "primary");
         confirm.put("action", (Consumer<Player>) p -> trade.toggleConfirm(player));
         buttons.add(confirm);
-        Map<String, Object> chest = new LinkedHashMap<>();
-        chest.put("label", "Tryb skrzyni");
-        chest.put("sub", "zwykłe okno skrzyni");
-        chest.put("style", "normal");
-        chest.put("action", (Consumer<Player>) p -> toChest = true);
-        buttons.add(chest);
         return block("buttons", "items", buttons);
     }
 
@@ -215,20 +207,12 @@ final class TradePanel {
         }
     }
 
-    /** Okno się zamknęło: Shift albo obrażenia przerywają wymianę, „Tryb skrzyni” otwiera ją w skrzyni. */
+    /** Okno się zamknęło: Shift albo obrażenia przerywają wymianę. */
     private void closed(Player who) {
         if (handled || trade.finished) {
             return;
         }
         handled = true;
-        if (toChest) {
-            Bukkit.getScheduler().runTask(oasis.plugin(), () -> {
-                if (!trade.finished && player.isOnline()) {
-                    player.openInventory(trade.inv);
-                }
-            });
-            return;
-        }
         trade.cancel("§cWymiana przerwana: §f" + player.getName() + " §czamknął okno.");
     }
 
@@ -236,7 +220,7 @@ final class TradePanel {
 
     private static Map<String, Object> tile(ItemStack item, String note, Consumer<Player> action, Consumer<Player> right) {
         Map<String, Object> t = new LinkedHashMap<>();
-        t.put("title", OasisScreen.name(item));
+        t.put("title", OasisPanel.name(item));
         t.put("sub", "x" + item.getAmount() + (item.getEnchantments().isEmpty() ? "" : " · zaklęty"));
         t.put("note", note);
         t.put("item", item.clone());

@@ -25,9 +25,6 @@ import org.bukkit.event.entity.AreaEffectCloudApplyEvent;
 import org.bukkit.event.entity.PotionSplashEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.event.player.PlayerFishEvent;
-import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.event.inventory.InventoryCloseEvent;
-import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -39,8 +36,6 @@ import pl.axon.structure.StructureLibrary;
 import pl.axon.structure.core.Blueprint;
 import pl.axon.structure.core.Box;
 import pl.axon.structure.core.StructureInstance;
-import pl.axon.structure.gui.GuiScreen;
-import pl.axon.structure.gui.ShaderGui;
 import pl.axon.structure.loot.LootConfig;
 import pl.axon.structure.world.InstanceStore;
 
@@ -54,7 +49,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.function.Predicate;
 
 /**
  * Oaza: struktury ze {@code strefa: bezpieczna}. W ich obrysie nie ma PvP, strażnicy bronią tylko przed potworami,
@@ -105,7 +99,6 @@ public final class OasisService implements Listener {
     private final Map<String, ShopService> stationShops = new HashMap<>();
     private boolean stationsEnabled = true;
     /** Pełnoekranowe GUI; bez niego (null) wszystkie okna są skrzyniami. */
-    private ShaderGui gui;
 
     private boolean enabled = true;
     private String enterTitle = "";
@@ -225,39 +218,12 @@ public final class OasisService implements Listener {
             plugin.getLogger().warning("Nie udało się przerwać wymian: " + e);
         }
         slots.settleAll();
-        // otwarte okna oazy (sklep, depozyt, automat) zamykamy, żeby nie zostały martwe po przeładowaniu
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            if (player.getOpenInventory().getTopInventory().getHolder() instanceof Menu) {
-                player.closeInventory();
-            }
-        }
         range.prune();
         save(true);
     }
 
     JavaPlugin plugin() {
         return plugin;
-    }
-
-    /** Okna oazy otwierają się jako ekrany z shaderem, gdy gracz może je dostać (patrz {@link ShaderGui}). */
-    public void gui(ShaderGui gui) {
-        this.gui = gui;
-    }
-
-    /** Pokazuje ekran GUI; false = trzeba otworzyć zwykłe okno skrzyni (tryb awaryjny). */
-    boolean openScreen(Player player, GuiScreen screen) {
-        return gui != null && gui.open(player, screen);
-    }
-
-    /** Gracz wybrał okna jako skrzynie ({@code /oaza gui}). */
-    boolean chestMode(Player player) {
-        return gui != null && gui.chestMode(player);
-    }
-
-    void closeScreen(Player player, Predicate<GuiScreen> which) {
-        if (gui != null) {
-            gui.closeIf(player, which);
-        }
     }
 
     Vault vault() {
@@ -576,9 +542,6 @@ public final class OasisService implements Listener {
         }
         Block block = event.getClickedBlock();
         Player player = event.getPlayer();
-        if (gui != null && gui.isOpen(player)) {
-            return; // przed ekranem GUI kliknięcia nie trafiają w świat
-        }
         if (pointAt(block, BLACK_MARKET_COUNTER, 1.0) != null) {
             event.setCancelled(true);
             if (!openFenceWindow(player, block)) {
@@ -648,29 +611,6 @@ public final class OasisService implements Listener {
     public void onProjectileHit(ProjectileHitEvent event) {
         if (event.getHitBlock() != null && event.getEntity().getShooter() instanceof Player player) {
             range.hit(player, event.getHitBlock());
-        }
-    }
-
-    // ------------------------------------------------------------------ okna
-
-    @EventHandler(priority = EventPriority.HIGHEST)
-    public void onClick(InventoryClickEvent event) {
-        if (event.getView().getTopInventory().getHolder() instanceof Menu menu) {
-            menu.click(event);
-        }
-    }
-
-    @EventHandler(priority = EventPriority.HIGHEST)
-    public void onDrag(InventoryDragEvent event) {
-        if (event.getView().getTopInventory().getHolder() instanceof Menu menu) {
-            menu.drag(event);
-        }
-    }
-
-    @EventHandler
-    public void onClose(InventoryCloseEvent event) {
-        if (event.getView().getTopInventory().getHolder() instanceof Menu menu) {
-            menu.close(event);
         }
     }
 
